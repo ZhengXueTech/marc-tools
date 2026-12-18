@@ -1,0 +1,40 @@
+# MARC LOM 教學工具站
+
+MARC LOM 2027「海底核心爭奪戰」的機器人教學工具，全部是網頁，打開就能用，不需要安裝或登入。
+
+**網址：<https://zhengxuetech.github.io/marc-tools/>**
+
+## 工具
+
+| 檔案 | 工具 | 用途 |
+|---|---|---|
+| `index.html` | 首頁 | 學習路線、Studio 2.0 安裝步驟、各工具教學、版本紀錄 |
+| `editor.html` | 結構編輯器 v0.9 | 3D 拼車：孔位吸附、轉軸（手臂、夾爪、輪子會動）、碰撞檢查，讀寫 LDraw `.ldr`、匯出零件清單 CSV |
+| `rules-sim.html` | 規則導讀與探勘規劃模擬器 v2.1 | 3D 比賽場地、任務與計分說明、雙車路線示範 |
+| `r4-sim.html` | MATRIX Mini R4 程式模擬器 v0.8 | 積木或 C++ 寫程式，逐行亮起附中文說明，含比賽計時計分模式 |
+| `files/R4_calibration.txt` | 實車校正程式 | Arduino 程式（`.ino`），量陀螺儀漂移、直走速度、轉彎角度、電壓 |
+| `files/example-car-v7.txt` | 範例車 v7 | LDraw `.ldr` 檔，首頁按鈕會包成 zip 下載 |
+
+## 零件庫
+
+結構編輯器不內建零件（約 200 MB）。第一次使用時，按「載入零件庫」選擇零件包 zip，瀏覽器會記住。
+
+- 目前使用 MATRIX 官方的 [MATRIX-Studio2.0-parts](https://github.com/Matrix-Robotics/MATRIX-Studio2.0-parts)（MIT 授權），在 GitHub 按 Code → Download ZIP 下載，不用解壓縮。
+- 編輯器讀的是通用的 LDraw 格式，其他 LDraw 零件庫也能載入；料號只有在零件檔裡有寫時才會顯示。
+
+## 使用須知
+
+- 建議用 Chrome 或 Edge。
+- 作品只存在自己的瀏覽器裡，換電腦或清除瀏覽紀錄就會不見，重要作品請按「儲存 .ldr」。
+- 3D 繪圖（Three.js）與積木（Blockly）程式庫從 CDN 載入，第一次開啟需要網路。
+- 模擬器的車速、輪距、三叉戟高度等數值是暫定值，以實車校正結果為準。僅供練習，比賽規定與判定以大會公告為準。
+
+## 更新方式
+
+1. 新版工具做好後，用同樣的檔名（`editor.html`、`r4-sim.html`、`rules-sim.html`、`index.html`）蓋掉舊檔。
+2. 上傳（commit）到這個 repo 的 main 分支，GitHub Pages 約一兩分鐘後就會更新。
+3. 如果瀏覽器還是舊版，按 Ctrl + F5 強制重新整理。
+
+## 製作
+
+Zero Crew｜中正創客社・新北市立中正國中 科技中心
