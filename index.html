@@ -69,7 +69,7 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
 <body>
 <nav class="top"><div class="wrap">
   <b>MARC LOM 教學工具站</b>
-  <a href="#path">學習路線</a><a href="#studio">安裝 Studio</a><a href="#editor">結構編輯器</a><a href="#sims">模擬器</a><a href="#calib">實車校正</a><a href="#history">版本紀錄</a><a href="#share">分享與架站</a>
+  <a href="#path">學習路線</a><a href="#studio">安裝 Studio</a><a href="#editor">結構編輯器</a><a href="#sims">模擬器</a><a href="#calib">實車校正</a><a href="#history">版本紀錄</a><a href="#share">離線使用</a>
 </div></nav>
 
 <header class="hero"><div class="wrap">
@@ -152,9 +152,9 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
   <div>
     <h3>不綁特定廠牌</h3>
     <p style="color:var(--mute)">編輯器讀的是通用的 LDraw 格式，任何 LDraw 零件庫都能載入。料號只有在零件檔裡有寫才會顯示，換比賽或換套件時，只要換一份零件庫。</p>
-    <h3 style="margin-top:22px">在這個網站裡打開時要知道的事</h3>
+    <h3 style="margin-top:22px">使用前要知道的事</h3>
     <ul class="feat">
-      <li>「儲存 .ldr」會包成 zip 下載，解壓縮後就是 .ldr。下載的檔案在本機用瀏覽器直接開時，會照原本的方式存 .ldr。</li>
+      <li>「儲存 .ldr」會直接下載 .ldr 檔（在 Claude 網頁裡開啟時會包成 zip，解壓縮後就是 .ldr）。</li>
       <li>作品會自動暫存在這台電腦的瀏覽器裡，換電腦或清瀏覽紀錄就不見，重要的作品請存檔。</li>
       <li>沒有物理（重量、摩擦、馬達力量），拼完請用實物或 Studio 確認。</li>
     </ul>
@@ -222,11 +222,11 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
 
 <section id="share"><div class="wrap cols">
   <div>
-    <h2>分享給學生與架站</h2>
-    <p class="sub">這個網站現在只有你看得到。要給學生用有兩種方式：</p>
+    <h2>離線使用</h2>
+    <p class="sub">整個網站是一般的 HTML 檔，沒有後端，不需要登入。</p>
     <ol class="steps">
-      <li><b>直接分享這個網址。</b>在 Claude 的頁面右上角按分享，可以分享給特定的人或開成公開連結。</li>
-      <li><b>放到學校自己的網站。</b>整個網站是一般的 HTML 檔，沒有後端，可以放到 GitHub Pages、Google 協作平台或學校主機，也可以放 USB 隨身碟離線打開。完整檔案放在 MARC LOM 資料夾的 <code>04_自製資料\MARC教學工具站</code>。</li>
+      <li><b>沒有網路時。</b>把網站檔案存到電腦或 USB 隨身碟，直接雙擊 <code>editor.html</code>、<code>r4-sim.html</code>、<code>rules-sim.html</code> 就能用。第一次開啟仍需要網路下載 3D 繪圖程式庫。</li>
+      <li><b>作品存在自己的瀏覽器。</b>結構編輯器會自動暫存，但換電腦或清除瀏覽紀錄就不見，重要的作品請按「儲存 .ldr」。</li>
     </ol>
   </div>
   <div>
