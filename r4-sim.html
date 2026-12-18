@@ -1,0 +1,2247 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MATRIX Mini R4 模擬器 v0.8</title>
+<meta name="claude:search" content="MATRIX Mini R4 程式模擬器：貼上 C++ 或用積木寫程式，在 3D 比賽場地上看車子執行，逐行亮起並附中文說明，含比賽計時計分模式。">
+<meta name="claude:search" content="3D 網頁模擬器：貼上 MATRIXblock 或 Arduino 的 Mini R4 程式，看 MATRIX 官方基本車在空場地、避障場、循線場或 MARC LOM 2027 場地上怎麼跑，也能跑一回合 2:30 比賽計時並產出評分表；車上有 M-Vision 鏡頭讀 AprilTag 和伺服手臂夾爪可以抓方塊，不會寫 C++ 的學生可以用積木。執行時逐行亮起並附中文說明，可單步、拖拉數字、用鍵盤或手把遙控。類似機器人程式模擬器、Arduino 小車模擬器。">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { font-family: "Share Tech Mono", "Noto Sans TC", "Microsoft JhengHei", monospace; }
+  .hidden { display: none; }
+  .font-orb { font-family: "Orbitron", "Noto Sans TC", sans-serif; }
+  .glass-panel { background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .neon-border-cyan { border: 1px solid rgba(34, 211, 238, 0.55); box-shadow: 0 0 10px rgba(34, 211, 238, 0.25); }
+  #app { display: flex; height: 100dvh; width: 100vw; }
+  #panel { width: 440px; flex: none; display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid #1e293b; }
+  #panelBody { flex: 1; overflow-y: auto; padding: 12px; }
+  #view { position: relative; flex: 1; min-width: 0; min-height: 0; }
+  #view canvas { display: block; touch-action: none; }
+  #code { width: 100%; height: 300px; resize: vertical; tab-size: 2; white-space: pre; font-family: "Share Tech Mono", Consolas, monospace; font-size: 13px; line-height: 1.45; }
+  #serial { height: 140px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; font-size: 12px; }
+  details > summary { cursor: pointer; user-select: none; }
+  .btn { padding: 6px 10px; border-radius: 6px; font-size: 13px; transition: background 0.15s; }
+  .stick { position: absolute; bottom: 18px; width: 120px; height: 120px; border-radius: 50%; background: rgba(148, 163, 184, 0.12); border: 1px solid rgba(148, 163, 184, 0.35); opacity: 0.45; touch-action: none; display: none; }
+  .stick.active { opacity: 0.9; }
+  .stick .knob { position: absolute; left: 40px; top: 40px; width: 40px; height: 40px; border-radius: 50%; background: rgba(34, 211, 238, 0.7); pointer-events: none; }
+  .show-sticks .stick { display: block; }
+  #floatPanelBtn { display: none; }
+  #panel { position: relative; }
+  .tab { padding: 4px 10px; border-radius: 6px 6px 0 0; border: 1px solid #334155; border-bottom: none; color: #94a3b8; }
+  .tab.on { background: #0f172a; color: #67e8f9; position: relative; z-index: 1; }
+  #blocklyDiv .blocklyToolboxDiv { background: #1e293b; }
+  #rows { max-height: 420px; overflow: auto; font-size: 13px; line-height: 1.4; }
+  .row { display: flex; gap: 6px; padding: 2px 4px; border-left: 3px solid transparent; }
+  .row .ln { width: 22px; flex: none; text-align: right; color: #475569; user-select: none; }
+  .row .code { white-space: pre; color: #a7f3d0; font-family: "Share Tech Mono", Consolas, monospace; }
+  .row .ex { white-space: normal; color: #94a3b8; font-size: 12px; padding-left: 2px; }
+  .row .live { color: #fde047; }
+  .row.cur { background: rgba(34, 211, 238, 0.16); border-left-color: #22d3ee; }
+  .row.cur .ex { color: #e2e8f0; }
+  .row.dim { opacity: 0.35; }
+  .row.fold { cursor: pointer; }
+  .row.fold .code { color: #cbd5e1; }
+  .row.hidden-row { display: none; }
+  .num { color: #0f172a; background: #fbbf24; border-radius: 4px; padding: 0 3px; cursor: pointer; font-weight: bold; }
+  .num:hover, .num.active { background: #22d3ee; }
+  .cmt { color: #64748b; }
+  @media (max-width: 1023px) {
+    #app { flex-direction: column-reverse; }
+    #panel { width: 100%; height: 56dvh; border-right: none; border-top: 1px solid #1e293b; }
+    #panel.collapsed { display: none; }
+    #floatPanelBtn { display: block; }
+    #code { height: 200px; }
+    #rows { max-height: 32dvh; }
+    #blocklyDiv { height: 40dvh !important; }
+    #keyHint { display: none; }
+  }
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100">
+<div id="app">
+  <aside id="panel" class="glass-panel">
+    <div class="flex items-center justify-between px-3 py-2 border-b border-slate-800">
+      <div class="font-orb text-cyan-300 text-sm tracking-wider">MATRIX Mini R4 SIM v0.8</div>
+      <button id="collapseBtn" class="btn bg-slate-800 hover:bg-slate-700 lg:hidden">收合</button>
+    </div>
+    <div id="panelBody" class="space-y-3">
+      <div class="flex gap-2 items-center">
+        <select id="exampleSel" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm"></select>
+        <button id="loadExBtn" class="btn bg-slate-700 hover:bg-slate-600">載入範例</button>
+      </div>
+      <div class="text-xs text-slate-400">要換程式：切到「編輯程式」，貼上 MATRIXblock「代碼檢視區」的 C++，或直接寫 Arduino 程式。</div>
+      <div class="flex gap-1 text-sm" style="margin-bottom:-1px">
+        <button id="tabBlocks" class="tab">🧩 積木</button>
+        <button id="tabView" class="tab on">執行檢視</button>
+        <button id="tabEdit" class="tab">編輯程式（C++）</button>
+      </div>
+      <div id="blocksWrap" class="hidden bg-slate-900 border border-slate-700 rounded-b rounded-tr" style="margin-top:0">
+        <div class="flex items-center gap-2 text-xs px-2 py-1 border-b border-slate-800 text-slate-400">
+          <span class="flex-1" id="blocksNote">拖積木組程式，按「執行」就會跑。積木會自動轉成「編輯程式」裡同一份 C++，可以貼進 Arduino IDE 燒錄到實車。不要的積木拖回左邊清單就會刪掉。</span>
+          <button id="blocksResetBtn" class="text-slate-400 hover:text-slate-200 underline">重新開始</button>
+        </div>
+        <div id="blocklyDiv" style="height:430px"></div>
+      </div>
+      <textarea id="code" spellcheck="false" style="margin-top:0" class="bg-slate-900 border border-slate-700 rounded-b rounded-tr p-2 text-emerald-200 hidden"></textarea>
+      <div id="execView" class="bg-slate-900 border border-slate-700 rounded-b rounded-tr" style="margin-top:0">
+        <div id="execHead" class="text-xs px-2 py-1 border-b border-slate-800 text-slate-400">按「執行」或「單步」開始。黃色數字可以點一下拖拉調整。</div>
+        <div id="rows"></div>
+      </div>
+      <div class="flex flex-wrap gap-2 items-center">
+        <button id="runBtn" class="btn bg-emerald-600 hover:bg-emerald-500 font-bold">▶ 執行</button>
+        <button id="pauseBtn" class="btn bg-amber-600 hover:bg-amber-500">⏸ 暫停</button>
+        <button id="stepBtn" class="btn bg-sky-700 hover:bg-sky-600">⏭ 單步</button>
+        <button id="resetBtn" class="btn bg-slate-700 hover:bg-slate-600">⟲ 重置</button>
+        <label class="text-sm text-slate-300 ml-auto">速度
+          <select id="speedSel" class="bg-slate-900 border border-slate-700 rounded px-1 py-1">
+            <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+          </select>
+        </label>
+      </div>
+      <div id="status" class="text-sm rounded px-2 py-1 bg-slate-900 border border-slate-800 text-slate-300">尚未執行</div>
+
+      <details open class="rounded border border-amber-500/40 p-2">
+        <summary class="text-sm text-amber-300 font-bold">比賽模式（MARC LOM 2027 國高中組）</summary>
+        <div class="mt-2 space-y-2 text-sm">
+          <div class="text-xs text-slate-300 leading-relaxed">跟正式比賽一樣跑一回合 2:30：倒數 3 秒鈴響後，按 <b>△（鍵盤 I）</b> 讓你的程式開始探勘；30 秒後改用 MJ2 遙控。程式要自己等 △、自己在 30 秒內停下來。可以先載入範例「LOM 比賽範本」。</div>
+          <div class="grid grid-cols-2 gap-2">
+            <label>出發區
+              <select id="matchZone" class="w-full bg-slate-900 border border-slate-700 rounded px-1 py-1">
+                <option value="0">藍隊 出發區 1（左側）</option><option value="1">藍隊 出發區 2（下方）</option>
+              </select>
+            </label>
+            <label>AprilTag
+              <select id="matchTag" class="w-full bg-slate-900 border border-slate-700 rounded px-1 py-1">
+                <option value="0">隨機抽籤</option><option value="1">固定 1 號</option><option value="2">固定 2 號</option><option value="3">固定 3 號</option>
+              </select>
+            </label>
+          </div>
+          <label class="flex gap-2 text-xs text-slate-300"><input type="checkbox" id="matchSound">提示音（鈴響、時段切換）</label>
+          <div class="flex gap-2">
+            <button id="matchBtn" class="btn bg-amber-600 hover:bg-amber-500 font-bold flex-1">🏁 開始一回合</button>
+            <button id="sheetBtn" class="btn bg-slate-700 hover:bg-slate-600">評分表</button>
+          </div>
+        </div>
+      </details>
+
+      <details open>
+        <summary class="text-sm text-cyan-300">序列埠輸出（Serial）</summary>
+        <div class="flex justify-end"><button id="clearSerialBtn" class="text-xs text-slate-400 hover:text-slate-200">清除</button></div>
+        <pre id="serial" class="bg-black/60 border border-slate-800 rounded p-2 text-slate-200"></pre>
+      </details>
+
+      <details open>
+        <summary class="text-sm text-cyan-300">場地與接線</summary>
+        <div class="grid grid-cols-2 gap-2 mt-2 text-sm">
+          <label>場地
+            <select id="mapSel" class="w-full bg-slate-900 border border-slate-700 rounded px-1 py-1">
+              <option value="open">空場地</option><option value="obstacle">避障場</option><option value="line">循線場</option><option value="lom">MARC LOM 2027 場地</option>
+            </select>
+          </label>
+          <label>雷射接在
+            <select id="laserPortSel" class="w-full bg-slate-900 border border-slate-700 rounded px-1 py-1">
+              <option value="1">I2C1</option><option value="2">I2C2</option><option value="3">I2C3</option><option value="4">I2C4</option>
+            </select>
+          </label>
+          <label>十路循線接在
+            <select id="linePortSel" class="w-full bg-slate-900 border border-slate-700 rounded px-1 py-1">
+              <option value="1">I2C1</option><option value="2" selected>I2C2</option><option value="3">I2C3</option><option value="4">I2C4</option>
+            </select>
+          </label>
+          <div class="text-xs text-slate-400 self-end">左馬達接 M1、右馬達接 M2；兩顆灰階接 A1（L／R）</div>
+        </div>
+      </details>
+
+      <details>
+        <summary class="text-sm text-cyan-300">不完美選項</summary>
+        <div class="space-y-1 mt-2 text-sm">
+          <label class="flex gap-2"><input type="checkbox" id="impBattery">電量衰減（加速版：約 2 分鐘從滿電降到最低）</label>
+          <label class="flex gap-2"><input type="checkbox" id="impMotor">左右馬達差異（右馬達弱 8%，影響 setPower）</label>
+          <label class="flex gap-2"><input type="checkbox" id="impSlip">地面打滑（輪子實際走的距離隨機 ±8%）</label>
+          <label class="flex gap-2"><input type="checkbox" id="impLaser">雷射雜訊（讀值 ±3%）</label>
+          <label class="flex gap-2"><input type="checkbox" id="impStick">搖桿中心偏移（放開時讀到 123，不是 128）</label>
+        </div>
+      </details>
+
+      <details>
+        <summary class="text-sm text-cyan-300">車體參數：MATRIX 官方基本車</summary>
+        <div class="grid grid-cols-2 gap-2 mt-2 text-sm">
+          <label class="col-span-2">車體尺寸
+            <select id="pBody" class="w-full bg-slate-900 border border-slate-700 rounded px-1 py-1">
+              <option value="basic" selected>官方基本車（約 18×18 cm）</option>
+              <option value="comp">32×32 比賽車（起始尺寸上限，和規則導讀一致）</option>
+            </select>
+          </label>
+          <label class="col-span-2">行走馬達
+            <select id="pMotor" class="w-full bg-slate-900 border border-slate-700 rounded px-1 py-1">
+              <option value="tt" selected>TT 金屬齒輪馬達 1:55（基本車，無編碼器）</option>
+              <option value="enc">TT 編碼器馬達 1:90（有編碼器）</option>
+            </select>
+          </label>
+          <label>輪徑 mm<input id="pWheel" type="number" value="65" class="w-full bg-slate-900 border border-slate-700 rounded px-1"></label>
+          <label>輪距 mm（待量）<input id="pTrack" type="number" value="150" class="w-full bg-slate-900 border border-slate-700 rounded px-1"></label>
+          <label>空轉 RPM<input id="pRpmNL" type="number" value="130" class="w-full bg-slate-900 border border-slate-700 rounded px-1"></label>
+          <label>雷射最大距離 mm<input id="pLaserMax" type="number" value="2000" class="w-full bg-slate-900 border border-slate-700 rounded px-1"></label>
+        </div>
+        <p class="text-xs text-slate-400 mt-2">基本車依 MATRIX 官方教材 Example4～6：Mini R4、TT 馬達×2（左 M1、右 M2 反轉）、輪徑約 65 mm、底盤約 104×72 mm、後方鋼珠萬向輪、18650×2 電池盒；Example5 雷射 MS-009 接 I2C1。TT 1:55 空轉約 130 RPM；編碼器馬達 6V 213 RPM，比賽限 5V，換算約 178 RPM。<span class="text-amber-300">輪距是依組裝圖推估（約 150 mm），沒有編碼器時 setSpeed 的實際行為也還沒實測，請用實車量測後修改。</span>雷射超出最大距離時回傳 8191。</p>
+      </details>
+
+      <div id="numPop" class="hidden absolute z-30 glass-panel neon-border-cyan rounded p-3 w-64">
+        <div id="numLabel" class="text-xs text-slate-300 mb-1"></div>
+        <div class="flex items-center gap-2"><input id="numRange" type="range" class="flex-1"><span id="numVal" class="font-bold text-cyan-300 w-16 text-right"></span></div>
+        <div class="text-xs text-slate-400 mt-1">改了數字會自動從頭重新執行</div>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">本模擬器依 MiniR4 函式庫與 MATRIXblock 產生的程式碼製作，車體與感測器參數多為暫定值，僅供練習程式邏輯；實際表現以實車為準。</p>
+    </div>
+  </aside>
+
+  <main id="view">
+    <div id="hud" class="absolute top-2 left-2 glass-panel neon-border-cyan rounded px-3 py-2 text-xs leading-5 pointer-events-none z-10">
+      <div class="font-orb text-cyan-300 text-[11px]">R4 SIM v0.8</div>
+      <div>時間 <span id="hTime">0.00</span> s　程式 <span id="hProg">待命</span></div>
+      <div>電池 <span id="hBatt">7.80</span> V</div>
+      <div>M1 <span id="hM1">0</span>　M2 <span id="hM2">0</span></div>
+      <div>雷射 <span id="hLaser">—</span> mm　循線誤差 <span id="hLine">—</span></div>
+      <div>MJ2 LY <span id="hLY">128</span>　RY <span id="hRY">128</span></div>
+      <div>手臂 RC1 <span id="hArm">90</span>°　夾爪 RC2 <span id="hClaw">0</span>°　鏡頭 <span id="hCam">—</span></div>
+    </div>
+    <div id="matchBar" class="hidden absolute top-2 left-1/2 -translate-x-1/2 glass-panel rounded-lg px-4 py-2 text-center z-10 pointer-events-none border border-amber-400/60">
+      <div class="font-orb text-2xl text-amber-300" id="mClock">2:30</div>
+      <div class="text-sm" id="mPhase">準備</div>
+      <div class="text-xs text-slate-300">AprilTag <span id="mTag" class="text-amber-200 font-bold">?</span>　目前 <span id="mScore" class="font-bold">0</span> 分</div>
+      <div class="text-xs text-rose-300" id="mMsg"></div>
+    </div>
+    <div class="absolute top-2 right-2 flex flex-col gap-2 z-10">
+      <a href="rules-sim.html" class="btn glass-panel neon-border-cyan text-amber-300 text-center">規則導讀</a>
+      <button id="helpBtn" class="btn glass-panel neon-border-cyan">操作說明</button>
+      <button id="followBtn" class="btn glass-panel neon-border-cyan">視角：俯瞰</button>
+      <button id="resetViewBtn" class="btn glass-panel neon-border-cyan">重設視角</button>
+      <button id="stickBtn" class="btn glass-panel neon-border-cyan">虛擬搖桿</button>
+    </div>
+    <button id="floatPanelBtn" class="absolute bottom-2 left-1/2 -translate-x-1/2 btn bg-cyan-700 z-20">開啟程式面板</button>
+    <div id="keyHint" class="absolute bottom-2 left-2 glass-panel rounded px-3 py-2 text-xs text-slate-300 pointer-events-none z-10">
+      MJ2：W/S 左搖桿上下　A/D 左搖桿左右　↑/↓ 右搖桿上下　←/→ 右搖桿左右　Shift 推一半<br>按鈕：I △　J □　K ✕　L ○　U L1　O R1　Enter START　｜ 拖曳轉視角、滾輪縮放、雙擊重設
+    </div>
+    <div id="stickL" class="stick" style="left:18px"><div class="knob"></div></div>
+    <div id="stickR" class="stick" style="right:18px"><div class="knob"></div></div>
+  </main>
+</div>
+
+<div id="introModal" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+  <div class="glass-panel neon-border-cyan rounded-lg max-w-lg w-full p-5 space-y-3">
+    <h1 class="font-orb text-cyan-300 text-lg">MATRIX Mini R4 模擬器 v0.8</h1>
+    <p class="text-sm leading-relaxed">把 MATRIXblock 產生的 C++，或你自己寫的 Arduino 程式貼進左邊，按「執行」就能看到車子怎麼跑。同一份程式可以直接燒錄到 Mini R4 實車。</p>
+    <ul class="text-sm list-disc pl-5 space-y-1 text-slate-300">
+      <li>先載入範例試跑：走正方形、避障、MJ2 遙控、十路循線。</li>
+      <li>右上角「規則導讀」可以開規則導讀模擬器看示範；「車體參數」可以把車換成 32×32 比賽車尺寸。</li>
+      <li><b>夾爪與鏡頭</b>：RC1 手臂（0° 貼地、90° 最高）、RC2 夾爪（0° 張開、60° 以上夾緊）可以抓方塊；M-Vision 對準基地裡的 AprilTag 就讀得到號碼。這是模擬器假設的機構，實車角度請自己調。</li>
+      <li><b>積木模式</b>：不會寫 C++ 也沒關係，切到「🧩 積木」分頁拖積木，會自動轉成 MATRIXblock 同樣格式的程式。</li>
+      <li><b>比賽模式</b>：在 MARC LOM 場地跑一回合 2:30，按 △ 啟動探勘，結束出評分表。先載入範例「LOM 比賽範本」試試。</li>
+      <li>「不完美選項」可以加入電量下降、打滑、雜訊，看看程式還穩不穩。</li>
+      <li>車子是 MATRIX 官方基本車（Example4～6）：TT 馬達 1:55、輪徑 65 mm、後方萬向輪。輪距是推估值，拿實車量測後填進「車體參數」會更準。</li>
+    </ul>
+    <p class="text-xs text-amber-300">僅供練習程式邏輯，實際表現以實車為準。</p>
+    <button id="startBtn" class="btn bg-cyan-600 hover:bg-cyan-500 w-full font-bold">開始</button>
+  </div>
+</div>
+
+<div id="sheetModal" class="fixed inset-0 bg-black/70 items-center justify-center z-50 p-4 hidden">
+  <div class="glass-panel neon-border-cyan rounded-lg max-w-xl w-full p-5 space-y-3 text-sm max-h-[90dvh] overflow-y-auto">
+    <h2 class="font-orb text-cyan-300">評分表（國高中組，單車練習）</h2>
+    <p class="text-xs text-slate-400">「自動」是模擬器判定的項目。方塊與 AprilTag 由模擬器自動判定（藍隊）；海洋核心與吊掛的機構還沒做進模擬器，先手動填。配分依賽季規則 5.4 表 1。</p>
+    <table class="w-full text-left" id="sheetTable"></table>
+    <div class="text-right text-lg font-bold text-amber-300">合計 <span id="sheetTotal">0</span> 分</div>
+    <div id="sheetLog" class="text-xs text-slate-300 space-y-1"></div>
+    <p class="text-xs text-amber-300">場地依規則圖換算可能有誤差，三叉戟高度等推測項目待實測；僅供練習，以大會公告與裁判判決為準。</p>
+    <button id="closeSheetBtn" class="btn bg-slate-700 hover:bg-slate-600 w-full">關閉</button>
+  </div>
+</div>
+
+<div id="helpModal" class="fixed inset-0 bg-black/70 items-center justify-center z-50 p-4 hidden">
+  <div class="glass-panel neon-border-cyan rounded-lg max-w-xl w-full p-5 space-y-3 text-sm max-h-[90dvh] overflow-y-auto">
+    <h2 class="font-orb text-cyan-300">操作說明</h2>
+    <table class="w-full text-left">
+      <thead><tr class="text-slate-400"><th class="py-1">MJ2</th><th>鍵盤</th><th>USB 手把</th><th>手機</th></tr></thead>
+      <tbody class="text-slate-200">
+        <tr><td class="py-1">左搖桿 上下／左右</td><td>W/S、A/D</td><td>左搖桿</td><td>左虛擬搖桿</td></tr>
+        <tr><td class="py-1">右搖桿 上下／左右</td><td>↑/↓、←/→</td><td>右搖桿</td><td>右虛擬搖桿</td></tr>
+        <tr><td class="py-1">△ □ ✕ ○</td><td>I J K L</td><td>對應按鈕</td><td>—</td></tr>
+        <tr><td class="py-1">L1 R1 START</td><td>U O Enter</td><td>對應按鈕</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <ol class="list-decimal pl-5 space-y-1 text-slate-300">
+      <li>選範例或貼上程式碼，按「執行」。</li>
+      <li>程式會先跑一次 <code>setup()</code>，之後一直重複 <code>loop()</code>，和實車一樣。</li>
+      <li>MJ2 程式要在 <code>loop()</code> 開頭呼叫 <code>read_gamepad</code>，搖桿讀值才會更新。</li>
+      <li>視角：拖曳旋轉、滾輪或雙指縮放、雙擊恢復；「視角」按鈕切換俯瞰與追車。</li>
+    </ol>
+    <p class="text-xs text-slate-400">目前支援：馬達（setSpeed／setPower／setBrake／setReverse／編碼器）、電源、雷射（MXLaser／MXLaserV2）、十路循線、灰階（A1）、MJ2（PS2）、伺服 RC1～RC4（setAngle）、M-Vision（Vision.Begin／SmartCamReader，AprilTag）。模擬器的機構假設：RC1 手臂 0° 貼地、90° 最高約 20 cm；RC2 夾爪 0° 張開、60° 以上夾緊。其他 MiniR4 指令會在序列埠顯示「尚未支援」。</p>
+    <button id="closeHelpBtn" class="btn bg-slate-700 hover:bg-slate-600 w-full">關閉</button>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   MATRIX Mini R4 模擬器 v0.8
+   三層架構：學生程式層（C++ 轉 JS）→ 介面層（MiniR4 物件）→ 硬體物理層
+   ===================================================================== */
+const VERSION = 'v0.8';  /* [v0.8] 車體可切換 32×32 比賽車尺寸；加連到規則導讀模擬器的按鈕 */  /* [v0.7] M-Vision 讀 AprilTag、伺服手臂＋夾爪抓放方塊、方塊與 AprilTag 自動計分 */  /* [v0.6] 積木模式：拖積木產生與 MATRIXblock 相同格式的 C++，和 Arduino 共用同一套 R4 指令 */  /* [v0.5] 比賽模式：2:30 三時段計時、AprilTag 抽籤、越線判定、評分表 */  /* [v0.4] 車體改為 MATRIX 官方基本車（Example4～6） */  /* [v0.3] 新增 MARC LOM 2027 比賽場地 */  /* [v0.3] 新增執行檢視：亮行、中文說明、固定開頭收合、數字拉桿、單步 */
+
+/* ---------- 範例程式（前三段為 MATRIXblock 實際產生的程式碼） ---------- */
+const EXAMPLES = [
+  { name: 'LOM 比賽範本（△ 啟動 → 探勘 → 遙控）', map: 'lom', code:
+`#include "MatrixMiniR4.h"
+
+int state = 0;
+unsigned long t0 = 0;
+float left;
+float right;
+int arm = 90;
+int claw = 0;
+
+void setup()
+{
+  MiniR4.begin();
+  MiniR4.PWR.setBattCell(2);
+  Serial.begin(9600);
+  MiniR4.I2C1.MXLaser.begin();
+  MiniR4.M1.setReverse(false);
+  MiniR4.M2.setReverse(true);
+  delay(100);
+}
+
+void loop()
+{
+  MiniR4.PS2.read_gamepad(false, 0);
+  if (state == 0)
+  {
+    if (MiniR4.PS2.Button(PSB_TRIANGLE))
+    {
+      t0 = millis();
+      state = 1;
+    }
+  }
+  else if (state == 1)
+  {
+    if (millis() - t0 < 1500)
+    {
+      MiniR4.M1.setSpeed(60);
+      MiniR4.M2.setSpeed(60);
+    }
+    else
+    {
+      MiniR4.M1.setSpeed(0);
+      MiniR4.M2.setSpeed(0);
+      state = 2;
+    }
+  }
+  else if (state == 2)
+  {
+    if (millis() - t0 > 30000)
+    {
+      state = 3;
+    }
+  }
+  else
+  {
+    left = map(MiniR4.PS2.Analog(PSS_LY), 0, 255, 100, (-100));
+    right = map(MiniR4.PS2.Analog(PSS_RY), 0, 255, 100, (-100));
+    MiniR4.M1.setSpeed(left);
+    MiniR4.M2.setSpeed(right);
+    if (MiniR4.PS2.Button(PSB_L1) && arm < 90)
+    {
+      arm = arm + 3;
+    }
+    if (MiniR4.PS2.Button(PSB_R1) && arm > 0)
+    {
+      arm = arm - 3;
+    }
+    if (MiniR4.PS2.Button(PSB_CIRCLE))
+    {
+      claw = 90;
+    }
+    if (MiniR4.PS2.Button(PSB_CROSS))
+    {
+      claw = 0;
+    }
+    MiniR4.RC1.setAngle(arm);
+    MiniR4.RC2.setAngle(claw);
+  }
+}
+` },
+  { name: 'LOM：M-Vision 原地轉找 AprilTag', map: 'lom', code:
+`#include "MatrixMiniR4.h"
+
+unsigned int CamData[10];
+int CamStatus;
+
+void setup()
+{
+  MiniR4.begin();
+  MiniR4.PWR.setBattCell(2);
+  Serial.begin(9600);
+  MiniR4.Vision.Begin();
+  MiniR4.M1.setReverse(false);
+  MiniR4.M2.setReverse(true);
+}
+
+void loop()
+{
+  CamStatus = MiniR4.Vision.SmartCamReader(CamData);
+  if (CamStatus > 0)
+  {
+    MiniR4.M1.setSpeed(0);
+    MiniR4.M2.setSpeed(0);
+    Serial.print("Tag ");
+    Serial.println(CamData[0]);
+    delay(1000);
+  }
+  else
+  {
+    MiniR4.M1.setSpeed(-25);
+    MiniR4.M2.setSpeed(25);
+  }
+}
+` },
+  { name: '走正方形（計時轉彎）', map: 'open', code:
+`#include "MatrixMiniR4.h"
+
+void setup()
+{
+  MiniR4.begin();
+  MiniR4.PWR.setBattCell(2);
+  Serial.begin(9600);
+  MiniR4.M1.setReverse(false);
+  MiniR4.M2.setReverse(true);
+  for(int i_0 = 0; i_0 < 4; i_0++)
+  {
+    MiniR4.M1.setSpeed(50);
+    MiniR4.M2.setSpeed(50);
+    delay(2000);
+    MiniR4.M1.setSpeed(50);
+    MiniR4.M2.setSpeed(0);
+    // 轉彎的等待秒數會需要依照電力進行調整。
+    delay(1000);
+  }
+  MiniR4.M1.setBrake(true);
+  MiniR4.M2.setBrake(true);
+}
+
+void loop()
+{
+
+}
+` },
+  { name: '避障（原始 > 0 版）', map: 'obstacle', code:
+`#include "MatrixMiniR4.h"
+
+void setup()
+{
+  MiniR4.begin();
+  MiniR4.PWR.setBattCell(2);
+  Serial.begin(9600);
+  MiniR4.I2C1.MXLaser.begin();
+  MiniR4.M1.setReverse(false);
+  MiniR4.M2.setReverse(true);
+  delay(100);
+}
+
+void loop()
+{
+  if(MiniR4.I2C1.MXLaser.getDistance() > 0)
+  {
+    MiniR4.M1.setSpeed(60);
+    MiniR4.M2.setSpeed(60);
+  }
+  else
+  {
+    MiniR4.M1.setSpeed((-50));
+    MiniR4.M2.setSpeed(0);
+    delay(1000);
+  }
+
+}
+` },
+  { name: '避障（150mm 版）', map: 'obstacle', code:
+`#include "MatrixMiniR4.h"
+
+void setup()
+{
+  MiniR4.begin();
+  MiniR4.PWR.setBattCell(2);
+  Serial.begin(9600);
+  MiniR4.I2C1.MXLaser.begin();
+  MiniR4.M1.setReverse(false);
+  MiniR4.M2.setReverse(true);
+  delay(100);
+}
+
+void loop()
+{
+  if(MiniR4.I2C1.MXLaser.getDistance() > 150)
+  {
+    MiniR4.M1.setSpeed(60);
+    MiniR4.M2.setSpeed(60);
+  }
+  else
+  {
+    MiniR4.M1.setSpeed((-50));
+    MiniR4.M2.setSpeed(0);
+    delay(1000);
+  }
+
+}
+` },
+  { name: 'MJ2 坦克式遙控', map: 'obstacle', code:
+`#include "MatrixMiniR4.h"
+
+float left;
+float right;
+
+void setup()
+{
+  MiniR4.begin();
+  MiniR4.PWR.setBattCell(2);
+  Serial.begin(9600);
+  MiniR4.M1.setReverse(false);
+  MiniR4.M2.setReverse(true);
+}
+
+void loop()
+{
+  MiniR4.PS2.read_gamepad(false, 0);
+  left = map(MiniR4.PS2.Analog(PSS_LY), 0, 255, 100, (-100));
+  right = map(MiniR4.PS2.Analog(PSS_RY), 0, 255, 100, (-100));
+  MiniR4.M1.setSpeed(left);
+  MiniR4.M2.setSpeed(right);
+
+}
+` },
+  { name: 'LOM 場地：MJ2 遙控試開', map: 'lom', code:
+`#include "MatrixMiniR4.h"
+
+float left;
+float right;
+
+void setup()
+{
+  MiniR4.begin();
+  MiniR4.PWR.setBattCell(2);
+  Serial.begin(9600);
+  MiniR4.I2C1.MXLaser.begin();
+  MiniR4.M1.setReverse(false);
+  MiniR4.M2.setReverse(true);
+}
+
+void loop()
+{
+  MiniR4.PS2.read_gamepad(false, 0);
+  left = map(MiniR4.PS2.Analog(PSS_LY), 0, 255, 100, (-100));
+  right = map(MiniR4.PS2.Analog(PSS_RY), 0, 255, 100, (-100));
+  MiniR4.M1.setSpeed(left);
+  MiniR4.M2.setSpeed(right);
+  Serial.println(MiniR4.I2C1.MXLaser.getDistance());
+  delay(100);
+}
+` },
+  { name: '十路循線（比例控制）', map: 'line', code:
+`#include "MatrixMiniR4.h"
+
+float err;
+
+void setup()
+{
+  MiniR4.begin();
+  MiniR4.PWR.setBattCell(2);
+  Serial.begin(9600);
+  MiniR4.I2C2.MXLineTracer.begin();
+  MiniR4.M1.setReverse(false);
+  MiniR4.M2.setReverse(true);
+}
+
+void loop()
+{
+  err = MiniR4.I2C2.MXLineTracer.getError();
+  MiniR4.M1.setSpeed(30 + err * 8);
+  MiniR4.M2.setSpeed(30 - err * 8);
+}
+` }
+];
+
+/* ---------- 場地（單位：公尺；2D 座標 x 向右、y 向上） ---------- */
+let FIELD_W = 2.4, FIELD_H = 1.8;  /* 依場地切換 */
+const PX_PER_M = 400;
+const TRACK = { sx: 0.5, r: 0.45 };  /* 跑道：直線段 x=-0.5~0.5，兩端半徑 0.45m 半圓 */
+const MAPS = {
+  open: { start: { x: -0.7, y: -0.5, th: 0 }, boxes: [], line: false },
+  obstacle: { start: { x: -0.85, y: -0.55, th: 0 },
+    boxes: [ { x: 0.45, y: 0.25, w: 0.3, h: 0.3 }, { x: -0.35, y: 0.4, w: 0.25, h: 0.4 }, { x: 0.15, y: -0.45, w: 0.4, h: 0.2 } ], line: false },
+  line: { start: { x: 0, y: -TRACK.r, th: 0 }, boxes: [], line: true }
+};
+const WALL_T = 0.05;
+
+/* ---------- [v0.3] MARC LOM 2027 海底核心爭奪戰場地 ----------
+   座標沿用「LOM 規則導讀模擬器 v1.9」：場地 188×188 cm，原點在角落，單位 cm。
+   依規則圖與官方組裝說明換算，橫臂高度等部分數值為推測，以大會公告為準。 */
+const LOM = { F: 188, C: 94 };
+const L = (X, Y) => ({ x: (X - LOM.C) / 100, y: -(Y - LOM.C) / 100 });     /* LOM cm → 本模擬器公尺 */
+const S2 = Math.SQRT1_2, DIR_B = [-S2, S2], DIR_R = [S2, -S2];
+const lpt = (d, dir) => [LOM.C + dir[0] * d, LOM.C + dir[1] * d];
+const lmir = p => [LOM.F - p[0], LOM.F - p[1]];
+const LGEO = {
+  blue: { zones: [[20, 108], [80, 168]], junction: [50, 138], baseCorner: [33, 155], floorCube: [66, 122], pillar: [154, 154], dir: DIR_B, color: '#2f6fe0' }
+};
+LGEO.red = { zones: LGEO.blue.zones.map(lmir), junction: lmir(LGEO.blue.junction), baseCorner: [155, 33], floorCube: lmir(LGEO.blue.floorCube), pillar: [34, 34], dir: DIR_R, color: '#e04545' };
+/* 矩形（cm）：中心 X,Y，寬 w（X 向）、深 d（Y 向） */
+function lrect(X, Y, w, d, o) { const c = L(X, Y); return Object.assign({ x: c.x, y: c.y, w: w / 100, h: d / 100 }, o || {}); }
+function lomBoxes() {
+  const b = [];
+  /* 基地：L 形欄杆在 5.8～8.2 cm 高，雷射（約 5 cm 高）會從下方穿過，只打得到立柱 */
+  const rail = { laser: false, z0: 0.058, ht: 0.024, color: 0xb8c2cc };
+  const post = { ht: 0.082, color: 0xb8c2cc };
+  b.push(lrect(16.5, 155, 33, 1.2, rail), lrect(33, 171.5, 1.2, 33, rail));
+  [[2, 155], [16, 155], [33, 155], [33, 170], [33, 186]].forEach(p => b.push(lrect(p[0], p[1], 1.2, 1.2, post)));
+  b.push(lrect(171.5, 33, 33, 1.2, rail), lrect(155, 16.5, 1.2, 33, rail));
+  [[186, 33], [172, 33], [155, 33], [155, 18], [155, 2]].forEach(p => b.push(lrect(p[0], p[1], 1.2, 1.2, post)));
+  /* 三叉戟中柱 */
+  b.push(lrect(94, 94, 5, 5, { ht: 0.26, color: 0xb8c2cc }));
+  /* 遺跡石柱：立柱＋5 cm 高的平台 */
+  [LGEO.blue.pillar, LGEO.red.pillar].forEach(p => {
+    b.push(lrect(p[0], p[1], 1.2, 4.2, { ht: 0.10, color: 0xb8c2cc }));
+    b.push(lrect(p[0] - 3.5, p[1], 6, 6, { z0: 0.0475, ht: 0.005, color: 0xb8c2cc }));
+  });
+  /* [v0.7] 地板方塊改成可推、可夾的物件，見 CUBES */
+  return b;
+}
+function drawLomFloor(ctx) {
+  const P = (X, Y) => toPx(L(X, Y).x, L(X, Y).y), k = PX_PER_M / 100;
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+    ctx.fillStyle = (i + j) % 2 ? '#30363f' : '#2a2f37';
+    const a = P(i * 31.33, j * 31.33); ctx.fillRect(a[0], a[1], 31.33 * k, 31.33 * k);
+  }
+  const line = (a, b, w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w * k; ctx.lineCap = 'butt'; const p = P(a[0], a[1]), q = P(b[0], b[1]); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); };
+  /* 基地地面 */
+  ctx.fillStyle = 'rgba(47,111,224,0.35)'; let a = P(0, 155); ctx.fillRect(a[0], a[1], 33 * k, 33 * k);
+  ctx.fillStyle = 'rgba(224,69,69,0.35)'; a = P(155, 0); ctx.fillRect(a[0], a[1], 33 * k, 33 * k);
+  line([0, 0], [188, 188], 2.4, '#f3f4f6');           /* 白色中線 */
+  ['blue', 'red'].forEach(side => {
+    const g = LGEO[side], blue = side === 'blue';
+    g.zones.forEach(c => { const h = 16; [[[-h, -h], [h, -h]], [[h, -h], [h, h]], [[h, h], [-h, h]], [[-h, h], [-h, -h]]].forEach(e => line([c[0] + e[0][0], c[1] + e[0][1]], [c[0] + e[1][0], c[1] + e[1][1]], 2.4, '#f3f4f6')); });
+    const cornerA = blue ? [g.zones[0][0] + 16, g.zones[0][1] + 16] : [g.zones[0][0] - 16, g.zones[0][1] - 16];
+    const cornerB = blue ? [g.zones[1][0] - 16, g.zones[1][1] - 16] : [g.zones[1][0] + 16, g.zones[1][1] + 16];
+    line(cornerA, g.junction, 2.4, '#f3f4f6'); line(cornerB, g.junction, 2.4, '#f3f4f6');
+    line(g.junction, g.baseCorner, 2.4, '#f3f4f6'); line(g.junction, g.floorCube, 2.4, '#f3f4f6');
+    line(lpt(8, g.dir), lpt(36, g.dir), 2.4, g.color);  /* 懸掛禁區線 */
+  });
+}
+/* 高處的裝飾物件（不參與碰撞與雷射）：三叉戟橫臂、掛鉤方塊、海洋核心 */
+function lomDecor(group) {
+  const M = c => new THREE.MeshLambertMaterial({ color: c });
+  const add = (w, h, d, c, X, Y, z, rot) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w / 100, h / 100, d / 100), M(c)); const q = L(X, Y); m.position.set(q.x, z / 100, -q.y); m.rotation.y = rot || 0; group.add(m); };
+  const ARM_H = 26, ARM_LEN = 29.6, XBAR_D = 17;
+  [[DIR_B, 0x2f6fe0], [DIR_R, 0xe04545]].forEach(([d, col]) => {
+    const rot = Math.atan2(-d[1], d[0]);   /* 本模擬器的 y 與 LOM 的 Y 方向相反 */
+    const mid = lpt(ARM_LEN / 2, d); add(ARM_LEN, 3.2, 3, 0x111111, mid[0], mid[1], ARM_H - 1.6, rot);
+    const xb = lpt(XBAR_D, d); add(29.6, 1.43, 3.2, col, xb[0], xb[1], ARM_H + 0.72, rot + Math.PI / 2);
+    /* [v0.7] 掛鉤方塊改成可夾的物件，見 CUBES */
+  });
+  add(8.7, 4.2, 8.7, 0x1f5fd6, 94, 94, ARM_H + 2.6, Math.PI / 4);
+  /* [v0.7] AprilTag 標籤：放在兩聯盟基地內地墊中央（貼圖會跟著抽到的號碼更新） */
+  [[16.5, 171.5], [171.5, 16.5]].forEach(c => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.12), new THREE.MeshBasicMaterial({ map: tagTex }));
+    const q = L(c[0], c[1]); m.rotation.x = -Math.PI / 2; m.position.set(q.x, 0.002, -q.y); group.add(m);
+  });
+  /* 場外聯盟區 */
+  [[-15, 141, 30, 94, 0x2f6fe0], [47, 203, 94, 30, 0x2f6fe0], [203, 47, 30, 94, 0xe04545], [141, -15, 94, 30, 0xe04545]].forEach(a => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(a[2] / 100, 0.004, a[3] / 100), new THREE.MeshLambertMaterial({ color: a[4], transparent: true, opacity: 0.25 }));
+    const q = L(a[0], a[1]); m.position.set(q.x, -0.004, -q.y); group.add(m);
+  });
+}
+MAPS.lom = { size: [1.88, 1.88], start: Object.assign(L(20, 108), { th: Math.PI / 2 }), boxes: lomBoxes(), border: { laser: false, ht: 0.01, color: 0x64748b }, drawFloor: drawLomFloor, decor: lomDecor };
+
+/* ---------- 全域狀態 ---------- */
+let simStarted = false;
+let currentMap = 'open';
+let simTime = 0;          /* 模擬時間（毫秒） */
+let simSpeed = 1;
+const STEP_MS = 5;        /* 物理與程式的固定步長 */
+let followCam = false;
+
+/* [v0.4] 官方基本車參數。noLoad＝空轉 RPM；VNOM＝滿電 2 節 18650 電壓，用來換算電量對轉速的影響 */
+const MOTOR_TYPES = {
+  tt:  { name: 'TT 1:55', noLoad: 130, encoder: false },   /* MTT-MG001：額定 4.5V、空轉約 130 RPM */
+  enc: { name: 'TT 編碼器 1:90', noLoad: 178, encoder: true } /* METT-MG001：6V 213 RPM，以比賽上限 5V 換算 */
+};
+const VNOM = 7.8;
+/* [v0.8] 車體尺寸（輪軸中點為原點）：front／back＝車頭／車尾離輪軸多遠，R＝撞牆用的圓形半徑，armFwd＝手臂轉軸位置 */
+const BODY = {
+  basic: { front: 0.05, back: -0.09, R: 0.095, armFwd: -0.01, track: 0.15 },
+  comp:  { front: 0.16, back: -0.16, R: 0.17, armFwd: 0.07, track: 0.26 }
+};
+let CAR = BODY.basic;
+let LASER_FWD = 0.045;  /* [v0.4] 雷射裝在車頭（輪軸前方約 4.5 cm）；[v0.8] 比賽車改在車頭邊緣 */
+const params = { motor: 'tt', wheel: 0.065, track: 0.15, rpmNL: 130, laserMax: 2000 };
+const imp = { battery: false, motor: false, slip: false, laser: false, stick: false };
+
+const robot = { x: 0, y: 0, th: 0 };
+/* [v0.7] 伺服馬達：RC1 手臂（0°＝放到地面、90°＝舉到最高約 20 cm）、RC2 夾爪（0°＝張開、60° 以上＝夾緊）。
+   這是模擬器假設的機構，實車請依自己的夾爪調整角度。 */
+function newServo(a) { return { target: a, ang: a, dir: false }; }
+let servos = [null, newServo(90), newServo(0), newServo(90), newServo(90)];
+const SERVO_DPS = 350;          /* MG996 約 0.17 秒轉 60° */
+const ARM = { pivotFwd: -0.01, pivotH: 0.10, len: 0.13 };  /* pivotFwd 隨車體尺寸改變 */
+const CLAW_CLOSE = 60;
+/* AprilTag 標籤貼圖（只建一次，換號碼時重畫） */
+let tagNow = 1;
+const tagCanvas = document.createElement('canvas'); tagCanvas.width = tagCanvas.height = 128;
+const tagTex = new THREE.CanvasTexture(tagCanvas);
+function drawTag(n) {
+  const c = tagCanvas.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#000'; c.fillRect(12, 12, 104, 104);
+  /* 示意圖：tag36h11 的格子用固定花樣代表，中央寫號碼方便辨認 */
+  const pat = { 1: 0x5a3c, 2: 0x3ca5, 3: 0x6996 }[n] || 0;
+  c.fillStyle = '#fff';
+  for (let i = 0; i < 16; i++) if (pat >> i & 1) c.fillRect(28 + (i % 4) * 18, 28 + Math.floor(i / 4) * 18, 18, 18);
+  c.fillStyle = '#facc15'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), 64, 66);
+  tagTex.needsUpdate = true;
+}
+drawTag(1);
+const vision = { begun: false, seen: 0 };
+/* [v0.4] 撞牆用圓形近似；[v0.8] 半徑改用 CAR.R */
+let battery = { cells: 2, vmax: 8.4, vmin: 6.8, v: 7.8 };
+let slipL = 1, slipR = 1, slipTimer = 0;
+
+function newMotor() { return { reverse: false, mode: 'speed', value: 0, rpm: 0, deg: 0, degOffset: 0 }; }
+let motors = [null, newMotor(), newMotor(), newMotor(), newMotor()];
+
+/* ---------- 地板貼圖與取樣 ---------- */
+const floorCanvas = document.createElement('canvas');
+floorCanvas.width = FIELD_W * PX_PER_M; floorCanvas.height = FIELD_H * PX_PER_M;
+const fctx = floorCanvas.getContext('2d', { willReadFrequently: true });
+let floorPixels = null;
+
+function toPx(x, y) { return [(x + FIELD_W / 2) * PX_PER_M, (FIELD_H / 2 - y) * PX_PER_M]; }
+
+function drawFloor(mapKey) {
+  floorCanvas.width = Math.round(FIELD_W * PX_PER_M); floorCanvas.height = Math.round(FIELD_H * PX_PER_M);
+  const W = floorCanvas.width, H = floorCanvas.height;
+  if (MAPS[mapKey].drawFloor) {
+    MAPS[mapKey].drawFloor(fctx);
+    floorPixels = fctx.getImageData(0, 0, W, H).data; return;
+  }
+  fctx.fillStyle = '#f8fafc'; fctx.fillRect(0, 0, W, H);
+  for (let i = 0; i <= FIELD_W * 10; i++) {
+    fctx.strokeStyle = i % 5 === 0 ? '#94a3b8' : '#cbd5e1'; fctx.lineWidth = i % 5 === 0 ? 3 : 2;
+    fctx.beginPath(); fctx.moveTo(i * PX_PER_M / 10, 0); fctx.lineTo(i * PX_PER_M / 10, H); fctx.stroke();
+  }
+  for (let j = 0; j <= FIELD_H * 10; j++) {
+    fctx.strokeStyle = j % 5 === 0 ? '#94a3b8' : '#cbd5e1'; fctx.lineWidth = j % 5 === 0 ? 3 : 2;
+    fctx.beginPath(); fctx.moveTo(0, j * PX_PER_M / 10); fctx.lineTo(W, j * PX_PER_M / 10); fctx.stroke();
+  }
+  if (MAPS[mapKey].line) {
+    /* 跑道形黑線，線寬 25mm */
+    fctx.strokeStyle = '#000000'; fctx.lineWidth = 0.025 * PX_PER_M;
+    fctx.beginPath();
+    let p = toPx(-TRACK.sx, -TRACK.r); fctx.moveTo(p[0], p[1]);
+    p = toPx(TRACK.sx, -TRACK.r); fctx.lineTo(p[0], p[1]);
+    let c = toPx(TRACK.sx, 0); fctx.arc(c[0], c[1], TRACK.r * PX_PER_M, Math.PI / 2, -Math.PI / 2, true);
+    p = toPx(-TRACK.sx, TRACK.r); fctx.lineTo(p[0], p[1]);
+    c = toPx(-TRACK.sx, 0); fctx.arc(c[0], c[1], TRACK.r * PX_PER_M, -Math.PI / 2, Math.PI / 2, true);
+    fctx.closePath(); fctx.stroke();
+  }
+  /* 起點標記 */
+  const s = MAPS[mapKey].start; const sp = toPx(s.x, s.y);
+  fctx.fillStyle = 'rgba(34,211,238,0.35)'; fctx.beginPath(); fctx.arc(sp[0], sp[1], 10, 0, Math.PI * 2); fctx.fill();
+  floorPixels = fctx.getImageData(0, 0, W, H).data;
+}
+
+/* 取樣地板亮度 0~255（白=255，黑=0） */
+function floorLum(x, y) {
+  const p = toPx(x, y); const px = Math.floor(p[0]), py = Math.floor(p[1]);
+  if (px < 0 || py < 0 || px >= floorCanvas.width || py >= floorCanvas.height) return 255;
+  const i = (py * floorCanvas.width + px) * 4;
+  return 0.299 * floorPixels[i] + 0.587 * floorPixels[i + 1] + 0.114 * floorPixels[i + 2];
+}
+
+/* 所有牆（外框＋障礙物）的矩形清單 */
+function wallRects() {
+  const bo = MAPS[currentMap].border || {};
+  const r = [
+    { x: 0, y: FIELD_H / 2 + WALL_T / 2, w: FIELD_W + 2 * WALL_T, h: WALL_T },
+    { x: 0, y: -FIELD_H / 2 - WALL_T / 2, w: FIELD_W + 2 * WALL_T, h: WALL_T },
+    { x: FIELD_W / 2 + WALL_T / 2, y: 0, w: WALL_T, h: FIELD_H },
+    { x: -FIELD_W / 2 - WALL_T / 2, y: 0, w: WALL_T, h: FIELD_H }
+  ];
+  r.forEach(w => Object.assign(w, bo, { border: true }));
+  return r.concat(MAPS[currentMap].boxes);
+}
+let walls = [];
+
+/* ---------- Three.js 場景 ---------- */
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1220);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 50);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(1.5, 3, 2); scene.add(sun);
+
+const floorTex = new THREE.CanvasTexture(floorCanvas);
+floorTex.anisotropy = 4;
+const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(FIELD_W, FIELD_H), new THREE.MeshLambertMaterial({ map: floorTex }));
+floorMesh.rotation.x = -Math.PI / 2; scene.add(floorMesh);
+
+const wallGroup = new THREE.Group(); scene.add(wallGroup);
+const wallMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
+const boxMat = new THREE.MeshLambertMaterial({ color: 0xf59e0b });
+
+function buildWalls() {
+  /* 只在切換場地時重建（不在遊戲迴圈內） */
+  wallGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  while (wallGroup.children.length) wallGroup.remove(wallGroup.children[0]);
+  walls = wallRects();
+  walls.forEach(r => {
+    const h = r.ht || (r.border ? 0.08 : 0.15), z0 = r.z0 || 0;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(r.w, h, r.h), r.color !== undefined ? new THREE.MeshLambertMaterial({ color: r.color }) : (r.border ? wallMat : boxMat));
+    m.position.set(r.x, z0 + h / 2, -r.y); wallGroup.add(m);
+  });
+  if (MAPS[currentMap].decor) MAPS[currentMap].decor(wallGroup);
+}
+
+/* 車體 */
+const car = new THREE.Group(); scene.add(car);
+/* [v0.4] 官方基本車外觀（依 Example4 組裝圖）：原點在輪軸中點、+x 為車頭。
+   輪子在前、底盤 104×72 mm 往後延伸、尾端鋼珠萬向輪；R4 疊在電池盒上。
+   零件 geometry 在載入時建一次；改輪距／輪徑只調整位置與縮放，不在迴圈中新增物件。 */
+const carParts = {};
+(function buildCar() {
+  const metal = new THREE.MeshLambertMaterial({ color: 0xcbd5e1 });
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.104, 0.014, 0.072), metal);
+  frame.position.set(-0.03, 0.022, 0); car.add(frame);
+  const sideGeo = new THREE.BoxGeometry(0.104, 0.032, 0.003);
+  [-1, 1].forEach(sd => { const p = new THREE.Mesh(sideGeo, metal); p.position.set(-0.03, 0.035, sd * 0.0365); car.add(p); });
+  const batt = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.022, 0.042), new THREE.MeshLambertMaterial({ color: 0x111827 }));
+  batt.position.set(-0.03, 0.04, 0); car.add(batt);
+  const r4 = new THREE.Mesh(new THREE.BoxGeometry(0.084, 0.022, 0.064), new THREE.MeshLambertMaterial({ color: 0xf1f5f9 }));
+  r4.position.set(-0.03, 0.064, 0); car.add(r4);
+  const r4top = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.002, 0.04), new THREE.MeshLambertMaterial({ color: 0x0f766e }));
+  r4top.position.set(-0.03, 0.076, 0); car.add(r4top);
+  const motorMat = new THREE.MeshLambertMaterial({ color: 0x4f46e5 });
+  const wheelGeo = new THREE.CylinderGeometry(0.0325, 0.0325, 0.027, 24);
+  const tyreMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc }), rimMat = new THREE.MeshLambertMaterial({ color: 0x3b5bdb });
+  const rimGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.028, 16);
+  carParts.wheels = []; carParts.motors = [];
+  [-1, 1].forEach(side => {
+    const g = new THREE.Group();
+    const w = new THREE.Mesh(wheelGeo, tyreMat); w.rotation.x = Math.PI / 2; g.add(w);
+    const rim = new THREE.Mesh(rimGeo, rimMat); rim.rotation.x = Math.PI / 2; g.add(rim);
+    g.userData.side = side; car.add(g); carParts.wheels.push(g);
+    const mo = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.022, 0.0225), motorMat);  /* TT 馬達本體 */
+    mo.userData.side = side; car.add(mo); carParts.motors.push(mo);
+  });
+  const caster = new THREE.Mesh(new THREE.SphereGeometry(0.008, 12, 8), new THREE.MeshLambertMaterial({ color: 0x94a3b8 }));
+  caster.position.set(-0.075, 0.008, 0); car.add(caster);
+  const casterPost = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.014, 0.012), metal);
+  casterPost.position.set(-0.075, 0.018, 0); car.add(casterPost);
+  const laser = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.02, 0.03), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+  laser.position.set(LASER_FWD - 0.006, 0.04, 0); car.add(laser); carParts.laser = laser;   /* MS-009 雷射，Example5 */
+  const tracer = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.006, 0.1), new THREE.MeshLambertMaterial({ color: 0x16a34a }));
+  tracer.position.set(0.05, 0.01, 0); car.add(tracer);
+  const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.025, 3), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
+  arrow.rotation.z = -Math.PI / 2; arrow.position.set(-0.005, 0.082, 0); car.add(arrow);
+  buildCarParts();
+})();
+/* [v0.7] 伺服手臂＋夾爪、M-Vision 鏡頭（只建一次，每幀改角度） */
+const armGroup = new THREE.Group(); car.add(armGroup);
+const armBar = new THREE.Mesh(new THREE.BoxGeometry(ARM.len, 0.008, 0.024), new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
+armBar.position.x = ARM.len / 2; armGroup.add(armBar);
+const fingerGeo = new THREE.BoxGeometry(0.04, 0.03, 0.004), fingerMat = new THREE.MeshLambertMaterial({ color: 0xf59e0b });
+const fingerL = new THREE.Mesh(fingerGeo, fingerMat), fingerR = new THREE.Mesh(fingerGeo, fingerMat);
+armGroup.add(fingerL); armGroup.add(fingerR);
+armGroup.position.set(ARM.pivotFwd, ARM.pivotH, 0);
+const armServo = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.02, 0.02), new THREE.MeshLambertMaterial({ color: 0x1f2937 }));
+armServo.position.set(ARM.pivotFwd, ARM.pivotH, 0); car.add(armServo);
+const armPost = new THREE.Mesh(new THREE.BoxGeometry(0.012, ARM.pivotH - 0.075, 0.012), new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
+armPost.position.set(ARM.pivotFwd, 0.075 + (ARM.pivotH - 0.075) / 2, 0.02); car.add(armPost);
+const mvCam = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.03, 0.04), new THREE.MeshLambertMaterial({ color: 0x0f172a }));
+mvCam.position.set(0.025, 0.095, -0.045); car.add(mvCam);
+const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.006, 12), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
+camLens.rotation.z = Math.PI / 2; camLens.position.set(0.04, 0.095, -0.045); car.add(camLens);
+/* [v0.8] 32×32 比賽車外框（半透明），基本車模式隱藏 */
+const compFrame = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.32), new THREE.MeshLambertMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.18 }));
+compFrame.position.set(0, 0.045, 0); compFrame.visible = false; car.add(compFrame);
+const compEdges = new THREE.LineSegments(new THREE.EdgesGeometry(compFrame.geometry), new THREE.LineBasicMaterial({ color: 0x22d3ee }));
+compFrame.add(compEdges);
+function applyBody(kind) {
+  CAR = BODY[kind]; params.body = kind;
+  LASER_FWD = kind === 'comp' ? CAR.front - 0.005 : 0.045;
+  ARM.pivotFwd = CAR.armFwd;
+  params.track = CAR.track; document.getElementById('pTrack').value = Math.round(CAR.track * 1000);
+  compFrame.visible = kind === 'comp';
+  carParts.laser.position.x = LASER_FWD - 0.006;
+  armGroup.position.x = ARM.pivotFwd; armServo.position.x = ARM.pivotFwd; armPost.position.x = ARM.pivotFwd;
+  mvCam.position.x = CAR.front - 0.025; camLens.position.x = CAR.front - 0.01;
+  buildCarParts(); resetSim(); setStatus(kind === 'comp' ? '已換成 32×32 比賽車，按「執行」重新開始' : '已換成官方基本車，按「執行」重新開始');
+}
+function drawArm() {
+  armGroup.rotation.z = armTheta();
+  /* 夾爪：手指永遠朝前（抵銷手臂角度），張開 6 cm、夾緊約 4.8 cm */
+  const open = clamp(1 - servos[2].ang / CLAW_CLOSE, 0, 1), gap = 0.026 + open * 0.008;
+  [fingerL, fingerR].forEach((f, k) => { f.position.set(ARM.len, 0, (k ? 1 : -1) * gap); f.rotation.z = -armTheta(); });
+}
+function buildCarParts() {
+  if (!carParts.wheels) return;
+  const half = params.track / 2, s = params.wheel / 0.065;
+  carParts.wheels.forEach(g => { g.position.set(0, params.wheel / 2, g.userData.side * half); g.scale.set(s, 1, s); });
+  carParts.motors.forEach(m => { m.position.set(-0.012, 0.03, m.userData.side * Math.max(0.048, half - 0.03)); });
+}
+
+/* 雷射光束（固定一條線，只更新端點） */
+const beamGeo = new THREE.BufferGeometry();
+beamGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+const beam = new THREE.Line(beamGeo, new THREE.LineBasicMaterial({ color: 0xef4444 }));
+scene.add(beam);
+
+/* 軌跡（預先配置固定長度，只調整 drawRange） */
+const TRAIL_MAX = 4000;
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_MAX * 3), 3));
+trailGeo.setDrawRange(0, 0);
+const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xd946ef }));
+scene.add(trail);
+let trailCount = 0, trailLast = null;
+function trailReset() { trailCount = 0; trailLast = null; trailGeo.setDrawRange(0, 0); }
+function trailAdd() {
+  if (trailCount >= TRAIL_MAX) return;
+  if (trailLast && Math.hypot(robot.x - trailLast.x, robot.y - trailLast.y) < 0.005) return;
+  const a = trailGeo.attributes.position.array;
+  a[trailCount * 3] = robot.x; a[trailCount * 3 + 1] = 0.003; a[trailCount * 3 + 2] = -robot.y;
+  trailCount++; trailLast = { x: robot.x, y: robot.y };
+  trailGeo.attributes.position.needsUpdate = true; trailGeo.setDrawRange(0, trailCount);
+}
+
+/* ---------- 相機（自寫環繞控制，r128 沒有 OrbitControls） ---------- */
+const CAM_DEFAULT = { theta: Math.PI / 2, phi: 0.5, radius: 3.0 };
+const cam = { theta: CAM_DEFAULT.theta, phi: CAM_DEFAULT.phi, radius: CAM_DEFAULT.radius, target: new THREE.Vector3() };
+let userMovedCam = false;
+/* 依畫面比例自動縮放；直式手機把場地長邊轉成上下排列 */
+function fitRadius() {
+  const a = camera.aspect || 1, portrait = a < 1, tanH = Math.tan(22.5 * Math.PI / 180);
+  const hSpan = (portrait ? FIELD_H : FIELD_W) + 0.3, vSpan = (portrait ? FIELD_W : FIELD_H) + 0.3;
+  return Math.max(vSpan / 2 / tanH, hSpan / 2 / (tanH * a)) * 1.02;
+}
+function resetView() {
+  userMovedCam = false;
+  cam.theta = camera.aspect < 1 ? 0 : CAM_DEFAULT.theta;
+  cam.phi = CAM_DEFAULT.phi;
+  cam.radius = followCam ? 1.0 : fitRadius();
+}
+function updateCamera() {
+  if (followCam) cam.target.lerp(new THREE.Vector3(robot.x, 0, -robot.y), 0.15);
+  else cam.target.lerp(new THREE.Vector3(0, 0, 0), 0.15);
+  const t = cam.target;
+  camera.position.set(t.x + cam.radius * Math.sin(cam.phi) * Math.cos(cam.theta), t.y + cam.radius * Math.cos(cam.phi), t.z + cam.radius * Math.sin(cam.phi) * Math.sin(cam.theta));
+  camera.lookAt(t);
+}
+const ptrs = new Map(); let pinchDist = 0;
+renderer.domElement.addEventListener('pointerdown', e => { renderer.domElement.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 2) { const v = [...ptrs.values()]; pinchDist = Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y); } });
+renderer.domElement.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  userMovedCam = true;
+  if (ptrs.size === 1) {
+    cam.theta += (e.clientX - prev.x) * 0.008;
+    cam.phi = Math.min(1.45, Math.max(0.05, cam.phi - (e.clientY - prev.y) * 0.006));
+  } else if (ptrs.size === 2) {
+    const v = [...ptrs.values()]; const d = Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y);
+    if (pinchDist > 0) cam.radius = Math.min(8, Math.max(0.4, cam.radius * pinchDist / d));
+    pinchDist = d;
+  }
+});
+['pointerup', 'pointercancel'].forEach(ev => renderer.domElement.addEventListener(ev, e => { ptrs.delete(e.pointerId); pinchDist = 0; }));
+renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); userMovedCam = true; cam.radius = Math.min(8, Math.max(0.4, cam.radius * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: false });
+renderer.domElement.addEventListener('dblclick', resetView);
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  if (w === 0 || h === 0) return;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (!userMovedCam) resetView();
+}
+new ResizeObserver(resize).observe(view);
+
+/* ---------- 硬體物理層 ---------- */
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function motorMaxRpm() { return params.rpmNL * (battery.v / VNOM) * 0.85; }  /* [v0.4] 帶負載約為空轉的 85% */
+
+function updateMotor(m, slot, dt) {
+  const sign = m.reverse ? -1 : 1;
+  let target = 0, tau = 0.1;
+  const maxRpm = motorMaxRpm();
+  if (m.mode === 'speed' && MOTOR_TYPES[params.motor].encoder) {
+    /* 閉迴路：有編碼器時 STM32 以 PID 維持轉速（100 ＝ 滿電帶負載轉速的 90%），電壓不足才追不上 */
+    target = clamp(m.value * sign / 100 * params.rpmNL * 0.85 * 0.9, -maxRpm, maxRpm);
+  } else if (m.mode === 'speed') {
+    /* [v0.4] 基本車沒有編碼器：setSpeed 無法回授，暫以開迴路處理（轉速隨電量變化），待實車驗證 */
+    const k = (imp.motor && slot === 2) ? 0.92 : 1;
+    target = m.value * sign / 100 * maxRpm * k;
+  } else if (m.mode === 'power') {
+    /* 開迴路：轉速跟著電壓走，左右馬達差異也會表現出來 */
+    const k = (imp.motor && slot === 2) ? 0.92 : 1;
+    target = m.value * sign / 100 * maxRpm * k;
+  } else { target = 0; tau = 0.03; }
+  m.rpm += (target - m.rpm) * (1 - Math.exp(-dt / tau));
+  m.deg += m.rpm * 6 * dt;
+}
+
+function physicsStep(dt) {
+  for (let i = 1; i <= 4; i++) updateMotor(motors[i], i, dt);
+  for (let i = 1; i <= 4; i++) { const sv = servos[i], d = sv.target - sv.ang, st = SERVO_DPS * dt; sv.ang += Math.abs(d) <= st ? d : Math.sign(d) * st; }
+  if (currentMap === 'lom') cubeStep();
+  if (imp.slip) {
+    slipTimer -= dt;
+    if (slipTimer <= 0) { slipTimer = 0.4; slipL = 1 + (Math.random() * 2 - 1) * 0.08; slipR = 1 + (Math.random() * 2 - 1) * 0.08; }
+  } else { slipL = 1; slipR = 1; }
+  const circ = Math.PI * params.wheel;
+  const vl = motors[1].rpm / 60 * circ * slipL;
+  const vr = -motors[2].rpm / 60 * circ * slipR;  /* 右馬達鏡像安裝 */
+  const v = (vl + vr) / 2, w = (vr - vl) / params.track;
+  robot.th += w * dt;
+  robot.x += v * Math.cos(robot.th) * dt;
+  robot.y += v * Math.sin(robot.th) * dt;
+  /* 牆壁碰撞：圓形車身推出牆外 */
+  for (const r of walls) {
+    const cx = clamp(robot.x, r.x - r.w / 2, r.x + r.w / 2), cy = clamp(robot.y, r.y - r.h / 2, r.y + r.h / 2);
+    const dx = robot.x - cx, dy = robot.y - cy, d = Math.hypot(dx, dy);
+    if (d < CAR.R && d > 1e-6) { robot.x = cx + dx / d * CAR.R; robot.y = cy + dy / d * CAR.R; }
+  }
+  if (imp.battery) {
+    const act = (Math.abs(motors[1].rpm) + Math.abs(motors[2].rpm)) / (2 * params.rpmNL);
+    battery.v = Math.max(battery.vmin, battery.v - dt * 0.008 * (0.3 + act));
+  }
+}
+
+
+/* =====================================================================
+   [v0.7] 能量方塊：地板方塊、掛鉤方塊、石柱方塊。網格在載入時建好 10 個，之後只改位置。
+   座標：x、y 為本模擬器公尺；z 為方塊中心離地高度（公尺）。
+   ===================================================================== */
+const CUBE_HALF = 0.024;
+const cubeGeo = new THREE.BoxGeometry(0.048, 0.048, 0.048);
+const cubeMats = { plain: new THREE.MeshLambertMaterial({ color: 0xc7ced6 }), blue: new THREE.MeshLambertMaterial({ color: 0x7aa2f7 }), red: new THREE.MeshLambertMaterial({ color: 0xf28b8b }) };
+const hookMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+const cubeMeshes = [];
+for (let i = 0; i < 10; i++) {
+  const g = new THREE.Group(); const body = new THREE.Mesh(cubeGeo, cubeMats.plain); g.add(body);
+  const hook = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.04, 0.01), hookMat); hook.position.y = 0.044; g.add(hook);
+  g.userData = { body, hook }; g.visible = false; scene.add(g); cubeMeshes.push(g);
+}
+let CUBES = [];
+const ARM_H_CM = 26;
+function resetCubes() {
+  CUBES = [];
+  if (currentMap !== 'lom') { cubeMeshes.forEach(m => m.visible = false); return; }
+  const mk = (id, X, Y, Zcm, kind, side, mat) => { const q = L(X, Y); CUBES.push({ id, kind, side, x: q.x, y: q.y, z: Zcm / 100, held: false, onTrident: kind === 'hookL' || kind === 'hookS', mat }); };
+  ['blue', 'red'].forEach(side => {
+    const g = LGEO[side];
+    mk(side + '-1', g.floorCube[0], g.floorCube[1], 2.4, 'floor', side, side);
+    const hl = lpt(11.8, g.dir), hs = lpt(6.5, g.dir);
+    mk(side + '-2', hl[0], hl[1], ARM_H_CM - 9.8 + 2.4, 'hookL', side, 'plain');
+    mk(side + '-3', hs[0], hs[1], ARM_H_CM - 8 + 2.4, 'hookS', side, 'plain');
+    mk(side + '-p5', g.pillar[0] - 3.5, g.pillar[1], 5 + 2.4, 'pillar', 'none', 'plain');
+    mk(side + '-p10', g.pillar[0], g.pillar[1], 10 + 2.4, 'pillar', 'none', 'plain');
+  });
+  CUBES.forEach((c, i) => { const m = cubeMeshes[i]; m.visible = true; m.userData.body.material = cubeMats[c.mat]; m.userData.hook.visible = c.kind === 'hookL' || c.kind === 'hookS'; });
+  for (let i = CUBES.length; i < cubeMeshes.length; i++) cubeMeshes[i].visible = false;
+}
+/* 夾爪中心的位置（場地座標）與高度 */
+function armTheta() { return (-40 + clamp(servos[1].ang, 0, 90)) * Math.PI / 180; }
+function clawPoint() {
+  const th = armTheta(), fwd = ARM.pivotFwd + ARM.len * Math.cos(th), h = ARM.pivotH + ARM.len * Math.sin(th);
+  const p = sensorPos(fwd, 0); return { x: p.x, y: p.y, h, fwd };
+}
+let clawWasClosed = false;
+function cubeStep() {
+  const cp = clawPoint(), closed = servos[2].ang >= CLAW_CLOSE;
+  const held = CUBES.find(c => c.held);
+  if (closed && !clawWasClosed && !held) {
+    /* 夾爪剛夾起來：找夾爪中間的方塊（寬鬆判定：水平 3 cm、高度 3 cm 內） */
+    let best = null, bd = 1;
+    for (const c of CUBES) { const d = Math.hypot(c.x - cp.x, c.y - cp.y); if (d < 0.03 && Math.abs(c.z - cp.h) < 0.03 && d < bd) { best = c; bd = d; } }
+    if (best) { best.held = true; best.onTrident = false; }
+  }
+  if (!closed && clawWasClosed && held) { held.held = false; held.z = CUBE_HALF; }
+  clawWasClosed = closed;
+  const h2 = CUBES.find(c => c.held);
+  if (h2) { h2.x = cp.x; h2.y = cp.y; h2.z = Math.max(CUBE_HALF, cp.h); }
+  /* 車身推地上的方塊（車身矩形：前 5 cm、後 9 cm、半寬含輪胎） */
+  const hw = params.track / 2 + 0.0135, ct = Math.cos(robot.th), st = Math.sin(robot.th);
+  for (const c of CUBES) {
+    if (c.held || c.z > CUBE_HALF + 0.01) continue;
+    const dx = c.x - robot.x, dy = c.y - robot.y;
+    const lx = dx * ct + dy * st, ly = -dx * st + dy * ct;
+    const fx = CAR.front + CUBE_HALF, bx = CAR.back - CUBE_HALF, wy = Math.max(hw, -CAR.back) + CUBE_HALF;
+    if (lx < bx || lx > fx || Math.abs(ly) > wy) continue;
+    const pen = [[fx - lx, 1, 0], [lx - bx, -1, 0], [wy - ly, 0, 1], [ly + wy, 0, -1]].sort((a, b) => a[0] - b[0])[0];
+    const nlx = lx + pen[1] * pen[0], nly = ly + pen[2] * pen[0];
+    c.x = robot.x + nlx * ct - nly * st; c.y = robot.y + nlx * st + nly * ct;
+  }
+}
+function drawCubes() {
+  CUBES.forEach((c, i) => { cubeMeshes[i].position.set(c.x, c.z, -c.y); });
+}
+/* 判斷用：方塊在地上、沒被夾著，中心落在某個矩形（LOM cm）內 */
+function cubeRestingIn(c, x0, x1, y0, y1) { if (c.held || c.z > CUBE_HALF + 0.01) return false; const p = toLomPt(c.x, c.y); return p.X >= x0 && p.X <= x1 && p.Y >= y0 && p.Y <= y1; }
+const toLomPt = (x, y) => ({ X: x * 100 + LOM.C, Y: LOM.C - y * 100 });
+const inBlueBase = c => cubeRestingIn(c, 0, 33, 155, 188);
+const inBlueZone = c => LGEO.blue.zones.some(z => cubeRestingIn(c, z[0] - 16, z[0] + 16, z[1] - 16, z[1] + 16));
+
+/* [v0.7] M-Vision：鏡頭在車頭上方往前下看。AprilTag 在前方 10～90 cm、左右 30° 內就讀得到。
+   回傳資料格式依 M-Vision 的 AprilTag 程式而定，模擬器暫定：[0] 號碼、[1] 畫面 x（0～320）、[2] 畫面 y（0～240）、[3] 標籤大小。 */
+function visionSee() {
+  if (currentMap !== 'lom') return null;
+  const o = sensorPos(CAR.front - 0.01, 0);
+  for (const c of [[16.5, 171.5], [171.5, 16.5]]) {
+    const q = L(c[0], c[1]); const dx = q.x - o.x, dy = q.y - o.y, d = Math.hypot(dx, dy);
+    let a = Math.atan2(dy, dx) - robot.th; a = Math.atan2(Math.sin(a), Math.cos(a));
+    if (d > 0.10 && d < 0.90 && Math.abs(a) < Math.PI / 6) return [tagNow, Math.round(160 - a / (Math.PI / 6) * 160), Math.round(240 - (d - 0.10) / 0.8 * 240), Math.round(6 / d)];
+  }
+  return null;
+}
+
+/* 雷射：從車頭沿車頭方向打一條射線，求最近的牆 */
+function laserOrigin() { return { x: robot.x + Math.cos(robot.th) * LASER_FWD, y: robot.y + Math.sin(robot.th) * LASER_FWD }; }
+function rayDistance() {
+  const o = laserOrigin(); const dx = Math.cos(robot.th), dy = Math.sin(robot.th);
+  let best = Infinity;
+  for (const r of walls) {
+    if (r.laser === false) continue;   /* 雷射打不到的物件（例：架高的欄杆） */
+    let tmin = -Infinity, tmax = Infinity;
+    const ax = [[o.x, dx, r.x - r.w / 2, r.x + r.w / 2], [o.y, dy, r.y - r.h / 2, r.y + r.h / 2]];
+    let hit = true;
+    for (const [p, d, lo, hi] of ax) {
+      if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) { hit = false; break; } }
+      else { let t1 = (lo - p) / d, t2 = (hi - p) / d; if (t1 > t2) [t1, t2] = [t2, t1]; tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2); }
+    }
+    if (hit && tmax >= Math.max(tmin, 0)) best = Math.min(best, Math.max(tmin, 0));
+  }
+  return best;
+}
+let lastLaserMm = null;
+
+/* 感測器在車上的位置換成場地座標 */
+function sensorPos(fwd, lat) {
+  return { x: robot.x + Math.cos(robot.th) * fwd - Math.sin(robot.th) * lat, y: robot.y + Math.sin(robot.th) * fwd + Math.cos(robot.th) * lat };
+}
+
+/* ---------- 介面層：MiniR4 物件 ---------- */
+let serialBuf = '';
+const warned = new Set();
+function serialWrite(t) {
+  serialBuf += t;
+  if (serialBuf.length > 20000) serialBuf = serialBuf.slice(-15000);
+  serialDirty = true;
+}
+let serialDirty = false;
+function warnOnce(msg) { if (warned.has(msg)) return; warned.add(msg); serialWrite('［模擬器］' + msg + '\n'); }
+
+const toInt16 = v => Math.trunc(Number(v) || 0);
+
+function makeMotorApi(i) {
+  const m = () => motors[i];
+  return {
+    setReverse(dir) { m().reverse = !!dir; return true; },
+    setSpeed(v) { m().mode = 'speed'; m().value = clamp(toInt16(v), -100, 100); return true; },
+    setPower(v) { m().mode = 'power'; m().value = clamp(toInt16(v), -100, 100); return true; },
+    setBrake(b) { if (b) { m().mode = 'brake'; } else { m().mode = 'speed'; m().value = 0; } return true; },
+    rotateFor(v, deg) { warnOnce('rotateFor 目前以 setSpeed 近似，不會自動停止'); m().mode = 'speed'; m().value = clamp(toInt16(v), -100, 100); return true; },
+    getDegrees() { if (!MOTOR_TYPES[params.motor].encoder) { warnOnce('基本車的 TT 馬達沒有編碼器，getCounter／getDegrees 讀不到轉動（回傳 0）'); return 0; } return Math.trunc(m().deg - m().degOffset); },
+    getCounter() { if (!MOTOR_TYPES[params.motor].encoder) { warnOnce('基本車的 TT 馬達沒有編碼器，getCounter／getDegrees 讀不到轉動（回傳 0）'); return 0; } warnOnce('getCounter 的每圈脈衝數尚待確認，模擬器暫以角度回傳'); return Math.trunc(m().deg - m().degOffset); },
+    resetCounter() { m().degOffset = m().deg; return true; },
+    setFixSpeedPID() { return true; }, setRotatePID() { return true; }, setPPR_RPM() { return true; }
+  };
+}
+
+const laserState = { begun: [false, false, false, false, false] };
+function laserRead(port, v2) {
+  const present = Number(document.getElementById('laserPortSel').value) === port;
+  if (!present || !laserState.begun[port]) return v2 ? 65535 : 8191;  /* 沒接或未初始化：V1 回 8191、V2 逾時回 65535 */
+  let d = rayDistance() * 1000;
+  if (!isFinite(d) || d > params.laserMax) return 8191;
+  if (imp.laser) d *= 1 + (Math.random() * 2 - 1) * 0.03;
+  return Math.max(0, Math.round(d));
+}
+
+const TRACER_THRESHOLD_DEFAULT = 128;
+const tracerState = { threshold: TRACER_THRESHOLD_DEFAULT, lastErr: 0, lastSensor: 5 };
+function tracerValues(port) {
+  const present = Number(document.getElementById('linePortSel').value) === port;
+  const out = [];
+  for (let i = 1; i <= 10; i++) {
+    if (!present) { out.push(0); continue; }
+    const p = sensorPos(0.05, (5.5 - i) * 0.01);  /* 1 號在最左、10 號在最右，間距 10mm */
+    out.push(Math.round(floorLum(p.x, p.y)));
+  }
+  return { present, vals: out };
+}
+function makeLineTracerApi(port) {
+  return {
+    begin() { return true; },
+    getSensor(n) { const t = tracerValues(port); return t.vals[clamp(toInt16(n), 1, 10) - 1]; },
+    getAllSensors(arr) { const t = tracerValues(port); for (let i = 0; i < 10; i++) arr[i] = t.vals[i]; return t.present; },
+    getLineWidth() { return tracerValues(port).vals.filter(v => v < tracerState.threshold).length; },
+    isOnline() { return tracerValues(port).vals.some(v => v < tracerState.threshold); },
+    getError() {
+      const t = tracerValues(port); let sum = 0, n = 0;
+      t.vals.forEach((v, idx) => { if (v < tracerState.threshold) { sum += (idx + 1 - 5.5); n++; tracerState.lastSensor = idx + 1; } });
+      if (n > 0) tracerState.lastErr = sum / n;
+      return tracerState.lastErr;
+    },
+    getLastSensor() { return tracerState.lastSensor; },
+    getJunctionType() { warnOnce('getJunctionType 尚未模擬，固定回傳 0'); return 0; },
+    setThreshold(v) { tracerState.threshold = toInt16(v); },
+    setWeights() { warnOnce('setWeights 尚未模擬，使用預設權重'); },
+    startCalibration() { }, endCalibration() { }, getFWVersion() { return 'SIM'; }
+  };
+}
+
+function makeI2C(port) {
+  return {
+    MXLaser: { begin() { laserState.begun[port] = true; return Number(document.getElementById('laserPortSel').value) === port; }, getDistance() { return laserRead(port, false); } },
+    MXLaserV2: { begin() { laserState.begun[port] = true; return Number(document.getElementById('laserPortSel').value) === port; }, getDistance() { return laserRead(port, true); } },
+    MXLineTracer: makeLineTracerApi(port)
+  };
+}
+
+/* 灰階（暫定：白約 900、黑約 100，待實測） */
+function grayAt(lat) { const p = sensorPos(0.05, lat); return Math.round(100 + floorLum(p.x, p.y) / 255 * 800); }
+
+/* MJ2 / PS2 */
+const PSS = { PSS_RX: 5, PSS_RY: 6, PSS_LX: 7, PSS_LY: 8 };
+const PSB = { PSB_SELECT: 0x0001, PSB_L3: 0x0002, PSB_R3: 0x0004, PSB_START: 0x0008, PSB_PAD_UP: 0x0010, PSB_PAD_RIGHT: 0x0020, PSB_PAD_DOWN: 0x0040, PSB_PAD_LEFT: 0x0080,
+  PSB_L2: 0x0100, PSB_R2: 0x0200, PSB_L1: 0x0400, PSB_R1: 0x0800, PSB_GREEN: 0x1000, PSB_RED: 0x2000, PSB_BLUE: 0x4000, PSB_PINK: 0x8000,
+  PSB_TRIANGLE: 0x1000, PSB_CIRCLE: 0x2000, PSB_CROSS: 0x4000, PSB_SQUARE: 0x8000 };
+const padLive = { 5: 128, 6: 128, 7: 128, 8: 128, buttons: 0 };
+const padLatched = { 5: 128, 6: 128, 7: 128, 8: 128, buttons: 0, prev: 0 };
+
+function makeServoApi(i) {
+  return {
+    begin() { return true; },
+    setHWDir(d) { servos[i].dir = !!d; return true; },
+    setAngle(a) { a = clamp(toInt16(a), 0, 180); servos[i].target = servos[i].dir ? 180 - a : a; return true; }
+  };
+}
+const MiniR4Raw = {
+  begin() { return true; },
+  PWR: {
+    setBattCell(n) {
+      const table = { 2: [8.4, 6.8], 3: [12.6, 10.2], 4: [16.8, 13.6], 5: [21.0, 17.0], 6: [25.2, 20.4] };
+      const t = table[toInt16(n)]; if (!t) return false;
+      battery.cells = toInt16(n); battery.vmax = t[0]; battery.vmin = t[1];
+      battery.v = imp.battery ? t[0] : t[0] - (t[0] - t[1]) * 0.375;
+      return true;
+    },
+    getBattVoltage() { return battery.v; },
+    getBattPercentage() { return clamp((battery.v - battery.vmin) / (battery.vmax - battery.vmin) * 100, 0, 100); }
+  },
+  M1: makeMotorApi(1), M2: makeMotorApi(2), M3: makeMotorApi(3), M4: makeMotorApi(4),
+  I2C1: makeI2C(1), I2C2: makeI2C(2), I2C3: makeI2C(3), I2C4: makeI2C(4),
+  A1: { getAIL() { return grayAt(0.015); }, getAIR() { return grayAt(-0.015); } },
+  RC1: makeServoApi(1), RC2: makeServoApi(2), RC3: makeServoApi(3), RC4: makeServoApi(4),
+  Vision: {
+    hasReceivedValidData: false,
+    Begin() { vision.begun = true; return true; },
+    SmartCamReader(arr, timeout) {
+      if (!vision.begun) return -1;
+      const d = visionSee();
+      if (!d) { vision.seen = 0; return -1; }   /* 實車會等到 timeout（預設 500 ms）才回 -1；模擬器直接回傳 */
+      vision.seen = d[0]; d.forEach((v, i) => { arr[i] = v; }); return d.length;
+    }
+  },
+  A2: { getAIL() { return 0; }, getAIR() { return 0; } },
+  A3: { getAIL() { return 0; }, getAIR() { return 0; } },
+  PS2: {
+    read_gamepad() { padLatched.prev = padLatched.buttons; Object.assign(padLatched, { 5: padLive[5], 6: padLive[6], 7: padLive[7], 8: padLive[8], buttons: padLive.buttons }); return true; },
+    Analog(axis) { return padLatched[toInt16(axis)] ?? 128; },
+    Button(b) { return (padLatched.buttons & b) !== 0; },
+    ButtonPressed(b) { return (padLatched.buttons & b) !== 0 && (padLatched.prev & b) === 0; },
+    ButtonReleased(b) { return (padLatched.buttons & b) === 0 && (padLatched.prev & b) !== 0; },
+    NewButtonState(b) { return b === undefined ? padLatched.buttons !== padLatched.prev : ((padLatched.buttons ^ padLatched.prev) & b) !== 0; },
+    ButtonDataByte() { return padLatched.buttons; },
+    config_gamepad() { return 0; }, readType() { return 1; }, enableRumble() { }, enablePressures() { return false; }, reconfig_gamepad() { }
+  }
+};
+
+/* 未支援的指令不讓程式當掉：回傳 0 並在序列埠提示一次 */
+const proxyCache = new WeakMap();
+function makeStub(path) {
+  const fn = function () { warnOnce(path + ' 尚未支援，回傳 0'); return 0; };
+  return new Proxy(fn, { get(t, p) { if (p === Symbol.toPrimitive) return () => 0; return makeStub(path + '.' + String(p)); } });
+}
+function wrapApi(obj, path) {
+  if (proxyCache.has(obj)) return proxyCache.get(obj);
+  const p = new Proxy(obj, { get(t, prop) {
+    if (typeof prop === 'symbol') return t[prop];
+    if (prop in t) { const v = t[prop]; return (v && typeof v === 'object') ? wrapApi(v, path + '.' + prop) : v; }
+    return makeStub(path + '.' + prop);
+  } });
+  proxyCache.set(obj, p); return p;
+}
+const MiniR4 = wrapApi(MiniR4Raw, 'MiniR4');
+
+const Serial = {
+  begin() { }, end() { }, available() { return 0; }, read() { return -1; }, flush() { },
+  print(x, digits) { serialWrite(fmt(x, digits)); },
+  println(x, digits) { serialWrite((x === undefined ? '' : fmt(x, digits)) + '\n'); }
+};
+/* Arduino 的 Serial.print 對小數預設印到小數點後 2 位 */
+function fmt(x, digits) {
+  if (typeof x === 'number' && !Number.isInteger(x)) return x.toFixed(digits === undefined ? 2 : digits);
+  if (typeof x === 'boolean') return x ? '1' : '0';
+  return String(x);
+}
+
+/* ---------- 學生程式層：C++ 子集轉 JavaScript ---------- */
+const TYPES = '(?:unsigned\\s+)?(?:void|int|long|short|float|double|bool|boolean|byte|char|word|String|size_t|uint8_t|uint16_t|uint32_t|int8_t|int16_t|int32_t)';
+const INT_TYPE_RE = /^(?:unsigned\s+)?(?:int|long|short|byte|char|word|size_t|uint8_t|uint16_t|uint32_t|int8_t|int16_t|int32_t)$/;
+
+function skipString(s, i) { const q = s[i]; for (let j = i + 1; j < s.length; j++) { if (s[j] === '\\') { j++; continue; } if (s[j] === q) return j; } return s.length - 1; }
+function matchParen(s, i) {
+  let d = 0;
+  for (let j = i; j < s.length; j++) {
+    const c = s[j];
+    if (c === '"' || c === "'") { j = skipString(s, j); continue; }
+    if (c === '(') d++; else if (c === ')') { d--; if (d === 0) return j; }
+  }
+  return -1;
+}
+/* delay() 與自訂函式的呼叫改成 (yield* f(...))，讓程式跟著模擬時間走 */
+function wrapCalls(s, names) {
+  const re = /\b([A-Za-z_]\w*)\s*\(/g; let out = '', last = 0, m;
+  while ((m = re.exec(s))) {
+    const name = m[1], start = m.index;
+    if (!names.has(name)) continue;
+    const prev = s.slice(Math.max(0, start - 12), start);
+    if (/[.\w]$/.test(prev) || /function\*\s*$/.test(prev)) continue;
+    const open = start + m[0].length - 1, close = matchParen(s, open);
+    if (close < 0) continue;
+    const inner = wrapCalls(s.slice(open + 1, close), names);
+    const target = name === 'delay' ? '__delay' : name === 'delayMicroseconds' ? '__delayUs' : name;
+    out += s.slice(last, start) + '(yield* ' + target + '(' + inner + '))';
+    last = close + 1; re.lastIndex = close + 1;
+  }
+  return out + s.slice(last);
+}
+/* 在迴圈本體插入保護：避免沒有 delay 的忙碌迴圈卡住瀏覽器 */
+function injectGuards(s) {
+  const re = /\b(while|for)\s*\(|\bdo\s*\{/g; let out = '', last = 0, m;
+  while ((m = re.exec(s))) {
+    if (m[0].startsWith('do')) { const k = m.index + m[0].length; out += s.slice(last, k) + ' if(__g()) yield;'; last = k; continue; }
+    const open = m.index + m[0].length - 1, close = matchParen(s, open);
+    if (close < 0) continue;
+    let k = close + 1; while (k < s.length && /\s/.test(s[k])) k++;
+    if (s[k] === '{') { out += s.slice(last, k + 1) + ' if(__g()) yield;'; last = k + 1; }
+    re.lastIndex = close + 1;
+  }
+  return out + s.slice(last);
+}
+
+function transpile(src) {
+  let s = src.replace(/\r/g, '');
+  const bad = s.replace(/\/\/.*$/gm, '').match(/\bstruct\b|\bclass\b|->|\btemplate\b/);
+  if (bad) throw new Error('目前不支援這個語法：' + bad[0]);
+  s = s.replace(/^[ \t]*#include.*$/gm, '');
+  s = s.replace(/^[ \t]*#define[ \t]+(\w+)[ \t]+(.+)$/gm, 'const $1 = $2;');
+  const intVars = new Set();
+  const declRe = new RegExp('\\b(' + TYPES + ')\\s+([A-Za-z_]\\w*)', 'g'); let m;
+  while ((m = declRe.exec(s))) { if (INT_TYPE_RE.test(m[1].trim())) intVars.add(m[2]); }
+  /* 刪掉函式原型宣告 */
+  s = s.replace(new RegExp('^[ \\t]*' + TYPES + '\\s+[A-Za-z_]\\w*\\s*\\([^)]*\\)\\s*;', 'gm'), '');
+  /* 函式定義 → generator */
+  const userFns = [];
+  s = s.replace(new RegExp('^([ \\t]*)' + TYPES + '\\s+([A-Za-z_]\\w*)\\s*\\(([^)]*)\\)(\\s*)\\{', 'gm'), (all, ind, name, prm, ws) => {
+    const p = prm.trim() === 'void' ? '' : prm.split(',').map(x => x.trim()).filter(Boolean).map(x => { const mm = x.match(/([A-Za-z_]\w*)\s*(\[\s*\])?\s*$/); return mm ? mm[1] : x; }).join(', ');
+    if (name !== 'setup' && name !== 'loop') userFns.push(name);
+    return ind + 'function* ' + name + '(' + p + ')' + ws + '{';  /* 保留換行，行號才對得上原程式 */
+  });
+  s = s.replace(new RegExp('\\bconst\\s+' + TYPES + '\\s+', 'g'), 'const ');
+  s = s.replace(/\bstatic\s+/g, '');
+  /* 型別轉換 */
+  s = s.replace(/\(\s*(?:unsigned\s+)?(?:int|long|byte|short|uint8_t|uint16_t|uint32_t|int16_t|int32_t)\s*\)\s*/g, '~~');
+  s = s.replace(/\(\s*(?:float|double)\s*\)\s*/g, '+');
+  /* 變數宣告 → let */
+  s = s.replace(new RegExp('\\b' + TYPES + '\\s+(?=[A-Za-z_]\\w*)', 'g'), 'let ');
+  s = s.replace(/\blet\s+([A-Za-z_]\w*)\s*\[\s*(\d*)\s*\]\s*(?:=\s*\{([^}]*)\})?\s*;/g, (a, n, len, init) => init !== undefined ? 'let ' + n + ' = [' + init + '];' : 'let ' + n + ' = new Array(' + (len || 0) + ').fill(0);');
+  s = s.replace(/\blet\s+([A-Za-z_]\w*)\s*;/g, 'let $1 = 0;');
+  /* 整數除法：兩邊都是整數時捨去小數 */
+  s = s.replace(/(?<![\w.])([A-Za-z_]\w*|\d+)(?![\w.(\[])\s*\/\s*([A-Za-z_]\w*|\d+)(?![\w.(\[])/g, (a, l, r) => {
+    const isI = t => /^\d+$/.test(t) || intVars.has(t);
+    return (isI(l) && isI(r)) ? 'Math.trunc(' + l + ' / ' + r + ')' : a;
+  });
+  s = injectGuards(s);
+  s = wrapCalls(s, new Set(['delay', 'delayMicroseconds', ...userFns]));
+  return instrument(s);
+}
+
+/* [v0.3] 在每個敘述前插入 __ln(行號)：記錄執行到哪一行，也是單步暫停點 */
+function instrument(js) {
+  const lines = js.split('\n'); const lnLines = new Set(); const globals = [];
+  let depth = 0, prevEnd = ';';
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const code = raw.replace(/\/\/.*$/, '').trim();
+    if (!code) continue;
+    const ok = depth > 0 && !/^[{}).&|+?:*\/]/.test(code) && !/^(else|case|default)\b/.test(code) && /[;{}]$/.test(prevEnd);
+    if (ok) { lines[i] = raw.replace(/^(\s*)/, '$1if(__ln(' + (i + 1) + ')) yield; '); lnLines.add(i + 1); }
+    if (depth === 0) { const g = code.match(/^let\s+([A-Za-z_]\w*)/); if (g) globals.push(g[1]); }
+    for (const c of code.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '')) { if (c === '{') depth++; else if (c === '}') depth--; }
+    prevEnd = code.slice(-1);
+  }
+  return { js: lines.join('\n'), lnLines, globals };
+}
+
+/* ---------- 程式執行器 ---------- */
+let guardCount = 0;
+const ENV = {
+  MiniR4, Serial,
+  __delay: function* (ms) { const total = Number(ms) || 0, end = simTime + total; prog.wait = { end, total }; while (simTime < end) yield; prog.wait = null; },
+  __ln: n => { prog.curLine = n; prog.pass.add(n); if (prog.stepping) { prog.pauseReq = true; return true; } return false; },
+  __delayUs: function* (us) { const end = simTime + (Number(us) || 0) / 1000; while (simTime < end) yield; },
+  __g: () => { guardCount++; if (guardCount >= 200) { guardCount = 0; return true; } return false; },
+  map: (x, a, b, c, d) => Math.trunc((x - a) * (d - c) / (b - a)) + c,
+  constrain: (x, a, b) => Math.max(a, Math.min(b, x)),
+  abs: Math.abs, min: Math.min, max: Math.max, sqrt: Math.sqrt, pow: Math.pow, sin: Math.sin, cos: Math.cos, round: Math.round,
+  random: (a, b) => b === undefined ? Math.floor(Math.random() * a) : a + Math.floor(Math.random() * (b - a)),
+  randomSeed: () => { },
+  millis: () => Math.floor(simTime), micros: () => Math.floor(simTime * 1000),
+  HIGH: 1, LOW: 0, PI: Math.PI,
+  ...PSS, ...PSB
+};
+const ENV_KEYS = Object.keys(ENV);
+
+const prog = { state: 'idle', phase: 'setup', gen: null, fns: null, curLine: 0, pass: new Set(), lastPass: new Set(), loopCount: 0, stepping: false, pauseReq: false, wait: null };
+
+function compile(src) {
+  const t = transpile(src);
+  const peek = 'function __peek() { return {' + t.globals.join(', ') + '}; }';
+  const body = '"use strict";\n' + t.js + '\n;' + peek + '\nreturn { setup: typeof setup === "function" ? setup : null, loop: typeof loop === "function" ? loop : null, peek: __peek };';
+  const factory = new Function(...ENV_KEYS, body);
+  const fns = factory(...ENV_KEYS.map(k => ENV[k]));
+  if (!fns.setup || !fns.loop) throw new Error('找不到 setup() 或 loop()');
+  fns.lnLines = t.lnLines;
+  return fns;
+}
+
+function programStep() {
+  if (prog.state !== 'running') return;
+  try {
+    const r = prog.gen.next();
+    if (prog.pauseReq) {
+      prog.pauseReq = false; prog.state = 'paused';
+      setStatus('單步：停在第 ' + prog.curLine + ' 行（還沒執行）。再按「單步」執行這一行'); updatePauseBtn(); return;
+    }
+    if (r.done) {
+      if (prog.phase === 'loop') { prog.loopCount++; prog.lastPass = prog.pass; }
+      prog.pass = new Set();
+      prog.phase = 'loop'; prog.gen = prog.fns.loop();
+    }
+  } catch (e) {
+    prog.state = 'error'; setStatus('執行錯誤：' + e.message, 'error'); serialWrite('［錯誤］' + e.message + '\n');
+  }
+}
+
+/* ---------- 重置與執行 ---------- */
+function resetSim() {
+  simTime = 0; guardCount = 0;
+  motors = [null, newMotor(), newMotor(), newMotor(), newMotor()];
+  battery = { cells: 2, vmax: 8.4, vmin: 6.8, v: imp.battery ? 8.4 : 7.8 };
+  laserState.begun = [false, false, false, false, false];
+  tracerState.threshold = TRACER_THRESHOLD_DEFAULT; tracerState.lastErr = 0;
+  const s = MAPS[currentMap].start; robot.x = s.x; robot.y = s.y; robot.th = s.th;
+  padLatched.buttons = 0; padLatched.prev = 0; [5, 6, 7, 8].forEach(k => padLatched[k] = 128);
+  trailReset(); warned.clear();
+  servos = [null, newServo(90), newServo(0), newServo(90), newServo(90)]; clawWasClosed = false; vision.begun = false; vision.seen = 0; resetCubes();
+  prog.state = 'idle'; prog.gen = null; prog.curLine = 0; prog.pass = new Set(); prog.lastPass = new Set();
+  prog.loopCount = 0; prog.stepping = false; prog.pauseReq = false; prog.wait = null;
+}
+
+function runProgram(stepMode, keepView) {
+  endMatchSilently();   /* [v0.5] 一般執行會結束比賽；startMatch 在 runProgram 之後才開啟比賽 */
+  resetSim();
+  serialBuf = ''; serialDirty = true;
+  const src = document.getElementById('code').value;
+  if (!keepView) { renderExec(src); showTab('view'); }
+  try {
+    prog.fns = compile(src);
+  } catch (e) {
+    prog.state = 'error'; setStatus('程式無法轉換：' + e.message, 'error'); return;
+  }
+  lastRunSrc = src;
+  prog.phase = 'setup'; prog.gen = prog.fns.setup(); prog.state = 'running'; prog.stepping = !!stepMode;
+  setStatus(stepMode ? '單步執行' : '執行中', 'run'); updatePauseBtn();
+}
+function updatePauseBtn() { document.getElementById('pauseBtn').textContent = prog.state === 'paused' ? '▶ 繼續' : '⏸ 暫停'; }
+
+function setStatus(t, kind) {
+  const el = document.getElementById('status'); el.textContent = t;
+  el.className = 'text-sm rounded px-2 py-1 border ' + (kind === 'error' ? 'bg-rose-950 border-rose-700 text-rose-200' : kind === 'run' ? 'bg-emerald-950 border-emerald-700 text-emerald-200' : 'bg-slate-900 border-slate-800 text-slate-300');
+}
+
+/* ---------- 輸入：鍵盤、手把、虛擬搖桿 ---------- */
+const keys = new Set();
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+  keys.add(e.code);
+  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+});
+window.addEventListener('keyup', e => keys.delete(e.code));
+window.addEventListener('blur', () => keys.clear());
+
+const touch = { L: { x: 0, y: 0, id: null }, R: { x: 0, y: 0, id: null } };
+function setupStick(el, st) {
+  const knob = el.querySelector('.knob');
+  const upd = e => {
+    const r = el.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2);
+    const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
+    st.x = x; st.y = y; knob.style.transform = 'translate(' + x * 40 + 'px,' + y * 40 + 'px)';
+  };
+  const end = e => { if (e.pointerId !== st.id) return; st.id = null; st.x = 0; st.y = 0; knob.style.transform = ''; el.classList.remove('active'); };
+  el.addEventListener('pointerdown', e => { st.id = e.pointerId; el.setPointerCapture(e.pointerId); el.classList.add('active'); upd(e); });
+  el.addEventListener('pointermove', e => { if (e.pointerId === st.id) upd(e); });
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+setupStick(document.getElementById('stickL'), touch.L);
+setupStick(document.getElementById('stickR'), touch.R);
+
+const axisToByte = a => clamp(Math.round((a + 1) / 2 * 255), 0, 255);
+function pollInput() {
+  const center = imp.stick ? 123 : 128;
+  let lx = 0, ly = 0, rx = 0, ry = 0, buttons = 0, analogSrc = 'key';
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g) : null;
+  const dz = v => Math.abs(v) < 0.12 ? 0 : v;
+  if (gp) {
+    analogSrc = 'pad';
+    lx = dz(gp.axes[0] || 0); ly = dz(gp.axes[1] || 0); rx = dz(gp.axes[2] || 0); ry = dz(gp.axes[3] || 0);
+    const map = [PSB.PSB_CROSS, PSB.PSB_CIRCLE, PSB.PSB_SQUARE, PSB.PSB_TRIANGLE, PSB.PSB_L1, PSB.PSB_R1, PSB.PSB_L2, PSB.PSB_R2, PSB.PSB_SELECT, PSB.PSB_START, PSB.PSB_L3, PSB.PSB_R3, PSB.PSB_PAD_UP, PSB.PSB_PAD_DOWN, PSB.PSB_PAD_LEFT, PSB.PSB_PAD_RIGHT];
+    gp.buttons.forEach((b, i) => { if (b.pressed && map[i]) buttons |= map[i]; });
+  } else if (touch.L.id !== null || touch.R.id !== null) {
+    analogSrc = 'touch';
+    lx = touch.L.x; ly = touch.L.y; rx = touch.R.x; ry = touch.R.y;
+  } else {
+    const k = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 0.5 : 1;
+    ly = ((keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0)) * k;
+    lx = ((keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0)) * k;
+    ry = ((keys.has('ArrowDown') ? 1 : 0) - (keys.has('ArrowUp') ? 1 : 0)) * k;
+    rx = ((keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0)) * k;
+  }
+  const kb = { KeyI: PSB.PSB_TRIANGLE, KeyJ: PSB.PSB_SQUARE, KeyK: PSB.PSB_CROSS, KeyL: PSB.PSB_CIRCLE, KeyU: PSB.PSB_L1, KeyO: PSB.PSB_R1, Enter: PSB.PSB_START };
+  for (const c in kb) if (keys.has(c)) buttons |= kb[c];
+  /* 放開時回到中心值；中心偏移選項模擬搖桿沒有剛好回正 */
+  const toByte = a => a === 0 ? center : axisToByte(a);
+  padLive[PSS.PSS_LX] = toByte(lx); padLive[PSS.PSS_LY] = toByte(ly);
+  padLive[PSS.PSS_RX] = toByte(rx); padLive[PSS.PSS_RY] = toByte(ry);
+  padLive.buttons = buttons;
+}
+
+/* ---------- 介面綁定 ---------- */
+const exSel = document.getElementById('exampleSel');
+EXAMPLES.forEach((ex, i) => { const o = document.createElement('option'); o.value = i; o.textContent = ex.name; exSel.appendChild(o); });
+function loadExample(i) {
+  const ex = EXAMPLES[i]; document.getElementById('code').value = ex.code;
+  document.getElementById('mapSel').value = ex.map; setMap(ex.map);
+  renderExec(ex.code); showTab('view');
+  setStatus('已載入範例：' + ex.name + '，按「執行」開始');
+}
+document.getElementById('loadExBtn').onclick = () => loadExample(Number(exSel.value));
+function setPanel(open) { document.getElementById('panel').classList.toggle('collapsed', !open); document.getElementById('floatPanelBtn').style.visibility = open ? 'hidden' : 'visible'; }
+document.getElementById('runBtn').onclick = () => runProgram(false);
+document.getElementById('stepBtn').onclick = () => {
+  if (prog.state === 'idle' || prog.state === 'error') { runProgram(true); return; }
+  prog.stepping = true;
+  if (prog.state === 'paused') { prog.state = 'running'; setStatus('單步執行', 'run'); updatePauseBtn(); }
+};
+document.getElementById('pauseBtn').onclick = () => {
+  if (prog.state === 'running') { prog.state = 'paused'; setStatus('已暫停'); }
+  else if (prog.state === 'paused') { prog.stepping = false; prog.state = 'running'; setStatus('執行中', 'run'); }
+  updatePauseBtn();
+};
+document.getElementById('resetBtn').onclick = () => { endMatchSilently(); resetSim(); setStatus('已重置'); updatePauseBtn(); };
+document.getElementById('speedSel').onchange = e => { simSpeed = Number(e.target.value); };
+document.getElementById('clearSerialBtn').onclick = () => { serialBuf = ''; serialDirty = true; };
+function setMap(k) {
+  currentMap = k;
+  const sz = MAPS[k].size || [2.4, 1.8]; FIELD_W = sz[0]; FIELD_H = sz[1];
+  drawFloor(k);
+  floorMesh.geometry.dispose(); floorMesh.geometry = new THREE.PlaneGeometry(FIELD_W, FIELD_H);
+  floorMesh.material.map.dispose(); floorMesh.material.map = new THREE.CanvasTexture(floorCanvas); floorMesh.material.map.anisotropy = 4; floorMesh.material.needsUpdate = true;
+  buildWalls(); resetSim(); if (!userMovedCam) resetView();
+}
+document.getElementById('mapSel').onchange = e => { setMap(e.target.value); setStatus('已切換場地，按「執行」重新開始'); };
+['Battery', 'Motor', 'Slip', 'Laser', 'Stick'].forEach(n => {
+  document.getElementById('imp' + n).onchange = e => { imp[n.toLowerCase()] = e.target.checked; };
+});
+const paramInputs = { pWheel: ['wheel', 0.001], pTrack: ['track', 0.001], pRpmNL: ['rpmNL', 1], pLaserMax: ['laserMax', 1] };
+document.getElementById('pBody').onchange = e => applyBody(e.target.value);
+document.getElementById('pMotor').onchange = e => {
+  params.motor = e.target.value; params.rpmNL = MOTOR_TYPES[params.motor].noLoad;
+  document.getElementById('pRpmNL').value = params.rpmNL; buildCarParts();
+};
+for (const id in paramInputs) {
+  document.getElementById(id).onchange = e => { const [k, f] = paramInputs[id]; const v = Number(e.target.value); if (v > 0) { params[k] = v * f; if (k === 'track' || k === 'wheel') buildCarParts(); } };
+}
+document.getElementById('helpBtn').onclick = () => { const m = document.getElementById('helpModal'); m.classList.remove('hidden'); m.classList.add('flex'); };
+document.getElementById('closeHelpBtn').onclick = () => { const m = document.getElementById('helpModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+document.getElementById('startBtn').onclick = () => { simStarted = true; document.getElementById('introModal').remove(); };
+document.getElementById('followBtn').onclick = e => { followCam = !followCam; e.target.textContent = followCam ? '視角：追車' : '視角：俯瞰'; resetView(); };
+document.getElementById('resetViewBtn').onclick = resetView;
+document.getElementById('stickBtn').onclick = () => view.classList.toggle('show-sticks');
+document.getElementById('collapseBtn').onclick = () => setPanel(false);
+document.getElementById('floatPanelBtn').onclick = () => setPanel(true);
+setPanel(true);
+if (matchMedia('(pointer: coarse)').matches) view.classList.add('show-sticks');
+
+/* =====================================================================
+   [v0.3] 執行檢視：逐行中文說明、目前那一行亮起、固定開頭收合、數字拉桿
+   ===================================================================== */
+let lastRunSrc = null;
+let srcLines = [];
+let rowInfo = [];          /* rowInfo[i] = { explain, live } ，i 為 0 起算的行索引 */
+let foldOfLine = [];       /* foldOfLine[i] = 收合群組編號或 -1 */
+let foldOpen = {};
+let loopStartLine = 0;
+let shownCur = -1, dimTimer = 0;
+const rowsEl = document.getElementById('rows');
+const execHead = document.getElementById('execHead');
+
+function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+const WHEEL = { 1: '左輪（M1）', 2: '右輪（M2）', 3: 'M3 馬達', 4: 'M4 馬達' };
+const STICK = { PSS_LY: '左搖桿上下', PSS_RY: '右搖桿上下', PSS_LX: '左搖桿左右', PSS_RX: '右搖桿左右' };
+const isNum = t => /^\(?-?\d+(\.\d+)?\)?$/.test(t.trim());
+const numOf = t => Number(t.replace(/[()\s]/g, ''));
+const peekVar = n => { try { const v = prog.fns && prog.fns.peek()[n]; return typeof v === 'number' ? (Number.isInteger(v) ? v : v.toFixed(2)) : v; } catch (e) { return '?'; } };
+const laserNow = () => { const p = Number(document.getElementById('laserPortSel').value); return laserState.begun[p] ? laserRead(p, false) : '—'; };
+
+function condText(c) {
+  return c.replace(/MiniR4\.I2C\d\.MXLaser(V2)?\.getDistance\(\)/g, '前方距離')
+    .replace(/MiniR4\.I2C\d\.MXLineTracer\.getError\(\)/g, '循線偏差')
+    .replace(/MiniR4\.I2C\d\.MXLineTracer\.isOnline\(\)/g, '感測器在線上')
+    .replace(/MiniR4\.PS2\.Button\((\w+)\)/g, '按著 $1').replace(/MiniR4\.PS2\.ButtonPressed\((\w+)\)/g, '剛按下 $1')
+    .replace(/>=/g, ' 大於或等於 ').replace(/<=/g, ' 小於或等於 ').replace(/==/g, ' 等於 ').replace(/!=/g, ' 不等於 ')
+    .replace(/>/g, ' 大於 ').replace(/</g, ' 小於 ').replace(/&&/g, ' 而且 ').replace(/\|\|/g, ' 或 ').replace(/\s+/g, ' ').trim();
+}
+
+/* 把一行程式翻成白話；live 回傳目前的即時數值（只在亮起的那一行顯示） */
+function explainLine(line) {
+  const t = line.replace(/\/\/.*$/, '').trim().replace(/;$/, '');
+  let m;
+  if (!t || t === '{' || t === '}') return { text: '' };
+  if (/^#include/.test(t)) return { text: '載入 Mini R4 的函式庫' };
+  if (/^void\s+setup\s*\(/.test(t)) return { text: '開機後，setup 裡的程式只執行一次' };
+  if (/^void\s+loop\s*\(/.test(t)) return { text: 'setup 做完後，loop 裡的程式會一直重複執行' };
+  if ((m = t.match(/^(?:int|float|long|double|bool|byte)\s+(\w+)$/))) return { text: '準備一個叫 ' + m[1] + ' 的變數，用來存數字' };
+  if (/^MiniR4\.begin\(/.test(t)) return { text: '啟動 R4 主機' };
+  if ((m = t.match(/setBattCell\((\d+)\)/))) return { text: '告訴主機用 ' + m[1] + ' 顆 18650 電池' };
+  if (/^Serial\.begin/.test(t)) return { text: '開啟序列埠，電腦才看得到印出的訊息' };
+  if ((m = t.match(/MiniR4\.M(\d)\.setReverse\((true|false)\)/))) return { text: m[2] === 'true' ? 'M' + m[1] + ' 轉向反過來（右馬達裝反方向，這樣給正數才會前進）' : 'M' + m[1] + ' 維持正常轉向' };
+  if ((m = t.match(/MiniR4\.I2C(\d)\.MXLaser(?:V2)?\.begin/))) return { text: '啟動接在 I2C' + m[1] + ' 的雷射測距感測器' };
+  if ((m = t.match(/MiniR4\.I2C(\d)\.MXLineTracer\.begin/))) return { text: '啟動接在 I2C' + m[1] + ' 的十路循線感測器' };
+  if ((m = t.match(/MiniR4\.M(\d)\.set(Speed|Power)\((.+)\)$/))) {
+    const i = Number(m[1]), w = WHEEL[i], kind = (m[2] === 'Speed' && MOTOR_TYPES[params.motor].encoder) ? '' : (m[2] === 'Speed' ? '（基本車沒有編碼器，電量會影響速度）' : '（setPower 不穩速，電量會影響）');
+    const live = () => '目前給 ' + motors[i].value;
+    if (isNum(m[3])) {
+      const v = numOf(m[3]);
+      return { text: (v > 0 ? w + '以 ' + v + ' 的速度前進' : v < 0 ? w + '以 ' + (-v) + ' 的速度後退' : w + '停下來') + (v === 0 ? '' : kind) };
+    }
+    return { text: w + '的速度照「' + m[3] + '」計算' + kind, live };
+  }
+  if ((m = t.match(/MiniR4\.M(\d)\.setBrake\((true|false)\)/))) return { text: m[2] === 'true' ? WHEEL[m[1]] + '煞車停住' : WHEEL[m[1]] + '速度設為 0' };
+  if ((m = t.match(/^delay\((.+)\)$/))) {
+    const live = () => prog.wait ? '還剩 ' + Math.max(0, (prog.wait.end - simTime) / 1000).toFixed(1) + ' 秒' : '';
+    return { text: isNum(m[1]) ? '上面的動作保持 ' + (numOf(m[1]) / 1000) + ' 秒，再往下執行' : '等待 ' + m[1] + ' 毫秒', live };
+  }
+  if ((m = t.match(/^for\s*\(\s*(?:int\s+)?\w+\s*=\s*0\s*;\s*\w+\s*<\s*(\w+)/))) return { text: '下面大括號裡的動作重複 ' + m[1] + ' 次' };
+  if ((m = t.match(/^if\s*\((.*)\)$/))) {
+    const usesLaser = /getDistance/.test(m[1]);
+    return { text: '如果「' + condText(m[1]) + '」，就做下面這段', live: usesLaser ? () => '現在前方 ' + laserNow() + ' mm' : null };
+  }
+  if (/^else\s*if/.test(t)) return { text: '不然，如果「' + condText(t.replace(/^else\s*if\s*\(|\)$/g, '')) + '」，就做下面這段' };
+  if (/^else$/.test(t)) return { text: '不然的話（上面的條件不成立），做下面這段' };
+  if ((m = t.match(/^while\s*\((.*)\)$/))) return { text: '當「' + condText(m[1]) + '」的時候，一直重複下面這段' };
+  if (/MiniR4\.PS2\.read_gamepad/.test(t)) return { text: '讀取搖桿現在的位置和按鈕' };
+  if ((m = t.match(/MiniR4\.RC1\.setAngle\((.+)\)$/))) return { text: '手臂（RC1）轉到 ' + m[1] + '°：0 放到地面、90 舉到最高', live: () => '現在 ' + Math.round(servos[1].ang) + '°' };
+  if ((m = t.match(/MiniR4\.RC2\.setAngle\((.+)\)$/))) return { text: '夾爪（RC2）轉到 ' + m[1] + '°：0 張開、60 以上夾緊', live: () => '現在 ' + Math.round(servos[2].ang) + '°' };
+  if ((m = t.match(/MiniR4\.RC(\d)\.setAngle\((.+)\)$/))) return { text: '伺服馬達 RC' + m[1] + ' 轉到 ' + m[2] + '°' };
+  if (/MiniR4\.Vision\.Begin/.test(t)) return { text: '啟動 M-Vision 鏡頭（接 UART）' };
+  if ((m = t.match(/^(\w+)\s*=\s*MiniR4\.Vision\.SmartCamReader\((\w+)\)$/))) { const v = m[1]; return { text: '讀鏡頭資料存進 ' + m[2] + '，讀到幾筆存進 ' + v + '（沒讀到是負數）', live: () => v + ' 現在是 ' + peekVar(v) }; }
+  if ((m = t.match(/^(\w+)\s*=\s*map\(MiniR4\.PS2\.Analog\((PSS_\w+)\),\s*(\S+),\s*(\S+),\s*(\S+),\s*(\S+)\)$/))) {
+    const v = m[1];
+    return { text: '把' + (STICK[m[2]] || m[2]) + '的位置（' + m[3] + '～' + m[4] + '）換算成 ' + m[5].replace(/[()]/g, '') + '～' + m[6].replace(/[()]/g, '') + '，存進 ' + v, live: () => v + ' 現在是 ' + peekVar(v) };
+  }
+  if ((m = t.match(/^(\w+)\s*=\s*MiniR4\.I2C\d\.MXLineTracer\.getError\(\)$/))) { const v = m[1]; return { text: '讀取循線偏差存進 ' + v + '：線在左邊是負數、在右邊是正數', live: () => v + ' 現在是 ' + peekVar(v) }; }
+  if ((m = t.match(/^(\w+)\s*=\s*MiniR4\.I2C\d\.MXLaser(?:V2)?\.getDistance\(\)$/))) { const v = m[1]; return { text: '讀取前方距離（mm）存進 ' + v, live: () => v + ' 現在是 ' + peekVar(v) }; }
+  if ((m = t.match(/^(\w+)\s*=\s*(.+)$/))) { const v = m[1]; return { text: '算出「' + m[2] + '」，存進 ' + v, live: () => v + ' 現在是 ' + peekVar(v) }; }
+  if ((m = t.match(/^Serial\.print(ln)?\((.*)\)$/))) return { text: '在序列埠印出 ' + m[2] + (m[1] ? '，然後換行' : '') };
+  return { text: '' };
+}
+
+const BOILER = /^\s*(#include|MiniR4\.begin\(|MiniR4\.PWR\.setBattCell|Serial\.begin|MiniR4\.M\d\.setReverse|MiniR4\.I2C\d\.\w+\.begin)/;
+function computeFolds(lines) {
+  foldOfLine = lines.map(() => -1);
+  const groups = []; let i = 0;
+  while (i < lines.length) {
+    if (BOILER.test(lines[i]) || !lines[i].trim()) {
+      let j = i, cnt = 0; while (j < lines.length && (BOILER.test(lines[j]) || !lines[j].trim())) { if (BOILER.test(lines[j])) cnt++; j++; }
+      let a = i, b = j - 1; while (a <= b && !lines[a].trim()) a++; while (b >= a && !lines[b].trim()) b--;
+      if (cnt >= 2) { const id = groups.length; groups.push({ a, b }); for (let k = a; k <= b; k++) foldOfLine[k] = id; }
+      i = j;
+    } else i++;
+  }
+  return groups;
+}
+
+/* 數字的拉桿範圍依所在的那一行判斷 */
+function numCtx(line, v) {
+  if (/\bdelay\s*\(/.test(line)) return { label: '等待時間（毫秒）', min: 0, max: Math.max(5000, v), step: 50 };
+  if (/set(Speed|Power)\s*\(/.test(line)) return { label: '馬達速度（-100～100）', min: -100, max: 100, step: 1 };
+  if (/getDistance\(\)\s*[<>]=?/.test(line)) return { label: '距離門檻（mm）', min: 0, max: Math.max(1000, v), step: 10 };
+  if (/^\s*for\s*\(/.test(line)) return { label: '重複次數', min: 1, max: Math.max(12, v), step: 1 };
+  if (/\bmap\s*\(/.test(line)) return { label: '換算範圍', min: -255, max: 255, step: 1 };
+  const dec = !Number.isInteger(v);
+  return { label: '數值', min: Math.min(0, v * 2), max: Math.max(100, Math.abs(v) * 2), step: dec ? 0.1 : 1 };
+}
+const NUM_RE = /((?<=[(,=<>]\s*)-)?(?<![\w.])\d+(?:\.\d+)?(?![\w.])/g;
+function codeHtml(line) {
+  const cm = line.indexOf('//');
+  const codePart = cm >= 0 ? line.slice(0, cm) : line, cmt = cm >= 0 ? line.slice(cm) : '';
+  if (/^\s*(#include|Serial\.begin)/.test(codePart)) return esc(codePart) + (cmt ? '<span class="cmt">' + esc(cmt) + '</span>' : '');
+  const isFor = /^\s*for\s*\(/.test(codePart);
+  let out = '', last = 0, m, order = 0; NUM_RE.lastIndex = 0;
+  while ((m = NUM_RE.exec(codePart))) {
+    if (isFor && !/<\s*$/.test(codePart.slice(0, m.index))) continue;
+    out += esc(codePart.slice(last, m.index)) + '<span class="num" data-start="' + m.index + '" data-len="' + m[0].length + '" data-order="' + (order++) + '">' + esc(m[0]) + '</span>';
+    last = m.index + m[0].length;
+  }
+  out += esc(codePart.slice(last));
+  return out + (cmt ? '<span class="cmt">' + esc(cmt) + '</span>' : '');
+}
+function rowHtml(i) {
+  const info = rowInfo[i];
+  return '<span class="ln">' + (i + 1) + '</span><div><div class="code">' + codeHtml(srcLines[i]) + '</div>' + (info.text ? '<div class="ex">' + esc(info.text) + ' <span class="live"></span></div>' : '') + '</div>';
+}
+
+function renderExec(src) {
+  srcLines = src.replace(/\r/g, '').split('\n');
+  rowInfo = srcLines.map(explainLine);
+  const groups = computeFolds(srcLines);
+  loopStartLine = srcLines.findIndex(l => /^\s*void\s+loop\s*\(/.test(l)) + 1;
+  let html = '';
+  srcLines.forEach((l, i) => {
+    const f = foldOfLine[i];
+    if (f >= 0 && groups[f].a === i) {
+      const n = groups[f].b - groups[f].a + 1;
+      html += '<div class="row fold" data-fold="' + f + '"><span class="ln">' + (foldOpen[f] ? '▾' : '▸') + '</span><div><div class="code">初始化設定（' + n + ' 行）</div><div class="ex">啟動主機與感測器、設定電池和馬達方向。每次都一樣，點一下展開</div></div></div>';
+    }
+    html += '<div class="row' + (f >= 0 && !foldOpen[f] ? ' hidden-row' : '') + '" data-i="' + i + '"' + (f >= 0 ? ' data-in-fold="' + f + '"' : '') + '>' + rowHtml(i) + '</div>';
+  });
+  rowsEl.innerHTML = html;
+  shownCur = -1;
+  execHead.textContent = '按「執行」或「單步」開始。黃色數字可以點一下拖拉調整。';
+}
+function rowEl(i) { return rowsEl.querySelector('.row[data-i="' + i + '"]'); }
+
+function showTab(which) {
+  const view = which === 'view';
+  document.getElementById('execView').classList.toggle('hidden', !view);
+  document.getElementById('code').classList.toggle('hidden', which !== 'edit');
+  document.getElementById('blocksWrap').classList.toggle('hidden', which !== 'blocks');
+  document.getElementById('tabView').classList.toggle('on', view);
+  document.getElementById('tabEdit').classList.toggle('on', which === 'edit');
+  document.getElementById('tabBlocks').classList.toggle('on', which === 'blocks');
+  if (view) {
+    const src = document.getElementById('code').value;
+    if (srcLines.join('\n') !== src.replace(/\r/g, '')) renderExec(src);
+  }
+  if (which === 'blocks') openBlocks();
+  closePop();
+}
+document.getElementById('tabView').onclick = () => showTab('view');
+document.getElementById('tabEdit').onclick = () => showTab('edit');
+document.getElementById('tabBlocks').onclick = () => showTab('blocks');
+
+/* 每個畫面更新：亮起目前那一行、即時數值、沒走到的分支變淡 */
+function updateExec(dt) {
+  if (document.getElementById('execView').classList.contains('hidden')) return;
+  const changed = lastRunSrc !== null && srcLines.join('\n') !== lastRunSrc.replace(/\r/g, '');
+  if (prog.state === 'idle') execHead.textContent = changed ? '程式已修改，按「執行」套用' : '按「執行」或「單步」開始。黃色數字可以點一下拖拉調整。';
+  else if (prog.state === 'error') execHead.textContent = '程式有錯誤，請看下方狀態列';
+  else execHead.textContent = (prog.phase === 'setup' ? 'setup 執行中（只跑一次）' : 'loop 第 ' + (prog.loopCount + 1) + ' 圈') + (prog.state === 'paused' ? '・暫停中' : '') + (changed ? '・程式已修改，重新執行才會套用' : '');
+  const cur = prog.state === 'idle' || prog.state === 'error' ? -1 : prog.curLine - 1;
+  if (cur !== shownCur) {
+    rowsEl.querySelectorAll('.row.cur').forEach(e => { e.classList.remove('cur'); const lv = e.querySelector('.live'); if (lv) lv.textContent = ''; });
+    if (cur >= 0) {
+      const f = foldOfLine[cur];
+      const el = (f >= 0 && !foldOpen[f]) ? rowsEl.querySelector('.row.fold[data-fold="' + f + '"]') : rowEl(cur);
+      if (el) {
+        el.classList.add('cur');
+        const top = el.offsetTop - rowsEl.offsetTop, bottom = top + el.offsetHeight;
+        if (top < rowsEl.scrollTop || bottom > rowsEl.scrollTop + rowsEl.clientHeight) rowsEl.scrollTop = top - rowsEl.clientHeight / 3;
+      }
+    }
+    shownCur = cur;
+  }
+  if (cur >= 0 && rowInfo[cur] && rowInfo[cur].live) {
+    const lv = rowEl(cur) && rowEl(cur).querySelector('.live');
+    if (lv) lv.textContent = '→ ' + rowInfo[cur].live();
+  }
+  dimTimer -= dt;
+  if (dimTimer <= 0) {
+    dimTimer = 0.1;
+    const inLoop = prog.phase === 'loop' && (prog.state === 'running' || prog.state === 'paused') && prog.fns;
+    const active = inLoop ? new Set([...prog.lastPass, ...prog.pass]) : null;
+    rowsEl.querySelectorAll('.row[data-i]').forEach(e => {
+      const ln = Number(e.dataset.i) + 1;
+      const dim = inLoop && ln > loopStartLine && prog.fns.lnLines.has(ln) && !active.has(ln);
+      e.classList.toggle('dim', !!dim);
+    });
+  }
+}
+
+/* 數字拉桿 */
+const pop = document.getElementById('numPop'), numRange = document.getElementById('numRange'), numVal = document.getElementById('numVal');
+let popTarget = null, rerunTimer = null;
+function closePop() { pop.classList.add('hidden'); rowsEl.querySelectorAll('.num.active').forEach(e => e.classList.remove('active')); popTarget = null; }
+function openPop(chip) {
+  const row = chip.closest('.row'); const i = Number(row.dataset.i);
+  const v = Number(chip.textContent); const ctx = numCtx(srcLines[i], v);
+  popTarget = { i, order: Number(chip.dataset.order) };
+  rowsEl.querySelectorAll('.num.active').forEach(e => e.classList.remove('active')); chip.classList.add('active');
+  document.getElementById('numLabel').textContent = '第 ' + (i + 1) + ' 行：' + ctx.label;
+  numRange.min = ctx.min; numRange.max = ctx.max; numRange.step = ctx.step; numRange.value = v; numVal.textContent = v;
+  const pr = document.getElementById('panel').getBoundingClientRect(), cr = chip.getBoundingClientRect();
+  pop.style.left = Math.max(8, Math.min(pr.width - 264, cr.left - pr.left - 20)) + 'px';
+  pop.style.top = (cr.bottom - pr.top + 6) + 'px';
+  pop.classList.remove('hidden');
+}
+numRange.addEventListener('input', () => {
+  if (!popTarget) return;
+  const { i, order } = popTarget;
+  const chip = rowEl(i).querySelectorAll('.num')[order]; if (!chip) return;
+  const start = Number(chip.dataset.start), len = Number(chip.dataset.len);
+  let nv = String(Number(numRange.value)); if (Number(numRange.step) < 1) nv = Number(numRange.value).toFixed(1);
+  srcLines[i] = srcLines[i].slice(0, start) + nv + srcLines[i].slice(start + len);
+  rowInfo[i] = explainLine(srcLines[i]);
+  const el = rowEl(i); el.innerHTML = rowHtml(i);
+  const nchip = el.querySelectorAll('.num')[order]; if (nchip) nchip.classList.add('active');
+  numVal.textContent = nv;
+  document.getElementById('code').value = srcLines.join('\n');
+  clearTimeout(rerunTimer);
+  rerunTimer = setTimeout(() => { runProgram(false, true); shownCur = -1; }, 350);
+});
+rowsEl.addEventListener('click', e => {
+  const chip = e.target.closest('.num');
+  if (chip) { e.stopPropagation(); openPop(chip); return; }
+  const fold = e.target.closest('.row.fold');
+  if (fold) {
+    const f = Number(fold.dataset.fold); foldOpen[f] = !foldOpen[f];
+    fold.querySelector('.ln').textContent = foldOpen[f] ? '▾' : '▸';
+    rowsEl.querySelectorAll('.row[data-in-fold="' + f + '"]').forEach(r => r.classList.toggle('hidden-row', !foldOpen[f]));
+    shownCur = -1;
+  }
+});
+document.addEventListener('pointerdown', e => { if (!pop.classList.contains('hidden') && !pop.contains(e.target) && !e.target.closest('.num')) closePop(); });
+document.getElementById('panelBody').addEventListener('scroll', closePop);
+
+/* ---------- 主迴圈 ---------- */
+const clock = new THREE.Clock();
+let accum = 0;
+const hud = { t: document.getElementById('hTime'), p: document.getElementById('hProg'), b: document.getElementById('hBatt'), m1: document.getElementById('hM1'), m2: document.getElementById('hM2'), l: document.getElementById('hLaser'), ln: document.getElementById('hLine'), ly: document.getElementById('hLY'), ry: document.getElementById('hRY') };
+const serialEl = document.getElementById('serial');
+const PROG_LABEL = { idle: '待命', running: '執行中', paused: '暫停', error: '錯誤', ended: '回合結束' };
+
+function motorLabel(m) { return m.mode === 'brake' ? '煞車' : (m.mode === 'power' ? 'P' : 'S') + m.value; }
+
+function animate() {
+  requestAnimationFrame(animate);
+  let dt = clock.getDelta();   /* 全檔唯一一次呼叫 */
+  if (dt > 0.1) dt = 0.1;
+  pollInput();
+  if (simStarted && prog.state === 'running') {
+    accum += dt * 1000 * simSpeed;
+    let steps = 0;
+    while (accum >= STEP_MS && steps < 400) {
+      programStep();
+      if (prog.state !== 'running') break;
+      physicsStep(STEP_MS / 1000);
+      simTime += STEP_MS; accum -= STEP_MS; steps++;
+      matchTick();
+      if (steps % 4 === 0) trailAdd();
+    }
+    if (steps >= 400) accum = 0;
+  } else accum = 0;
+
+  car.position.set(robot.x, 0, -robot.y); car.rotation.y = robot.th;
+  drawArm(); if (currentMap === 'lom') drawCubes();
+  const o = laserOrigin(); const d = Math.min(rayDistance(), params.laserMax / 1000);
+  const ba = beamGeo.attributes.position.array;
+  ba[0] = o.x; ba[1] = 0.05; ba[2] = -o.y; ba[3] = o.x + Math.cos(robot.th) * d; ba[4] = 0.05; ba[5] = -(o.y + Math.sin(robot.th) * d);
+  beamGeo.attributes.position.needsUpdate = true;
+  beam.visible = laserState.begun.some(b => b);
+  updateCamera();
+  renderer.render(scene, camera);
+
+  hud.t.textContent = (simTime / 1000).toFixed(2);
+  hud.p.textContent = PROG_LABEL[prog.state] || prog.state;
+  hud.b.textContent = battery.v.toFixed(2);
+  hud.m1.textContent = motorLabel(motors[1]); hud.m2.textContent = motorLabel(motors[2]);
+  const lp = Number(document.getElementById('laserPortSel').value);
+  hud.l.textContent = laserState.begun[lp] ? String(Math.round(Math.min(rayDistance() * 1000, 8191))) : '—';
+  hud.ln.textContent = tracerState.lastErr.toFixed(2);
+  document.getElementById('hArm').textContent = Math.round(servos[1].ang); document.getElementById('hClaw').textContent = Math.round(servos[2].ang) + (servos[2].ang >= CLAW_CLOSE ? '（夾）' : '');
+  document.getElementById('hCam').textContent = vision.begun ? (vision.seen ? 'Tag ' + vision.seen : '沒看到') : '—';
+  hud.ly.textContent = padLive[PSS.PSS_LY]; hud.ry.textContent = padLive[PSS.PSS_RY];
+  if (serialDirty) { serialEl.textContent = serialBuf; serialEl.scrollTop = serialEl.scrollHeight; serialDirty = false; }
+  updateExec(dt);
+  updateMatchHud();
+}
+
+/* =====================================================================
+   [v0.6] 積木模式
+   - Blockly 只在第一次打開「積木」分頁時才從 CDN 載入，手機開頁不會變慢。
+   - 積木產生的 C++ 格式照 MATRIXblock「代碼檢視區」：#include、全域變數、setup()、loop()。
+   - 產生的 C++ 直接放進「編輯程式」，執行時走同一條轉換流程，所以積木和 Arduino 共用同一套 R4 指令。
+   ===================================================================== */
+const BLOCKLY_URL = 'https://cdn.jsdelivr.net/npm/blockly@10.4.3/blockly.min.js';
+const BLOCKLY_MSG = 'https://cdn.jsdelivr.net/npm/blockly@10.4.3/msg/zh-hant.js';
+let blocklyWs = null, blocklyLoading = false, blocksDirty = false;
+function loadScript(url) { return new Promise((ok, bad) => { const el = document.createElement('script'); el.src = url; el.onload = ok; el.onerror = () => bad(new Error('載入失敗：' + url)); document.head.appendChild(el); }); }
+async function openBlocks() {
+  if (blocklyWs) { Blockly.svgResize(blocklyWs); return; }
+  if (blocklyLoading) return;
+  blocklyLoading = true;
+  const note = document.getElementById('blocksNote'); const keep = note.textContent;
+  note.textContent = '積木載入中…（第一次需要幾秒）';
+  try {
+    if (!window.Blockly) { await loadScript(BLOCKLY_URL); await loadScript(BLOCKLY_MSG); }
+    initBlocks(); note.textContent = keep;
+  } catch (e) { note.textContent = '積木載入失敗（需要網路）。可以改用「編輯程式」寫 C++。'; }
+  blocklyLoading = false;
+}
+const PORT_OPTS = [['M1', '1'], ['M2', '2'], ['M3', '3'], ['M4', '4']];
+const I2C_OPTS = [['I2C1', '1'], ['I2C2', '2'], ['I2C3', '3'], ['I2C4', '4']];
+const STICK_OPTS = [['左搖桿 上下 (LY)', 'PSS_LY'], ['左搖桿 左右 (LX)', 'PSS_LX'], ['右搖桿 上下 (RY)', 'PSS_RY'], ['右搖桿 左右 (RX)', 'PSS_RX']];
+const BTN_OPTS = [['△', 'PSB_TRIANGLE'], ['○', 'PSB_CIRCLE'], ['✕', 'PSB_CROSS'], ['□', 'PSB_SQUARE'], ['L1', 'PSB_L1'], ['R1', 'PSB_R1'], ['L2', 'PSB_L2'], ['R2', 'PSB_R2'], ['START', 'PSB_START'], ['SELECT', 'PSB_SELECT'], ['十字 上', 'PSB_PAD_UP'], ['十字 下', 'PSB_PAD_DOWN'], ['十字 左', 'PSB_PAD_LEFT'], ['十字 右', 'PSB_PAD_RIGHT']];
+function defineR4Blocks() {
+  const C_MOTOR = 20, C_SENSOR = 160, C_PAD = 290, C_BASE = 200;
+  Blockly.defineBlocksWithJsonArray([
+    { type: 'r4_program', message0: '設置（開機只做一次） %1 %2 主程式（一直重複） %3 %4', args0: [{ type: 'input_dummy' }, { type: 'input_statement', name: 'SETUP' }, { type: 'input_dummy' }, { type: 'input_statement', name: 'LOOP' }], colour: 45, deletable: false, tooltip: 'setup() 與 loop()' },
+    { type: 'r4_init', message0: 'Mini R4 初始化　電池 %1 節', args0: [{ type: 'field_dropdown', name: 'CELL', options: [['2', '2'], ['3', '3']] }], previousStatement: null, nextStatement: null, colour: C_BASE, tooltip: 'MiniR4.begin()、設定電池、開序列埠' },
+    { type: 'r4_motor_reverse', message0: '直流馬達 %1 反轉 %2', args0: [{ type: 'field_dropdown', name: 'M', options: PORT_OPTS }, { type: 'field_dropdown', name: 'REV', options: [['是', 'true'], ['否', 'false']] }], previousStatement: null, nextStatement: null, colour: C_MOTOR, tooltip: '右馬達裝反方向，要設反轉' },
+    { type: 'r4_motor_speed', message0: '直流馬達 %1 速度 %2', args0: [{ type: 'field_dropdown', name: 'M', options: PORT_OPTS }, { type: 'input_value', name: 'V', check: 'Number' }], inputsInline: true, previousStatement: null, nextStatement: null, colour: C_MOTOR, tooltip: '-100～100' },
+    { type: 'r4_motor_power', message0: '直流馬達 %1 功率 %2', args0: [{ type: 'field_dropdown', name: 'M', options: PORT_OPTS }, { type: 'input_value', name: 'V', check: 'Number' }], inputsInline: true, previousStatement: null, nextStatement: null, colour: C_MOTOR, tooltip: 'setPower：開迴路，-100～100' },
+    { type: 'r4_motor_brake', message0: '直流馬達 %1 煞車', args0: [{ type: 'field_dropdown', name: 'M', options: PORT_OPTS }], previousStatement: null, nextStatement: null, colour: C_MOTOR },
+    { type: 'r4_delay', message0: '等待 %1 毫秒', args0: [{ type: 'input_value', name: 'MS', check: 'Number' }], inputsInline: true, previousStatement: null, nextStatement: null, colour: 120 },
+    { type: 'r4_millis', message0: '開機後經過的毫秒', output: 'Number', colour: 120 },
+    { type: 'r4_laser_begin', message0: '雷射測距 %1 初始化', args0: [{ type: 'field_dropdown', name: 'P', options: I2C_OPTS }], previousStatement: null, nextStatement: null, colour: C_SENSOR },
+    { type: 'r4_laser_dist', message0: '雷射測距 %1 距離 (mm)', args0: [{ type: 'field_dropdown', name: 'P', options: I2C_OPTS }], output: 'Number', colour: C_SENSOR, tooltip: '沒量到時回傳 8191' },
+    { type: 'r4_ps2_read', message0: '讀取 MJ2 搖桿', previousStatement: null, nextStatement: null, colour: C_PAD, tooltip: '每次主程式開頭先讀一次' },
+    { type: 'r4_ps2_analog', message0: 'MJ2 %1 (0～255)', args0: [{ type: 'field_dropdown', name: 'A', options: STICK_OPTS }], output: 'Number', colour: C_PAD, tooltip: '往上、往左推是 0，放開約 128' },
+    { type: 'r4_ps2_button', message0: 'MJ2 按鈕 %1 按著', args0: [{ type: 'field_dropdown', name: 'B', options: BTN_OPTS }], output: 'Boolean', colour: C_PAD },
+    { type: 'r4_map', message0: '映射 %1 從 %2 ～ %3 到 %4 ～ %5', args0: [{ type: 'input_value', name: 'X', check: 'Number' }, { type: 'input_value', name: 'A', check: 'Number' }, { type: 'input_value', name: 'B', check: 'Number' }, { type: 'input_value', name: 'C', check: 'Number' }, { type: 'input_value', name: 'D', check: 'Number' }], inputsInline: true, output: 'Number', colour: 230, tooltip: 'Arduino map()，整數運算' },
+    { type: 'r4_servo', message0: '伺服馬達 %1 角度 %2', args0: [{ type: 'field_dropdown', name: 'P', options: [['RC1（手臂）', '1'], ['RC2（夾爪）', '2'], ['RC3', '3'], ['RC4', '4']] }, { type: 'input_value', name: 'A', check: 'Number' }], inputsInline: true, previousStatement: null, nextStatement: null, colour: C_MOTOR, tooltip: '0～180 度' },
+    { type: 'r4_vision_begin', message0: 'M-Vision 鏡頭 初始化', previousStatement: null, nextStatement: null, colour: C_SENSOR },
+    { type: 'r4_vision_read', message0: 'M-Vision 讀取資料', previousStatement: null, nextStatement: null, colour: C_SENSOR, tooltip: '讀到的資料存在 CamData，筆數存在 CamStatus' },
+    { type: 'r4_vision_ok', message0: 'M-Vision 有讀到東西', output: 'Boolean', colour: C_SENSOR },
+    { type: 'r4_vision_data', message0: 'M-Vision %1', args0: [{ type: 'field_dropdown', name: 'I', options: [['AprilTag 號碼 [0]', '0'], ['畫面 x [1]', '1'], ['畫面 y [2]', '2'], ['大小 [3]', '3']] }], output: 'Number', colour: C_SENSOR },
+    { type: 'r4_serial', message0: '序列埠印出 %1', args0: [{ type: 'input_value', name: 'V' }], previousStatement: null, nextStatement: null, colour: 120 }
+  ]);
+}
+function makeCpp() {
+  const G = new Blockly.Generator('CPP');
+  const O = { ATOMIC: 0, UNARY: 2, MUL: 3, ADD: 4, REL: 6, EQ: 7, AND: 11, OR: 12, NONE: 99 };
+  G.INDENT = '  ';
+  G.scrub_ = (block, code, thisOnly) => { const nx = block.nextConnection && block.nextConnection.targetBlock(); return code + (nx && !thisOnly ? G.blockToCode(nx) : ''); };
+  const val = (b, n, o, d) => G.valueToCode(b, n, o) || d;
+  const F = G.forBlock;
+  F.r4_init = b => 'MiniR4.begin();\nMiniR4.PWR.setBattCell(' + b.getFieldValue('CELL') + ');\nSerial.begin(9600);\n';
+  F.r4_motor_reverse = b => 'MiniR4.M' + b.getFieldValue('M') + '.setReverse(' + b.getFieldValue('REV') + ');\n';
+  F.r4_motor_speed = b => 'MiniR4.M' + b.getFieldValue('M') + '.setSpeed(' + val(b, 'V', O.NONE, '0') + ');\n';
+  F.r4_motor_power = b => 'MiniR4.M' + b.getFieldValue('M') + '.setPower(' + val(b, 'V', O.NONE, '0') + ');\n';
+  F.r4_motor_brake = b => 'MiniR4.M' + b.getFieldValue('M') + '.setBrake(true);\n';
+  F.r4_delay = b => 'delay(' + val(b, 'MS', O.NONE, '0') + ');\n';
+  F.r4_millis = () => ['millis()', O.ATOMIC];
+  F.r4_laser_begin = b => 'MiniR4.I2C' + b.getFieldValue('P') + '.MXLaser.begin();\n';
+  F.r4_laser_dist = b => ['MiniR4.I2C' + b.getFieldValue('P') + '.MXLaser.getDistance()', O.ATOMIC];
+  F.r4_ps2_read = () => 'MiniR4.PS2.read_gamepad(false, 0);\n';
+  F.r4_ps2_analog = b => ['MiniR4.PS2.Analog(' + b.getFieldValue('A') + ')', O.ATOMIC];
+  F.r4_ps2_button = b => ['MiniR4.PS2.Button(' + b.getFieldValue('B') + ')', O.ATOMIC];
+  F.r4_map = b => ['map(' + ['X', 'A', 'B', 'C', 'D'].map(n => val(b, n, O.NONE, '0')).join(', ') + ')', O.ATOMIC];
+  F.r4_servo = b => 'MiniR4.RC' + b.getFieldValue('P') + '.setAngle(' + val(b, 'A', O.NONE, '0') + ');\n';
+  F.r4_vision_begin = () => 'MiniR4.Vision.Begin();\n';
+  F.r4_vision_read = () => 'CamStatus = MiniR4.Vision.SmartCamReader(CamData);\n';
+  F.r4_vision_ok = () => ['CamStatus > 0', O.REL];
+  F.r4_vision_data = b => ['CamData[' + b.getFieldValue('I') + ']', O.ATOMIC];
+  F.r4_serial = b => 'Serial.println(' + val(b, 'V', O.NONE, '""') + ');\n';
+  /* 負數照 MATRIXblock 加括號，例：(-50) */
+  F.math_number = b => { const n = Number(b.getFieldValue('NUM')); return n < 0 ? ['(' + n + ')', O.ATOMIC] : [String(n), O.ATOMIC]; };
+  F.math_arithmetic = b => { const op = { ADD: ['+', O.ADD], MINUS: ['-', O.ADD], MULTIPLY: ['*', O.MUL], DIVIDE: ['/', O.MUL] }[b.getFieldValue('OP')];
+    if (!op) return ['pow(' + val(b, 'A', O.NONE, '0') + ', ' + val(b, 'B', O.NONE, '0') + ')', O.ATOMIC];
+    return [val(b, 'A', op[1], '0') + ' ' + op[0] + ' ' + val(b, 'B', op[1] - 0.5, '0'), op[1]]; };
+  F.logic_boolean = b => [b.getFieldValue('BOOL') === 'TRUE' ? 'true' : 'false', O.ATOMIC];
+  F.logic_compare = b => { const op = { EQ: '==', NEQ: '!=', LT: '<', LTE: '<=', GT: '>', GTE: '>=' }[b.getFieldValue('OP')]; const o = (op === '==' || op === '!=') ? O.EQ : O.REL; return [val(b, 'A', o, '0') + ' ' + op + ' ' + val(b, 'B', o, '0'), o]; };
+  F.logic_operation = b => { const and = b.getFieldValue('OP') === 'AND', o = and ? O.AND : O.OR; return [val(b, 'A', o, 'false') + (and ? ' && ' : ' || ') + val(b, 'B', o, 'false'), o]; };
+  F.logic_negate = b => ['!' + val(b, 'BOOL', O.UNARY, 'true'), O.UNARY];
+  F.controls_if = b => {
+    let code = '', n = 0;
+    do {
+      code += (n ? 'else if (' : 'if (') + val(b, 'IF' + n, O.NONE, 'false') + ')\n{\n' + G.statementToCode(b, 'DO' + n) + '}\n';
+      n++;
+    } while (b.getInput('IF' + n));
+    if (b.getInput('ELSE')) code += 'else\n{\n' + G.statementToCode(b, 'ELSE') + '}\n';
+    return code;
+  };
+  let loopN = 0;
+  F.controls_repeat_ext = b => { const i = 'i_' + (loopN++); return 'for(int ' + i + ' = 0; ' + i + ' < ' + val(b, 'TIMES', O.NONE, '0') + '; ' + i + '++)\n{\n' + G.statementToCode(b, 'DO') + '}\n'; };
+  F.controls_whileUntil = b => { const c = val(b, 'BOOL', O.NONE, 'false'), until = b.getFieldValue('MODE') === 'UNTIL'; return 'while (' + (until ? '!(' + c + ')' : c) + ')\n{\n' + G.statementToCode(b, 'DO') + '}\n'; };
+  F.variables_get = b => [cppName(b.getField('VAR').getVariable()), O.ATOMIC];
+  F.variables_set = b => cppName(b.getField('VAR').getVariable()) + ' = ' + val(b, 'VALUE', O.NONE, '0') + ';\n';
+  F.math_change = b => { const n = cppName(b.getField('VAR').getVariable()); return n + ' = ' + n + ' + ' + val(b, 'DELTA', O.ADD, '1') + ';\n'; };
+  F.r4_program = () => '';
+  G.resetLoops = () => { loopN = 0; };
+  return G;
+}
+/* 變數名稱：英文、數字、底線照用；中文等其他字元改成 var_1、var_2…（Arduino 編譯器不一定接受中文變數名） */
+let cppNameMap = new Map();
+function cppName(v) {
+  const n = v ? v.name : 'x';
+  if (/^[A-Za-z_]\w*$/.test(n)) return n;
+  if (!cppNameMap.has(n)) cppNameMap.set(n, 'var_' + (cppNameMap.size + 1));
+  return cppNameMap.get(n);
+}
+let CPP = null;
+function blocksToCpp() {
+  cppNameMap = new Map(); CPP.resetLoops();
+  if (typeof CPP.init === 'function') CPP.init(blocklyWs);
+  CPP.isInitialized = true;
+  const prog = blocklyWs.getBlocksByType('r4_program', false)[0];
+  const vars = blocklyWs.getAllVariables();
+  let out = '#include "MatrixMiniR4.h"\n\n';
+  if (blocklyWs.getAllBlocks(false).some(b => /^r4_vision/.test(b.type))) out += 'unsigned int CamData[10];\nint CamStatus;\n';
+  vars.forEach(v => { const c = cppName(v); out += 'float ' + c + ';' + (c !== v.name ? '  // ' + v.name : '') + '\n'; });
+  if (vars.length || out.includes('CamData')) out += '\n';
+  const body = name => { const t = prog ? CPP.statementToCode(prog, name) : ''; return t; };
+  out += 'void setup()\n{\n' + body('SETUP') + '}\n\nvoid loop()\n{\n' + body('LOOP') + '\n}\n';
+  return out;
+}
+const BLOCKS_KEY = 'r4sim.blocks.v1';
+const STARTER = { blocks: { languageVersion: 0, blocks: [{ type: 'r4_program', x: 20, y: 20,
+  inputs: { SETUP: { block: { type: 'r4_init', next: { block: { type: 'r4_motor_reverse', fields: { M: '1', REV: 'false' }, next: { block: { type: 'r4_motor_reverse', fields: { M: '2', REV: 'true' } } } } } } },
+            LOOP: { block: { type: 'r4_motor_speed', fields: { M: '1' }, inputs: { V: { shadow: { type: 'math_number', fields: { NUM: 50 } } } },
+              next: { block: { type: 'r4_motor_speed', fields: { M: '2' }, inputs: { V: { shadow: { type: 'math_number', fields: { NUM: 50 } } } },
+                next: { block: { type: 'r4_delay', inputs: { MS: { shadow: { type: 'math_number', fields: { NUM: 1000 } } } } } } } } } } } }] } };
+const NUM = n => ({ shadow: { type: 'math_number', fields: { NUM: n } } });
+const TOOLBOX = { kind: 'categoryToolbox', contents: [
+  { kind: 'category', name: 'Mini R4', colour: '200', contents: [{ kind: 'block', type: 'r4_init' }, { kind: 'block', type: 'r4_serial', inputs: { V: NUM(0) } }] },
+  { kind: 'category', name: '馬達', colour: '20', contents: [
+    { kind: 'block', type: 'r4_motor_reverse' }, { kind: 'block', type: 'r4_motor_speed', inputs: { V: NUM(50) } },
+    { kind: 'block', type: 'r4_motor_power', inputs: { V: NUM(50) } }, { kind: 'block', type: 'r4_motor_brake' },
+    { kind: 'block', type: 'r4_servo', inputs: { A: NUM(90) } }] },
+  { kind: 'category', name: '感測器', colour: '160', contents: [{ kind: 'block', type: 'r4_laser_begin' }, { kind: 'block', type: 'r4_laser_dist' },
+    { kind: 'block', type: 'r4_vision_begin' }, { kind: 'block', type: 'r4_vision_read' }, { kind: 'block', type: 'r4_vision_ok' }, { kind: 'block', type: 'r4_vision_data' }] },
+  { kind: 'category', name: 'MJ2 搖桿', colour: '290', contents: [
+    { kind: 'block', type: 'r4_ps2_read' }, { kind: 'block', type: 'r4_ps2_analog' }, { kind: 'block', type: 'r4_ps2_button' },
+    { kind: 'block', type: 'r4_map', inputs: { X: NUM(128), A: NUM(0), B: NUM(255), C: NUM(100), D: NUM(-100) } }] },
+  { kind: 'category', name: '控制', colour: '120', contents: [
+    { kind: 'block', type: 'r4_delay', inputs: { MS: NUM(1000) } }, { kind: 'block', type: 'controls_repeat_ext', inputs: { TIMES: NUM(4) } },
+    { kind: 'block', type: 'controls_if' }, { kind: 'block', type: 'controls_if', extraState: { hasElse: true } },
+    { kind: 'block', type: 'controls_whileUntil' }, { kind: 'block', type: 'r4_millis' }] },
+  { kind: 'category', name: '邏輯', colour: '210', contents: [
+    { kind: 'block', type: 'logic_compare', inputs: { B: NUM(150) } }, { kind: 'block', type: 'logic_operation' }, { kind: 'block', type: 'logic_negate' }, { kind: 'block', type: 'logic_boolean' }] },
+  { kind: 'category', name: '數學', colour: '230', contents: [
+    { kind: 'block', type: 'math_number', fields: { NUM: 0 } }, { kind: 'block', type: 'math_arithmetic', inputs: { A: NUM(1), B: NUM(1) } }] },
+  { kind: 'category', name: '變數', colour: '330', custom: 'VARIABLE' }
+] };
+function initBlocks() {
+  defineR4Blocks(); CPP = makeCpp();
+  const dark = Blockly.Theme.defineTheme('r4dark', { base: Blockly.Themes.Classic,
+    componentStyles: { workspaceBackgroundColour: '#0f172a', toolboxBackgroundColour: '#1e293b', toolboxForegroundColour: '#e2e8f0', flyoutBackgroundColour: '#334155', flyoutForegroundColour: '#e2e8f0', flyoutOpacity: 0.95, scrollbarColour: '#475569', insertionMarkerColour: '#fff', insertionMarkerOpacity: 0.3 } });
+  blocklyWs = Blockly.inject('blocklyDiv', { toolbox: TOOLBOX, theme: dark, trashcan: false, sounds: false, /* 網頁只能用內嵌圖片，Blockly 外部圖示與音效會被擋，所以關掉；要刪積木就拖回左側清單 */ zoom: { controls: false, wheel: true, pinch: true, startScale: innerWidth < 1024 ? 0.75 : 0.85 }, move: { scrollbars: true, drag: true, wheel: false }, renderer: 'zelos' });
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(BLOCKS_KEY) || 'null'); } catch (e) { saved = null; }
+  try { Blockly.serialization.workspaces.load(saved || STARTER, blocklyWs); } catch (e) { Blockly.serialization.workspaces.load(STARTER, blocklyWs); }
+  blocklyWs.addChangeListener(e => {
+    if (e.isUiEvent || blocklyWs.isDragging()) return;
+    syncBlocks();
+  });
+}
+function syncBlocks() {
+  if (!blocklyWs) return;
+  const code = blocksToCpp();
+  document.getElementById('code').value = code;
+  try { localStorage.setItem(BLOCKS_KEY, JSON.stringify(Blockly.serialization.workspaces.save(blocklyWs))); } catch (e) { /* 無法儲存時略過 */ }
+}
+document.getElementById('blocksResetBtn').onclick = () => {
+  if (!blocklyWs) return;
+  blocklyWs.clear(); Blockly.serialization.workspaces.load(STARTER, blocklyWs); syncBlocks();
+};
+
+/* =====================================================================
+   [v0.5] 比賽模式：MARC LOM 2027 國高中組，單車練習
+   時間軸（模擬時間）：0～3 秒倒數，鈴響後回合時間 0:00～2:30
+     探勘 0～30 秒（程式自主）→ 爭奪 30～120 秒（遙控）→ 佔領 120～150 秒（遙控）
+   自動判定：探勘越線（碰白色中線）、探勘結束時仍在動作、回合結束在己方懸掛禁區線上
+   其餘（方塊、核心、吊掛、AprilTag 指定方塊）等夾爪做好前先手動填。
+   ===================================================================== */
+const MATCH_PRE = 3000, AUTO_END = 30000, CLAIM_START = 120000, MATCH_END = 150000;
+const TAG_TARGET = { 1: '循跡線末端地上的方塊', 2: '橫臂外側長掛鉤方塊', 3: '橫臂內側短掛鉤方塊' };
+const match = { on: false, tag: 0, zone: 0, phase: '', autoItems: [], log: [], onMid: false, ended: false, msg: '', msgT: 0, manual: {} };
+let audioCtx = null;
+function beep(freq, ms) {
+  if (!document.getElementById('matchSound').checked) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = freq; o.type = 'square'; g.gain.value = 0.06;
+    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + ms / 1000);
+  } catch (e) { /* 瀏覽器不允許音效時直接略過 */ }
+}
+const toLom = (x, y) => ({ X: x * 100 + LOM.C, Y: LOM.C - y * 100 });
+/* 車子正投影的四個角（LOM cm）；車頭含雷射 4.5 cm、車尾萬向輪 8.5 cm、寬度含輪胎 */
+function carCorners() {
+  const hw = Math.max(params.track / 2 + 0.0135, -CAR.back), f = Math.max(LASER_FWD, CAR.front), b = CAR.back;
+  return [[f, hw], [f, -hw], [b, -hw], [b, hw]].map(([a, l]) => { const p = sensorPos(a, l); return toLom(p.x, p.y); });
+}
+/* 藍隊半場在中線（Y = X）的 Y > X 一側；回傳車身離中線最近的距離（cm，負值＝已越過） */
+function midlineGap() { return Math.min(...carCorners().map(c => (c.Y - c.X) / Math.SQRT2)); }
+function onHangLine() {
+  const cs = carCorners();
+  const inside = (P) => {  /* 點是否落在車身四邊形內（外擴 1.2 cm＝線寬一半） */
+    for (let i = 0; i < 4; i++) {
+      const a = cs[i], b = cs[(i + 1) % 4];
+      const ex = b.X - a.X, ey = b.Y - a.Y, len = Math.hypot(ex, ey);
+      const cross = (ex * (P[1] - a.Y) - ey * (P[0] - a.X)) / len;
+      if (cross < -1.2) return false;
+    }
+    return true;
+  };
+  for (let d = 8; d <= 36; d += 1) if (inside(lpt(d, DIR_B))) return true;
+  return false;
+}
+function matchTimeMs() { return simTime - MATCH_PRE; }
+function addAuto(label, pts, note) { match.autoItems.push({ label, pts }); match.log.push(fmtClock(matchTimeMs()) + '　' + label + (note ? '：' + note : '') + '（' + (pts > 0 ? '+' : '') + pts + '）'); flash(label + ' ' + (pts > 0 ? '+' : '') + pts); }
+function flash(t) { match.msg = t; match.msgT = 2500; }
+function fmtClock(ms) { const t = Math.max(0, Math.ceil((MATCH_END - Math.max(0, ms)) / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
+function matchTick() {
+  if (!match.on || match.ended) return;
+  const t = matchTimeMs();
+  const ph = t < 0 ? 'pre' : t < AUTO_END ? 'auto' : t < CLAIM_START ? 'teleop' : t < MATCH_END ? 'claim' : 'end';
+  if (ph !== match.phase) {
+    if (ph === 'auto') beep(880, 600);
+    if (ph === 'teleop') { beep(660, 400); scoreAutoEnd();
+      if (Math.abs(motors[1].rpm) > 3 || Math.abs(motors[2].rpm) > 3) addAuto('探勘結束時車子仍在動作', -100, '程式要在 30 秒內自己停車');
+    }
+    if (ph === 'claim') beep(990, 400);
+    match.phase = ph;
+    if (ph === 'end') { finishMatch(); return; }
+  }
+  if (ph === 'auto') {
+    const touching = midlineGap() < 1.2;
+    if (touching && !match.onMid) addAuto('探勘時段越線（碰到白色中線）', -100, '探勘時段不能碰中線');
+    match.onMid = touching;
+  }
+  if (match.msgT > 0) match.msgT -= STEP_MS;
+}
+function scoreAutoEnd() {
+  const blue = CUBES.filter(c => c.side === 'blue');
+  const removed = blue.filter(c => (c.kind === 'hookL' || c.kind === 'hookS') && !c.onTrident).length;
+  if (removed) addAuto('探勘結束：從三叉戟移除方塊 ×' + removed, 100 * removed);
+  const placed = CUBES.filter(inBlueBase).length;
+  if (placed) addAuto('探勘結束：方塊安置於基地 ×' + placed, 300 * placed);
+  const target = CUBES.find(c => c.id === 'blue-' + match.tag);
+  if (target && inBlueZone(target)) addAuto('探勘結束：AprilTag ' + match.tag + ' 號指定方塊放進出發區', 400);
+  else addAuto('探勘結束：AprilTag ' + match.tag + ' 號指定方塊沒放進出發區', -200);
+}
+function finishMatch() {
+  match.ended = true; beep(440, 900);
+  const endPlaced = CUBES.filter(inBlueBase).length;
+  if (endPlaced) addAuto('回合結束：方塊安置於基地 ×' + endPlaced, 100 * endPlaced);
+  if (onHangLine() && midlineGap() > -1.2) addAuto('回合結束：正投影在己方懸掛禁區線上', 100);
+  for (let i = 1; i <= 4; i++) { motors[i].mode = 'speed'; motors[i].value = 0; motors[i].rpm = 0; }
+  prog.state = 'ended'; setStatus('回合結束，請看評分表');
+  openSheet();
+}
+function startMatch() {
+  if (currentMap !== 'lom') { document.getElementById('mapSel').value = 'lom'; setMap('lom'); }
+  match.zone = Number(document.getElementById('matchZone').value);
+  const fixed = Number(document.getElementById('matchTag').value);
+  match.tag = fixed || 1 + Math.floor(Math.random() * 3);
+  tagNow = match.tag; drawTag(tagNow);
+  const z = LGEO.blue.zones[match.zone];
+  MAPS.lom.start = Object.assign(L(z[0], z[1]), { th: match.zone === 0 ? Math.PI / 2 : 0 });
+  runProgram(false);
+  if (prog.state !== 'running') return;
+  Object.assign(match, { on: true, phase: '', autoItems: [], log: [], onMid: false, ended: false, msg: '', msgT: 0, manual: {} });
+  document.getElementById('matchBar').classList.remove('hidden');
+  if (innerWidth < 1024) setPanel(false);
+  beep(520, 150);
+}
+function endMatchSilently() { match.on = false; document.getElementById('matchBar').classList.add('hidden'); }
+const PHASE_TEXT = { pre: '準備：鈴響後按 △（I）啟動', auto: '探勘時段：程式自主，不要碰搖桿', teleop: '爭奪時段：MJ2 遙控', claim: '佔領時段：最後 30 秒', end: '回合結束' };
+function updateMatchHud() {
+  if (!match.on) return;
+  const t = matchTimeMs();
+  document.getElementById('mClock').textContent = t < 0 ? '開始倒數 ' + Math.ceil(-t / 1000) : fmtClock(t);
+  document.getElementById('mPhase').textContent = PHASE_TEXT[match.phase] || '';
+  document.getElementById('mTag').textContent = match.tag + ' 號（' + TAG_TARGET[match.tag] + '）';
+  document.getElementById('mScore').textContent = match.autoItems.reduce((a, b) => a + b.pts, 0);
+  document.getElementById('mMsg').textContent = match.msgT > 0 ? match.msg : '';
+}
+/* 評分表：自動項目＋手動項目 */
+const MANUAL_ITEMS = [
+  { id: 'core', label: '回合結束：海洋核心安置於基地', pts: 300, max: 1 },
+  { id: 'hang', label: '回合結束：吊掛離地（僅由己方橫臂支撐）', pts: 400, max: 1 }
+];
+function sheetTotal() {
+  let tot = match.autoItems.reduce((a, b) => a + b.pts, 0);
+  MANUAL_ITEMS.forEach(it => { const v = match.manual[it.id] || 0; tot += it.alt !== undefined ? (v ? it.pts : it.alt) : v * it.pts; });
+  return tot;
+}
+function openSheet() {
+  const rows = [];
+  rows.push('<tr class="text-slate-400"><th class="py-1">項目</th><th>配分</th><th class="text-right">得分</th></tr>');
+  if (!match.autoItems.length) rows.push('<tr><td class="py-1 text-slate-400">（自動）沒有判定到扣分或加分</td><td></td><td class="text-right">0</td></tr>');
+  match.autoItems.forEach(a => rows.push('<tr><td class="py-1">（自動）' + esc(a.label) + '</td><td>' + a.pts + '</td><td class="text-right">' + a.pts + '</td></tr>'));
+  MANUAL_ITEMS.forEach(it => {
+    const v = match.manual[it.id] || 0;
+    const input = it.max === 1 ? '<input type="checkbox" data-m="' + it.id + '"' + (v ? ' checked' : '') + '>'
+      : '<input type="number" min="0" max="' + it.max + '" value="' + v + '" data-m="' + it.id + '" class="w-14 bg-slate-900 border border-slate-700 rounded px-1">';
+    const sc = it.alt !== undefined ? (v ? it.pts : it.alt) : v * it.pts;
+    rows.push('<tr><td class="py-1">' + input + ' ' + esc(it.label) + (it.alt !== undefined ? '<div class="text-xs text-slate-400">沒勾＝' + esc(it.altLabel) + '</div>' : '') + '</td><td>' + (it.max === 1 ? '' : '每顆 ') + it.pts + '</td><td class="text-right">' + sc + '</td></tr>');
+  });
+  document.getElementById('sheetTable').innerHTML = rows.join('');
+  document.getElementById('sheetTotal').textContent = sheetTotal();
+  document.getElementById('sheetLog').innerHTML = match.log.length ? '<div class="text-slate-400">判定紀錄</div>' + match.log.map(l => '<div>' + esc(l) + '</div>').join('') : '';
+  document.querySelectorAll('#sheetTable [data-m]').forEach(el => el.onchange = () => {
+    const it = MANUAL_ITEMS.find(m => m.id === el.dataset.m);
+    match.manual[it.id] = el.type === 'checkbox' ? (el.checked ? 1 : 0) : Math.max(0, Math.min(it.max, Math.floor(Number(el.value) || 0)));
+    openSheet();
+  });
+  const m = document.getElementById('sheetModal'); m.classList.remove('hidden'); m.classList.add('flex');
+}
+document.getElementById('matchBtn').onclick = startMatch;
+document.getElementById('matchTag').onchange = e => { if (!match.on) { tagNow = Number(e.target.value) || 1; drawTag(tagNow); } };
+document.getElementById('sheetBtn').onclick = openSheet;
+document.getElementById('closeSheetBtn').onclick = () => { const m = document.getElementById('sheetModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+
+loadExample(2);
+resize();
+animate();
+</script>
+<a href="index.html" style='position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:8px;background:#24282E;color:#fff;border:1px solid #E8922E;border-radius:999px;padding:4px 12px;font:13px/1.4 "Noto Sans TC",system-ui,sans-serif;text-decoration:none;opacity:.9'>⌂ 回工具站</a>
+</body>
+</html>

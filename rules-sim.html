@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>2027 MARC LOM 海底核心爭奪戰 Undersea Core Contest｜規則導讀與探勘規劃模擬器 v2.1</title>
+<meta name="claude:search" content="MARC LOM 2027 海底核心爭奪戰規則導讀與探勘規劃模擬器：3D 場地、任務與計分說明、雙車路線自動示範。">
+<meta name="claude:search" content="MARC LOM 2027 海底核心爭奪戰的 3D 規則導讀與探勘規劃模擬器：用規則卡和自動示範說明場地、時段、計分與犯規，並可排兩台車的探勘分工試算分數。類似機器人競賽規則教學網頁、比賽策略模擬器。">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--bg:#050b16;--panel:rgba(10,20,38,.92);--cyan:#22d3ee;--amber:#fbbf24;--red:#f87171;--blue:#60a5fa;--green:#4ade80;--dim:#8ba0bd;--txt:#e6eef9}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;overflow:hidden}
+#view{position:fixed;inset:0}
+#view canvas{display:block;touch-action:none}
+.orb{font-family:Orbitron,sans-serif;letter-spacing:.04em}
+.mono{font-family:"Share Tech Mono",monospace}
+.glass-panel{background:var(--panel);backdrop-filter:blur(6px);border-radius:12px}
+.neon-border-cyan{border:1px solid rgba(34,211,238,.55);box-shadow:0 0 12px rgba(34,211,238,.18)}
+#topbar{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;z-index:20;pointer-events:none;flex-wrap:wrap}
+#topbar>*{pointer-events:auto}
+#brand{padding:6px 12px;font-size:13px}
+#brand b{color:var(--cyan)}
+.tabs{display:flex;gap:4px;padding:4px}
+.btn{background:#13233d;color:var(--txt);border:1px solid #2b4366;border-radius:8px;padding:7px 12px;font-size:14px;cursor:pointer;font-family:inherit;line-height:1.3}
+.btn:hover{border-color:var(--cyan)}
+.btn.on,.btn.pri{background:#0e7490;border-color:var(--cyan);color:#fff}
+.btn.amb{border-color:var(--amber);color:var(--amber)}
+.btn.sm{padding:4px 8px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+#hud{position:fixed;left:8px;top:58px;z-index:15;padding:8px 12px;font-size:14px;min-width:180px;pointer-events:none}
+#hud .big{font-size:26px;color:var(--amber)}
+#panel{position:fixed;right:8px;top:58px;bottom:8px;width:400px;z-index:18;display:flex;flex-direction:column;overflow:hidden}
+#panelHead{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #1e3352}
+#panelBody{overflow-y:auto;padding:10px 12px 16px;flex:1}
+#panelToggle{position:fixed;right:12px;bottom:12px;z-index:19;display:none}
+.sec{font-size:13px;color:var(--cyan);margin:12px 0 6px;letter-spacing:.05em}
+.card{border:1px solid #23395c;border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer;background:#0b1a30}
+.card:hover,.card.on{border-color:var(--cyan);background:#0e2440}
+.card h4{margin:0;font-size:15px}
+.card p{margin:3px 0 0;font-size:13px;color:var(--dim)}
+.desc{font-size:14px;line-height:1.75}
+.desc ul{padding-left:20px;margin:6px 0}
+.note{font-size:12px;color:var(--dim);line-height:1.6;border-left:3px solid var(--amber);padding:4px 8px;margin:8px 0;background:rgba(251,191,36,.06)}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th,table.t td{border-bottom:1px solid #1e3352;padding:4px 5px;text-align:left;vertical-align:top}
+table.t th{color:var(--cyan);font-weight:500}
+td.num,th.num{text-align:right}
+.pos{color:var(--green)}.neg{color:var(--red)}
+select,input[type=number]{background:#0b1a30;color:var(--txt);border:1px solid #2b4366;border-radius:6px;padding:4px 6px;font-size:13px;font-family:inherit}
+.robot{border:1px solid #23395c;border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.robot h5{margin:0 0 6px;font-size:15px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0;font-size:13px}
+.task{display:flex;gap:4px;align-items:center;margin:3px 0;font-size:13px}
+.tagcol{border-top:1px dashed #23395c;margin-top:6px;padding-top:4px}
+.modal{position:fixed;inset:0;background:rgba(2,6,14,.72);z-index:40;display:none;align-items:center;justify-content:center;padding:12px}
+.modal.on{display:flex}
+.mbox{max-width:720px;width:100%;max-height:92vh;overflow-y:auto;padding:18px 20px}
+.mbox h2{margin:6px 0 10px;font-size:22px}
+#log{font-size:12px;color:var(--dim);max-height:160px;overflow-y:auto;background:#06101f;border-radius:8px;padding:6px 8px;margin-top:6px;line-height:1.6}
+#keys{position:fixed;left:8px;bottom:8px;z-index:15;font-size:12px;color:var(--dim);padding:6px 10px;display:none}
+#joy{position:fixed;left:18px;bottom:18px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(34,211,238,.35);background:rgba(34,211,238,.06);z-index:16;display:none;touch-action:none;opacity:.55}
+#joy.active{opacity:.95}
+#joyKnob{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:rgba(34,211,238,.55)}
+#touchBtns{position:fixed;right:18px;bottom:18px;z-index:16;display:none;gap:10px}
+#touchBtns .btn{width:64px;height:64px;border-radius:50%;font-size:15px}
+#sub{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:16;max-width:min(640px,90vw);padding:8px 14px;font-size:15px;display:none;text-align:center}
+.about a{color:var(--cyan);text-decoration:underline;text-underline-offset:3px}
+.about h3{font-size:16px;color:var(--cyan);margin:16px 0 6px}
+.about li{margin:3px 0}
+.quizopt{display:block;width:100%;text-align:left;margin:5px 0}
+.quizopt.ok{border-color:var(--green);background:#0d3320}
+.quizopt.bad{border-color:var(--red);background:#3a1414}
+@media (min-width:1024px){#sub{left:calc((100% - 416px)/2);max-width:calc(100vw - 470px)}}
+@media (max-width:1023px){
+  #panel{left:0;right:0;bottom:0;top:auto;height:56dvh;width:auto;border-radius:14px 14px 0 0}
+  #panel.closed{display:none}
+  #panelToggle{display:block}
+  #hud{top:auto;bottom:calc(56dvh + 8px);font-size:12px;min-width:0}
+  #hud .big{font-size:20px}
+  body.pclosed #hud{bottom:8px}
+  #brand .long{display:none}
+}
+</style>
+</head>
+<body>
+<div id="view"></div>
+
+<div id="topbar">
+  <div id="brand" class="glass-panel neon-border-cyan orb"><b>MARC LOM 2027</b> <span class="long">海底核心爭奪戰</span> <span class="mono" style="color:var(--dim)">v2.1</span></div>
+  <div class="tabs glass-panel neon-border-cyan">
+    <button class="btn on" id="tabGuide">規則導讀</button>
+    <button class="btn" id="tabPlan">探勘規劃</button>
+  </div>
+  <div class="tabs glass-panel neon-border-cyan">
+    <button class="btn" id="grpBtn">國高中組</button>
+  </div>
+  <div class="tabs glass-panel neon-border-cyan">
+    <button class="btn sm" id="helpBtn">操作說明</button>
+    <button class="btn sm" id="aboutBtn">關於</button>
+    <button class="btn sm" id="camBtn">重設視角</button>
+    <a class="btn sm pri" href="r4-sim.html" style="text-decoration:none">寫程式練習</a>
+    <button class="btn sm" id="lblBtn">標籤</button>
+  </div>
+</div>
+
+<div id="hud" class="glass-panel neon-border-cyan mono">
+  <div id="hudMode">規則導讀</div>
+  <div class="big" id="hudTime">2:30</div>
+  <div id="hudInfo" style="color:var(--dim)"></div>
+</div>
+
+<div id="panel" class="glass-panel neon-border-cyan">
+  <div id="panelHead"><span class="orb" id="panelTitle" style="font-size:14px;color:var(--cyan)">規則導讀</span><button class="btn sm" id="panelClose">收起</button></div>
+  <div id="panelBody"></div>
+</div>
+<button class="btn pri" id="panelToggle">開啟面板</button>
+
+<div id="keys" class="glass-panel mono">W/S 前後｜A/D 轉向｜E 夾取｜Q 放下｜Shift 慢速｜拖曳轉視角｜滾輪縮放</div>
+<div id="joy"><div id="joyKnob"></div></div>
+<div id="touchBtns"><button class="btn" id="tE">夾取</button><button class="btn" id="tQ">放下</button></div>
+<div id="sub" class="glass-panel neon-border-cyan"></div>
+
+<!-- 開場 -->
+<div class="modal on" id="introM">
+  <div class="mbox glass-panel neon-border-cyan">
+    <div class="orb" style="color:var(--cyan);font-size:13px">2027 MARC LOM 賽季規則</div>
+    <h2>海底核心爭奪戰 Undersea Core Contest</h2>
+    <p class="desc">場地依《2027 MARC LOM 賽季規則（中文版 V1.0）》與《MARC LOM 競賽通則（中文版 V2.0）》繪製。先讀規則了解場地和計分，再到「探勘規劃」排出兩台機器人前 30 秒的自走路線，看看不同打法能拿幾分。</p>
+    <div class="row" style="margin:10px 0">組別：
+      <button class="btn on" data-g="hs">國高中組（有 April Tag）</button>
+      <button class="btn" data-g="es">國小組</button>
+    </div>
+    <div class="note" style="border-left-color:var(--cyan);background:rgba(34,211,238,.06);font-size:13px;color:var(--txt)"><b>建議學習順序（約 30～40 分鐘）</b><br>① 規則卡從上往下看一遍，有示範的看完示範　② 裁判情境題　③ 計分練習　④ 規則小測驗　⑤ 探勘規劃：試排自己的路線<br><span style="color:var(--dim)">答錯的題目會帶你回到對應的規則卡。學習進度會記在這台裝置上。</span></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:8px">
+      <button class="btn pri" id="goGuide" style="min-height:64px;font-size:17px">先讀規則<br><span style="font-size:13px;font-weight:400">點卡片看場地、看示範、做小測驗</span></button>
+      <button class="btn amb" id="goPlan" style="min-height:64px;font-size:17px">探勘規劃<br><span style="font-size:13px;font-weight:400;color:var(--dim)">排路線、抽籤、看分數</span></button>
+    </div>
+    <p class="note">僅供練習，正式規定與判定以大會公告和裁判為準。場地中「石柱位置、掛鉤方塊位置、出發區大小」是依規則圖換算或推測；三叉戟依官方組裝說明與 MATRIX 零件尺寸推算（橫臂每邊 29.6 cm、高約 26 cm），可能有誤差。本模擬不計機器人互撞、推擠與掉落。｜新北市立中正國中 科技中心｜<a href="#" id="introAbout" style="color:var(--cyan)">關於本網頁與比賽連結</a></p>
+  </div>
+</div>
+
+<!-- 操作說明 -->
+<div class="modal" id="helpM">
+  <div class="mbox glass-panel neon-border-cyan">
+    <h2>操作說明</h2>
+    <table class="t">
+      <tr><th>動作</th><th>鍵盤</th><th>手機</th><th>搖桿</th></tr>
+      <tr><td>前進／後退</td><td>W／S 或 ↑／↓</td><td>左下搖桿上下</td><td>左搖桿上下</td></tr>
+      <tr><td>轉向</td><td>A／D 或 ←／→</td><td>左下搖桿左右</td><td>左搖桿左右</td></tr>
+      <tr><td>夾取（自動升到方塊高度）</td><td>E</td><td>「夾取」鈕</td><td>A 鍵</td></tr>
+      <tr><td>放下</td><td>Q</td><td>「放下」鈕</td><td>B 鍵</td></tr>
+      <tr><td>慢速</td><td>Shift</td><td>搖桿推小一點</td><td>搖桿推小一點</td></tr>
+      <tr><td>轉視角／縮放</td><td>拖曳／滾輪</td><td>單指拖曳／雙指縮放</td><td>—</td></tr>
+      <tr><td>重設視角</td><td>雙擊畫面</td><td>「重設視角」鈕</td><td>—</td></tr>
+    </table>
+    <div class="desc" style="margin-top:10px">
+      <b>規則導讀</b>：點規則卡，場地對應區域會亮起來並播放示範。按任何方向鍵或推搖桿，示範會停止，改成你自己開藍隊 A 車試駕。<br>
+      <b>探勘規劃</b>：替藍隊兩台車排「去拿哪顆方塊、送到哪裡」。有裝鏡頭的車可以依抽到的 April Tag 走不同路線。按「抽籤並執行」看 30 秒結果，按「三種號碼都試一次」看平均分數。
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn pri" data-close="helpM">知道了</button></div>
+  </div>
+</div>
+
+<!-- 關於 -->
+<div class="modal" id="aboutM">
+  <div class="mbox glass-panel neon-border-cyan about desc">
+    <div class="orb" style="color:var(--cyan);font-size:13px">關於</div>
+    <h2>2027 MARC LOM 海底核心爭奪戰 Undersea Core Contest｜規則導讀與探勘規劃模擬器</h2>
+    <p>這是新北市立中正國中科技中心為學生製作的練習網頁，用來熟悉場地、計分規則，並比較探勘時段（前 30 秒自主）的各種打法。<b>這不是大會官方工具</b>，正式規定與判定以大會公告和裁判為準。</p>
+
+    <h3>依據的官方文件</h3>
+    <table class="t">
+      <tr><th>文件</th><th>版本</th></tr>
+      <tr><td><a href="https://www.era.org.tw/main/wp-content/uploads/2026/10/MARC-LOM-2027-%E8%B3%BD%E5%AD%A3%E8%A6%8F%E5%89%87_%E4%B8%AD%E6%96%87%E7%89%88_V1.0.pdf" target="_blank" rel="noopener">2027 MARC LOM 賽季規則　海底核心爭奪戰 Undersea Core Contest</a></td><td>中文版 V1.0（2026-08-16）</td></tr>
+      <tr><td><a href="https://www.era.org.tw/main/wp-content/uploads/2026/10/MARC-LOM-2027-%E7%AB%B6%E8%B3%BD%E9%80%9A%E5%89%87_%E4%B8%AD%E6%96%87%E7%89%88_V2.0.pdf" target="_blank" rel="noopener">MARC LOM 競賽通則　League of Mecha-Clash（海底核心爭奪戰）</a></td><td>中文版 V2.0（2026-11-23）</td></tr>
+      <tr><td><a href="https://www.era.org.tw/main/wp-content/uploads/2026/10/MARC-LOM-2027-%E8%A6%8F%E5%89%87%E6%9B%B4%E6%96%B0%E5%85%AC%E5%91%8A%E7%AC%AC1%E8%99%9F_%E4%B8%AD%E6%96%87%E7%89%88.pdf" target="_blank" rel="noopener">MARC League of Mecha-Clash 2027 規則更新公告 第1號</a></td><td>2026-11-23 發布</td></tr>
+      <tr><td><a href="https://www.era.org.tw/main/wp-content/uploads/2026/10/MARC-LOM-2027-April-Tag-%E5%8D%B0%E8%A3%BD%E8%88%87%E6%94%BE%E7%BD%AE%E8%AA%AA%E6%98%8E_%E4%B8%AD%E6%96%87%E7%89%88_V1.0.pdf" target="_blank" rel="noopener">April Tag 印製與放置說明 April Tag Printing &amp; Placement Guide</a></td><td>中文版 V1.0（2026-11-16）</td></tr>
+    </table>
+    <p class="note">大會之後若更新規則，請以最新版本為準；本網頁不會自動同步。</p>
+
+    <h3>比賽相關連結</h3>
+    <ul>
+      <li><a href="https://www.era.org.tw/main/marc-2027-%e8%b3%bd%e5%ad%a3%ef%bc%9a%e8%b3%bd%e4%ba%8b%e8%a6%8f%e5%89%87%e8%88%87%e6%99%89%e7%b4%9a%e6%8c%87%e5%8d%97/" target="_blank" rel="noopener">MARC 2027 賽季：賽事規則與晉級指南</a>（台灣玉山機器人協會，所有規則文件下載）</li>
+      <li><a href="https://www.era.org.tw/main/category/news/marc/" target="_blank" rel="noopener">MARC 馬克盃最新公告</a>（台灣玉山機器人協會）</li>
+      <li><a href="https://www.era.org.tw/main/esunrobot-online-registration" target="_blank" rel="noopener">機器人比賽報名區</a>（台灣玉山機器人協會；目前列的是 FIRST 比賽報名表，MARC 報名請留意公告）</li>
+      <li><a href="https://www.marc-association.org/leagueofmecha-clash" target="_blank" rel="noopener">League of Mecha-Clash（LOM）官方頁面</a>（MARC Association）</li>
+      <li><a href="https://www.marc-association.org/2027-categories" target="_blank" rel="noopener">2027 Categories</a>（MARC Association，官方規則以此為準）</li>
+      <li><a href="https://www.era.org.tw/main/wp-content/uploads/2026/10/MARC-LOM-2027-%E7%89%B9%E5%88%A5%E7%8D%8E%E8%A9%95%E9%81%B8%E5%85%AC%E5%91%8A_%E4%B8%AD%E6%96%87%E7%89%88_V2.0.pdf" target="_blank" rel="noopener">MARC LOM 2027 特別獎評選公告 中文版 V2.0</a>（本網頁未納入）</li>
+      <li><a href="https://www.era.org.tw/main/wp-content/uploads/2026/10/%E4%BD%9C%E5%93%81%E6%A7%8B%E6%83%B3%E6%9B%B8%E7%AF%84%E4%BE%8B.docx" target="_blank" rel="noopener">作品構想書範例（Word 檔）</a></li>
+    </ul>
+
+    <h3>機構設計與場地資源</h3>
+    <ul>
+      <li><a href="https://www.marc-association.org/leagueofmecha-clash" target="_blank" rel="noopener">LOM 官方頁面的 Game Field Resources</a>（MARC Association：方塊、石柱、基地、海洋核心、三叉戟的組裝說明 PDF，自製練習場地用）</li>
+      <li><a href="https://www.matrixrobotics.com/cad-resources" target="_blank" rel="noopener">MATRIX 3D CAD Resource</a>（MATRIX Parts for Studio 2.0：在電腦上用 MATRIX 零件組裝機器人；另有 STEP 檔可用於 Fusion、SolidWorks）</li>
+      <li><a href="https://github.com/Matrix-Robotics/MATRIX-Studio2.0-parts/" target="_blank" rel="noopener">MATRIX Parts for Studio 2.0 下載（GitHub）</a></li>
+      <li><a href="https://lowis-mamilton.github.io/MATRIX-BOM-GENERATOR/" target="_blank" rel="noopener">MATRIX 零件查詢與 BOM 清單工具</a>（非官方：查零件長寬、孔數、價格與 STEP 檔，可匯出零件清單）</li>
+      <li><a href="https://www.matrixrobotics.com/" target="_blank" rel="noopener">MATRIX Robotics 官網下載區</a>（MATRIXblock、Mini R4 韌體、程式 API 文件、產品規格書）</li>
+    </ul>
+    <p class="note">先在 Studio 2.0 組出門架、夾爪、鏡頭位置，確認收起來在 32×32 cm 內，再組實車；重量、重心與伺服扭力仍要用實車量測。</p>
+
+    <h3>規則提問與聯絡</h3>
+    <ul>
+      <li>台灣玉山機器人協會：robot.esun@gmail.com｜(02)2729-8197</li>
+      <li>MARC Association：service@marc-association.org</li>
+    </ul>
+
+    <h3>模擬範圍與限制</h3>
+    <ul>
+      <li>場地依賽季規則圖 2 換算；石柱位置、出發區大小為推測值；② ③ 掛在黑樑上、往中心立柱推到底，位置（距中心約 6.5、11.8 cm）依零件尺寸推算；海洋核心領空假設 8.7 cm 見方、邊與黑樑平行。</li>
+      <li>三叉戟依官方〈Poseidon's Trident〉組裝說明與 MATRIX 零件尺寸推算：黑色長樑每邊 29.6 cm（C 型樑 37 孔＝296 mm）、立柱 232 mm（C 型樑 29 孔），橫臂頂部約 24～28 cm，模擬取 26 cm；紅藍橫桿距中心約 17 cm 為依組裝圖目測；機器人吊掛在己方顏色的橫桿上。組裝說明檔名標示 2026，可能沿用上一季。</li>
+      <li>探勘規劃只算探勘時段分數，會判定車身與夾爪正投影碰到中線（−100）；互撞、推擠、超持與碰到對方半場物體（−300）沒有模擬。</li>
+      <li>爭奪時段的遙控對戰尚未製作。</li>
+    </ul>
+
+    <h3>版本紀錄</h3>
+    <table class="t">
+      <tr><th>版本</th><th>內容</th></tr>
+      <tr><td>v2.1</td><td>吊掛示範改為掛在己方顏色的橫桿上（藍隊掛藍色），門架橫桿停在距中心約 17 cm</td></tr>
+      <tr><td>v2.0</td><td>加「寫程式練習」按鈕，連到 MATRIX Mini R4 程式模擬器（同一個場地，用積木或 C++ 讓車子自己跑）</td></tr>
+      <tr><td>v1.9</td><td>修正破圖：方塊跟著車頭轉、放在夾爪正前方（越過邊框伸出放下）；車身不壓基地邊框、不輾過地上方塊；伸縮立柱不再插進黑樑；① 在地上時要先拿走 ① 才能拿 ②</td></tr>
+<tr><td>v1.8</td><td>探勘規劃兩台車互相避讓、基地分兩側放方塊，不再對撞</td></tr>
+      <tr><td>v1.7</td><td>② ③ 改為貼著中心立柱（推到底）；新增海洋核心領空判定（−100）</td></tr>
+      <tr><td>v1.6</td><td>三叉戟改依官方組裝說明與零件尺寸：橫臂每邊 29.6 cm、加上紅藍橫桿；「關於」新增 MATRIX 零件查詢工具</td></tr>
+      <tr><td>v1.5</td><td>「關於」新增機構設計與場地資源連結（Studio 2.0 零件庫、官方場地組裝說明）</td></tr>
+      <tr><td>v1.4</td><td>自學功能：建議學習順序、學習進度、裁判情境題、計分練習、題庫隨機抽題、答錯帶回規則卡</td></tr>
+      <tr><td>v1.3</td><td>新增「關於」：依據文件、比賽相關連結、聯絡方式</td></tr>
+      <tr><td>v1.2</td><td>吊掛示範顯示時段；新增「違規提前吊掛 −200」示範</td></tr>
+      <tr><td>v1.1</td><td>示範改為不碰中線、不穿過物件；加入越線判定與拿取順序</td></tr>
+      <tr><td>v1.0</td><td>規則導讀、探勘規劃、規則小測驗；國高中組與國小組</td></tr>
+    </table>
+    <p style="margin-top:12px;color:var(--dim)">新北市立中正國中 科技中心</p>
+    <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn pri" data-close="aboutM">關閉</button></div>
+  </div>
+</div>
+
+<!-- 結果 -->
+<div class="modal" id="resM">
+  <div class="mbox glass-panel neon-border-cyan">
+    <div class="orb" style="color:var(--cyan);font-size:13px">探勘時段結束｜計分表</div>
+    <h2 id="resTitle"></h2>
+    <div id="resBody"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close="resM">看場地</button><button class="btn pri" id="resAgain">再抽一次</button></div>
+  </div>
+</div>
+
+<!-- 測驗 -->
+<div class="modal" id="quizM">
+  <div class="mbox glass-panel neon-border-cyan">
+    <div class="orb" style="color:var(--cyan);font-size:13px">規則小測驗</div>
+    <h2 id="qTitle"></h2>
+    <div id="qBody"></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><span id="qScore" class="mono" style="color:var(--dim)"></span><span><button class="btn" data-close="quizM">關閉</button> <button class="btn pri" id="qNext">下一題</button></span></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   2027 MARC LOM 海底核心爭奪戰 模擬器 v2.1
+   座標：場地左上角為原點，x 向右、y 向下，單位 cm（場地 188×188）
+   三維世界：1 單位 = 1 cm，X = x-94，Z = y-94，Y 向上
+   藍隊在左下半場（y > x），紅隊在右上半場
+   ========================================================= */
+'use strict';
+const FIELD = 188, C = 94;
+const ARM_H = 26;            /* [FIX 15] 橫臂頂部高度：依官方組裝說明＋零件尺寸推算約 24～28 cm（立柱 06-0029＝232 mm），取 26 */
+const ARM_LEN = 29.6;        /* 黑色長樑每邊 2 根 06-0037 中的 1 根＝296 mm（官方零件尺寸） */
+const XBAR_D = 17;           /* 紅藍橫桿距中心：依組裝圖第 26 頁目測，約 16～18 cm */
+const ROBOT = 32;            /* 起始尺寸 32×32 */
+const REACH = 18;            /* 機器人中心到夾爪前端 */
+const S2 = Math.SQRT1_2;
+const DIR_B = [-S2, S2];     /* 中心往藍基地的方向 */
+const DIR_R = [S2, -S2];
+
+/* ---------- 場地元素（依規則圖 2 換算） ---------- */
+function pt(d, dir){ return [C + dir[0]*d, C + dir[1]*d]; }
+function mir(p){ return [FIELD - p[0], FIELD - p[1]]; }
+const GEO = {
+  blue: {
+    base: { x0:0, y0:155, x1:33, y1:188, corner:[33,155] },
+    zones: [ {c:[20,108]}, {c:[80,168]} ],
+    junction: [50,138],
+    floorCube: [66,122],
+    /* [FIX 16] ② ③ 掛在黑樑上、往中心立柱推到底（老師確認）：
+       立柱頂端接頭約佔中心兩側各 4 cm，方塊寬 4.8 cm → ③ 中心約 6.5 cm、② 約 11.8 cm（推算） */
+    hookS: pt(6.5, DIR_B),
+    hookL: pt(11.8, DIR_B),
+    hang: [pt(8, DIR_B), pt(36, DIR_B)],
+    pillar: [154,154]
+  }
+};
+GEO.red = {
+  base: { x0:155, y0:0, x1:188, y1:33, corner:[155,33] },
+  zones: GEO.blue.zones.map(z=>({c:mir(z.c)})),
+  junction: mir(GEO.blue.junction),
+  floorCube: mir(GEO.blue.floorCube),
+  hookS: pt(6.5, DIR_R), hookL: pt(11.8, DIR_R),
+  hang: [pt(8, DIR_R), pt(36, DIR_R)],
+  pillar: [34,34]
+};
+const BASE_CENTER = { blue:[16.5,171.5], red:[171.5,16.5] };
+
+/* ---------- 狀態 ---------- */
+let group = 'hs';            /* hs 國高中組／es 國小組 */
+let mode = 'guide';
+let showLabels = true;
+const tagLabelsHS = [];
+
+/* ---------- Three.js 基本 ---------- */
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050b16);
+scene.fog = new THREE.Fog(0x050b16, 600, 1200);
+const camera = new THREE.PerspectiveCamera(45, 1, 1, 3000);
+scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x1a2233, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.85);
+sun.position.set(120, 260, 80); sun.castShadow = true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left = -140; sun.shadow.camera.right = 140; sun.shadow.camera.top = 140; sun.shadow.camera.bottom = -140;
+scene.add(sun);
+
+function W(x, y, h){ return new THREE.Vector3(x - C, h || 0, y - C); }
+function mat(color, opts){ return new THREE.MeshStandardMaterial(Object.assign({ color, roughness:0.75, metalness:0.15 }, opts||{})); }
+const M = {
+  mat: mat(0x2a2f37, {roughness:0.95}), tile: mat(0x30363f, {roughness:0.95}),
+  white: mat(0xf3f4f6, {roughness:0.6}), metal: mat(0xb8c2cc, {metalness:0.6, roughness:0.4}),
+  blue: mat(0x2f6fe0), red: mat(0xe04545), blueDim: mat(0x2f6fe0, {transparent:true, opacity:0.22}),
+  redDim: mat(0xe04545, {transparent:true, opacity:0.22}), cube: mat(0xc7ced6, {metalness:0.45, roughness:0.45}),
+  black: mat(0x111111), core: mat(0x1f5fd6, {metalness:0.4, roughness:0.4})
+};
+
+/* 方塊：box 輔助 */
+function box(w, h, d, m, x, y, z){ const g = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), m); g.position.set(x,y,z); g.castShadow = true; g.receiveShadow = true; return g; }
+
+/* 地墊 */
+const field = new THREE.Group(); scene.add(field);
+field.add(box(FIELD, 3, FIELD, M.mat, 0, -1.5, 0));
+for (let i=0;i<6;i++) for (let j=0;j<6;j++){
+  const t = box(29.6, 0.2, 29.6, (i+j)%2 ? M.tile : M.mat, -90+15+i*30, 0.1, -90+15+j*30); t.castShadow=false; field.add(t);
+}
+/* 白線：線段 */
+function strip(a, b, w, m, h){
+  const dx = b[0]-a[0], dy = b[1]-a[1], len = Math.hypot(dx,dy);
+  const s = box(len, 0.3, w, m, (a[0]+b[0])/2 - C, h || 0.35, (a[1]+b[1])/2 - C);
+  s.rotation.y = -Math.atan2(dy, dx); s.castShadow = false; field.add(s); return s;
+}
+function squareLines(c, size, m){
+  const h = size/2, p = [[c[0]-h,c[1]-h],[c[0]+h,c[1]-h],[c[0]+h,c[1]+h],[c[0]-h,c[1]+h]];
+  for (let i=0;i<4;i++) strip(p[i], p[(i+1)%4], 2.4, m);
+}
+strip([0,0],[FIELD,FIELD],2.4,M.white);           /* 白色中線 */
+['blue','red'].forEach(side=>{
+  const g = GEO[side], col = side==='blue' ? M.blue : M.red;
+  g.zones.forEach(z=>squareLines(z.c, ROBOT, M.white));
+  /* 循跡線：出發區角 → 交叉點 → 基地角、地板方塊 */
+  const zc = g.zones.map(z=>z.c);
+  const cornerA = side==='blue' ? [zc[0][0]+16, zc[0][1]+16] : [zc[0][0]-16, zc[0][1]-16];
+  const cornerB = side==='blue' ? [zc[1][0]-16, zc[1][1]-16] : [zc[1][0]+16, zc[1][1]+16];
+  strip(cornerA, g.junction, 2.4, M.white); strip(cornerB, g.junction, 2.4, M.white);
+  strip(g.junction, g.base.corner, 2.4, M.white); strip(g.junction, g.floorCube, 2.4, M.white);
+  strip(g.hang[0], g.hang[1], 2.4, col, 0.45);     /* 懸掛禁區線 */
+  /* 出發區外側聯盟色邊 */
+});
+/* 聯盟區域（場外 30 cm） */
+function allianceArea(x0,y0,x1,y1,m){ const a = box(x1-x0, 0.5, y1-y0, m, (x0+x1)/2-C, -2.5, (y0+y1)/2-C); a.castShadow=false; field.add(a); }
+allianceArea(-30,94,0,188,M.blueDim); allianceArea(0,188,94,218,M.blueDim);
+allianceArea(188,0,218,94,M.redDim); allianceArea(94,-30,188,0,M.redDim);
+
+/* 聯盟基地（L 形邊框，頂部 8.2 cm） */
+function makeBase(side){
+  const b = GEO[side].base, col = side==='blue' ? M.blue : M.red;
+  const fl = box(33, 0.4, 33, side==='blue'?M.blueDim:M.redDim, (b.x0+b.x1)/2-C, 0.3, (b.y0+b.y1)/2-C); fl.castShadow=false; field.add(fl);
+  if (side==='blue'){
+    field.add(box(33, 2.4, 1.2, M.metal, 16.5-C, 7, 155-C));
+    field.add(box(1.2, 2.4, 33, M.metal, 33-C, 7, 171.5-C));
+    [[2,155],[16,155],[33,155],[33,170],[33,186]].forEach(p=>field.add(box(1.2,8.2,1.2,M.metal,p[0]-C,4.1,p[1]-C)));
+  } else {
+    field.add(box(33, 2.4, 1.2, M.metal, 171.5-C, 7, 33-C));
+    field.add(box(1.2, 2.4, 33, M.metal, 155-C, 7, 16.5-C));
+    [[186,33],[172,33],[155,33],[155,18],[155,2]].forEach(p=>field.add(box(1.2,8.2,1.2,M.metal,p[0]-C,4.1,p[1]-C)));
+  }
+}
+makeBase('blue'); makeBase('red');
+
+/* April Tag 標籤（示意圖樣，實際請用官方標籤） */
+function tagTexture(id){
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0,0,128,128); x.fillStyle = '#000'; x.fillRect(16,16,96,96);
+  let s = id*7919 + 13;
+  x.fillStyle = '#fff';
+  for (let i=0;i<6;i++) for (let j=0;j<6;j++){ s = (s*1103515245 + 12345) & 0x7fffffff; if (s % 2) x.fillRect(28+i*12, 28+j*12, 12, 12); }
+  const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter; return t;
+}
+const tagMats = [1,2,3].map(i=>new THREE.MeshBasicMaterial({ map: tagTexture(i) }));
+const tagMeshes = ['blue','red'].map(side=>{
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(12,12), tagMats[0]);
+  m.rotation.x = -Math.PI/2; const bc = BASE_CENTER[side]; m.position.set(bc[0]-C, 0.6, bc[1]-C); m.visible = false; field.add(m); return m;
+});
+
+/* 遺跡石柱 */
+function makePillar(p){
+  const g = new THREE.Group(); g.position.set(p[0]-C, 0, p[1]-C);
+  g.add(box(1.2, 10, 4.2, M.metal, 0, 5, 0));
+  g.add(box(6, 0.5, 6, M.metal, -3.5, 5, 0));
+  g.add(box(4.2, 0.5, 4.2, M.metal, 2.5, 10, 0));
+  field.add(g); return g;
+}
+const pillars = [makePillar(GEO.blue.pillar), makePillar(GEO.red.pillar)];
+
+/* 海神三叉戟與雙十橫臂（尺寸推測） */
+const trident = new THREE.Group(); scene.add(trident);
+trident.add(box(5, ARM_H, 5, M.metal, 0, ARM_H/2, 0));
+function armLine(dir, col){
+  /* [FIX 15] 依官方組裝說明第 26 頁：黑色長樑（MARC 字樣，C 型樑 32 mm 寬、立放）每邊 29.6 cm；
+     紅／藍 C 型樑各 29.6 cm，橫放在黑樑上、與黑樑垂直（＝「雙十」） */
+  const a = pt(0, dir), b = pt(ARM_LEN, dir);
+  const m = box(ARM_LEN, 3.2, 3, M.black, (a[0]+b[0])/2-C, ARM_H-1.6, (a[1]+b[1])/2-C);
+  m.rotation.y = -Math.atan2(dir[1], dir[0]); trident.add(m);
+  const mid = pt(XBAR_D, dir);
+  const xb = box(29.6, 1.43, 3.2, col, mid[0]-C, ARM_H+0.72, mid[1]-C); xb.rotation.y = -Math.atan2(dir[1], dir[0]) + Math.PI/2; trident.add(xb);
+}
+armLine(DIR_B, M.blue); armLine(DIR_R, M.red);
+
+/* ---------- 物件：方塊與核心 ---------- */
+const CUBE = 4.8;
+function makeCube(hook, color){
+  const g = new THREE.Group();
+  g.add(box(CUBE, CUBE, CUBE, M.cube, 0, CUBE/2, 0));
+  const dotM = color==='blue' ? M.blue : color==='red' ? M.red : M.black;
+  [[0,CUBE/2,CUBE/2+0.05],[0,CUBE/2,-CUBE/2-0.05]].forEach(p=>{ const d = new THREE.Mesh(new THREE.CircleGeometry(1.5, 16), dotM); d.position.set(p[0],p[1],p[2]); if (p[2]<0) d.rotation.y = Math.PI; g.add(d); });
+  if (hook){ const hl = hook==='S' ? 8-CUBE : 9.8-CUBE; g.add(box(0.6, hl, 1.2, M.metal, 0, CUBE+hl/2, 0)); g.add(box(2.4, 0.6, 1.2, M.metal, 1, CUBE+hl, 0)); }
+  scene.add(g); return g;
+}
+/* id：bF bL bS rF rL rS p1..p4 core */
+const OBJ = {};
+function defCube(id, side, kind, home){ OBJ[id] = { id, side, kind, home, mesh: makeCube(kind==='F'||kind==='P' ? null : kind, side) }; }
+['blue','red'].forEach(side=>{
+  const g = GEO[side], s = side[0];
+  defCube(s+'F', side, 'F', { x:g.floorCube[0], y:g.floorCube[1], h:0 });
+  defCube(s+'L', side, 'L', { x:g.hookL[0], y:g.hookL[1], h:ARM_H-9.8 });
+  defCube(s+'S', side, 'S', { x:g.hookS[0], y:g.hookS[1], h:ARM_H-8 });
+});
+[['p1',GEO.red.pillar,5.3,-3.5],['p2',GEO.red.pillar,10.3,2.5],['p3',GEO.blue.pillar,5.3,-3.5],['p4',GEO.blue.pillar,10.3,2.5]].forEach(a=>{
+  defCube(a[0], null, 'P', { x:a[1][0]+a[3], y:a[1][1], h:a[2] });
+});
+const coreMesh = new THREE.Group();
+coreMesh.add(box(8.7, 4.2, 2.2, M.core, 0, 2.1, 0)); coreMesh.add(box(2.2, 4.2, 8.7, M.core, 0, 2.1, 0));
+coreMesh.rotation.y = Math.PI/4; coreMesh.position.set(0, ARM_H+0.5, 0); scene.add(coreMesh);
+
+/* [FIX 32] 掛鉤方塊順著黑樑方向掛（原本畫成正南正北，和斜放的橫臂對不齊） */
+function homeRot(o){ if (o.kind!=='L' && o.kind!=='S') return 0; const d = o.side==='blue' ? DIR_B : DIR_R; return -Math.atan2(d[1], d[0]); }
+function resetObjects(){
+  tagLabelsHS.forEach(l=>l.visible = showLabels && group==='hs');
+  Object.values(OBJ).forEach(o=>{ o.state = 'home'; o.where = null; o.mesh.position.set(o.home.x-C, o.home.h, o.home.y-C); o.mesh.rotation.set(0, homeRot(o), 0); o.mesh.visible = true; });
+}
+resetObjects();
+
+/* ---------- 機器人 ---------- */
+function makeRobot(side, name){
+  const g = new THREE.Group();
+  const col = side==='blue' ? 0x3b6fd1 : 0xd14a4a;
+  const body = box(30, 7, 26, mat(0x56606d), 0, 5.5, 0); g.add(body);
+  g.add(box(26, 1, 22, mat(col), 0, 9.3, 0));
+  [[-9,13],[9,13],[-9,-13],[9,-13]].forEach(p=>{ const w = new THREE.Mesh(new THREE.CylinderGeometry(3.3,3.3,2.4,16), M.black); w.rotation.x = Math.PI/2; w.position.set(p[0],3.3,p[1]); g.add(w); });
+  /* 升降門架 */
+  /* [FIX 30] 伸縮立柱：立柱頂端跟著升降高度走（高度 = 夾爪高度 + 1.5 cm），夾低處方塊時不會頂到三叉戟橫臂 */
+  const mast = [box(1.6, 1, 1.6, M.metal, 10, 0, 11), box(1.6, 1, 1.6, M.metal, 10, 0, -11)]; mast.forEach(m=>g.add(m));
+  const lift = new THREE.Group(); g.add(lift);
+  lift.add(box(1.6, 1.6, 24, M.metal, 11, 0, 0));
+  const fL = box(8, 3, 1, mat(0xfbbf24), 15, 0, 3.6), fR = box(8, 3, 1, mat(0xfbbf24), 15, 0, -3.6);
+  lift.add(fL); lift.add(fR);
+  const cam = box(3, 3, 4, mat(0x111827), 9, 8, 11); cam.visible = false; g.add(cam);
+  /* 名牌 */
+  const label = makeLabel(name, side==='blue' ? '#93c5fd' : '#fca5a5', 10); label.position.set(0, 30, 0); g.add(label);
+  scene.add(g);
+  const rb = { side, name, group:g, lift, mast, cam, fL, fR, x:0, y:0, h:0, liftH:3, carry:null }; setLift(rb, 3); return rb;
+}
+function placeRobot(r, x, y, h){ r.x = x; r.y = y; r.h = h; r.group.position.set(x-C, 0, y-C); r.group.rotation.y = -h; }
+function setLift(r, hgt, ext){ r.liftH = hgt; r.lift.position.y = hgt; r.lift.position.x = ext||0;
+  if (r.mast){ const top = Math.max(14, hgt + 1.5); r.mast.forEach(m=>{ m.scale.y = top - 4; m.position.y = 4 + (top-4)/2; }); } }
+function clawTip(r){ return [r.x + Math.cos(r.h)*REACH, r.y + Math.sin(r.h)*REACH]; }
+/* [FIX 4] 正投影：車身 [-15,15]×[-16,16] 加夾爪 [11,19]×[-4.1,4.1] 的角點 */
+const FOOT = [[-15,-16],[15,-16],[15,16],[-15,16],[19,-4.1],[19,4.1]];
+function footprint(x, y, h){ const c = Math.cos(h), s = Math.sin(h); return FOOT.map(p=>[x + p[0]*c - p[1]*s, y + p[0]*s + p[1]*c]); }
+/* [FIX 17] 海洋核心領空：8.7×8.7 cm，假設邊與黑樑平行（實際擺放方向待確認） */
+const CORE_HALF = 4.35;
+function rectPolys(x, y, h, m){ m = m||0; const c = Math.cos(h), s = Math.sin(h), tf = p=>[x + p[0]*c - p[1]*s, y + p[0]*s + p[1]*c];
+  return [[[-15-m,-16-m],[15+m,-16-m],[15+m,16+m],[-15-m,16+m]].map(tf), [[11,-4.1-m],[19+m,-4.1-m],[19+m,4.1+m],[11,4.1+m]].map(tf)]; }
+function satOverlap(A, B){
+  for (const P of [A, B]) for (let i=0;i<P.length;i++){
+    const a = P[i], b = P[(i+1)%P.length], nx = -(b[1]-a[1]), ny = b[0]-a[0];
+    let aMin=1e9,aMax=-1e9,bMin=1e9,bMax=-1e9;
+    A.forEach(q=>{ const v=q[0]*nx+q[1]*ny; aMin=Math.min(aMin,v); aMax=Math.max(aMax,v); });
+    B.forEach(q=>{ const v=q[0]*nx+q[1]*ny; bMin=Math.min(bMin,v); bMax=Math.max(bMax,v); });
+    if (aMax < bMin || bMax < aMin) return false;
+  }
+  return true;
+}
+const CORE_SQ = [[1,1],[1,-1],[-1,-1],[-1,1]].map(k=>[C + (DIR_B[0]*k[0] + S2*k[1])*CORE_HALF, C + (DIR_B[1]*k[0] + S2*k[1])*CORE_HALF]);
+function coreHit(x, y, h){ return rectPolys(x, y, h).some(P=>satOverlap(P, CORE_SQ)); }
+/* 到白色中線（寬 2.4 cm）的距離，藍隊在 y > x 那側；小於 0 代表壓到線 */
+function lineGap(x, y, h){ return Math.min(...footprint(x, y, h).map(q=>(q[1]-q[0])*S2)) - 1.2; }
+
+/* 文字標籤 sprite */
+function makeLabel(text, color, size){
+  const cv = document.createElement('canvas'); const ctx = cv.getContext('2d'); ctx.font = 'bold 44px sans-serif';
+  const w = Math.ceil(ctx.measureText(text).width) + 28; cv.width = w; cv.height = 64;
+  const c2 = cv.getContext('2d'); c2.fillStyle = 'rgba(5,11,22,.78)'; c2.fillRect(0,0,w,64);
+  c2.strokeStyle = color; c2.lineWidth = 3; c2.strokeRect(1.5,1.5,w-3,61);
+  c2.font = 'bold 44px sans-serif'; c2.fillStyle = color; c2.textBaseline = 'middle'; c2.fillText(text, 14, 34);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:new THREE.CanvasTexture(cv), depthTest:false, transparent:true }));
+  const s = size || 22; sp.scale.set(s*w/64, s, 1); sp.renderOrder = 10; return sp;
+}
+const labels = [];
+function addLabel(text, p, h, color, size){ const l = makeLabel(text, color||'#e6eef9', size||12); l.position.set(p[0]-C, h, p[1]-C); scene.add(l); labels.push(l); return l; }
+addLabel('藍基地', BASE_CENTER.blue, 22, '#93c5fd'); addLabel('紅基地', BASE_CENTER.red, 22, '#fca5a5');
+GEO.blue.zones.forEach(z=>addLabel('藍出發區', z.c, 14, '#93c5fd', 10));
+GEO.red.zones.forEach(z=>addLabel('紅出發區', z.c, 14, '#fca5a5', 10));
+['blue','red'].forEach(side=>{
+  const g = GEO[side], col = side==='blue' ? '#93c5fd' : '#fca5a5';
+  tagLabelsHS.push(addLabel('①', g.floorCube, 14, col, 9), addLabel('②', g.hookL, ARM_H+7, col, 9), addLabel('③', g.hookS, ARM_H+15, col, 9));
+});
+addLabel('石柱', GEO.blue.pillar, 22, '#e6eef9', 10); addLabel('石柱', GEO.red.pillar, 22, '#e6eef9', 10);
+addLabel('海洋核心', [C,C], ARM_H+16, '#fbbf24', 11);
+
+const robots = [makeRobot('blue','A'), makeRobot('blue','B'), makeRobot('red','紅1'), makeRobot('red','紅2')];
+function resetRobots(){
+  placeRobot(robots[0], GEO.blue.zones[0].c[0], GEO.blue.zones[0].c[1], Math.atan2(DIR_R[1], DIR_R[0]) - Math.PI/4);
+  placeRobot(robots[1], GEO.blue.zones[1].c[0], GEO.blue.zones[1].c[1], Math.atan2(DIR_R[1], DIR_R[0]) + Math.PI/4);
+  placeRobot(robots[2], GEO.red.zones[0].c[0], GEO.red.zones[0].c[1], Math.atan2(DIR_B[1], DIR_B[0]) - Math.PI/4);
+  placeRobot(robots[3], GEO.red.zones[1].c[0], GEO.red.zones[1].c[1], Math.atan2(DIR_B[1], DIR_B[0]) + Math.PI/4);
+  robots.forEach(r=>{ setLift(r, 3); r.carry = null; });
+}
+resetRobots();
+
+/* ---------- 高亮 ---------- */
+const hiGroup = new THREE.Group(); scene.add(hiGroup);
+const hiMat = new THREE.MeshBasicMaterial({ color:0x22d3ee, transparent:true, opacity:0.35, depthWrite:false });
+const hiMatR = new THREE.MeshBasicMaterial({ color:0xf87171, transparent:true, opacity:0.4, depthWrite:false });
+function clearHi(){ while (hiGroup.children.length) hiGroup.remove(hiGroup.children[0]); }
+function hiRect(c, w, d, h, m, rot){ const b = new THREE.Mesh(new THREE.BoxGeometry(w, h||1.5, d), m||hiMat); b.position.set(c[0]-C, (h||1.5)/2+0.5, c[1]-C); if (rot) b.rotation.y = rot; hiGroup.add(b); return b; }
+function hiLine(a, b, w, m){ const dx=b[0]-a[0], dy=b[1]-a[1]; return hiRect([(a[0]+b[0])/2,(a[1]+b[1])/2], Math.hypot(dx,dy), w, 1.5, m, -Math.atan2(dy,dx)); }
+const HI = {
+  bases(){ hiRect(BASE_CENTER.blue, 33, 33); hiRect(BASE_CENTER.red, 33, 33); },
+  zones(){ ['blue','red'].forEach(s=>GEO[s].zones.forEach(z=>hiRect(z.c, ROBOT, ROBOT))); },
+  center(){ hiLine([0,0],[FIELD,FIELD],6,hiMatR); hiRect(GEO.blue.pillar,10,10,12,hiMatR); hiRect(GEO.red.pillar,10,10,12,hiMatR); hiRect([C,C],12,12,ARM_H+6,hiMatR); },
+  tags(){ hiRect(BASE_CENTER.blue, 14, 14, 2); hiRect(BASE_CENTER.red, 14, 14, 2); ['blue','red'].forEach(s=>{ const g=GEO[s]; hiRect(g.floorCube,8,8,8); hiRect(g.hookL,8,8,ARM_H*2); hiRect(g.hookS,8,8,ARM_H*2); }); },
+  hang(){ hiLine(GEO.blue.hang[0], GEO.blue.hang[1], 6); hiLine(GEO.red.hang[0], GEO.red.hang[1], 6); },
+  core(){ hiRect([C,C], 16, 16, 8).position.y = ARM_H+3; },
+  pillars(){ hiRect(GEO.blue.pillar,10,10,14); hiRect(GEO.red.pillar,10,10,14); },
+  arms(){ const a=hiLine(pt(0,DIR_B),pt(ARM_LEN,DIR_B),5); a.position.y=ARM_H; const b=hiLine(pt(0,DIR_R),pt(ARM_LEN,DIR_R),5); b.position.y=ARM_H; }
+};
+
+/* ---------- 視角 ---------- */
+const camState = { target:new THREE.Vector3(0,0,0), r:300, theta:-Math.PI/4, phi:0.95 };
+function defaultCam(){
+  const portrait = innerWidth < innerHeight;
+  camState.target.set(0,0,0); camState.theta = Math.PI*0.75; camState.phi = portrait ? 0.45 : 0.9; camState.r = portrait ? 380 : 290;
+}
+defaultCam();
+let viewOffsetY = 0;
+function applyCam(){
+  const s = camState, sp = Math.sin(s.phi);
+  camera.position.set(s.target.x + s.r*sp*Math.cos(s.theta), s.target.y + s.r*Math.cos(s.phi), s.target.z + s.r*sp*Math.sin(s.theta));
+  camera.lookAt(s.target);
+}
+function resize(){
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w/h;
+  const panel = document.getElementById('panel');
+  const mobile = w < 1024, open = !panel.classList.contains('closed');
+  if (mobile && open){ const ph = h*0.56; camera.setViewOffset(w, h, 0, ph/2, w, h); }
+  else if (!mobile && open){ camera.setViewOffset(w, h, 200, 0, w, h); }
+  else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+/* 拖曳／縮放 */
+const pointers = new Map(); let pinch0 = 0;
+renderer.domElement.addEventListener('pointerdown', e=>{ renderer.domElement.setPointerCapture(e.pointerId); pointers.set(e.pointerId, {x:e.clientX, y:e.clientY}); if (pointers.size===2){ const p=[...pointers.values()]; pinch0 = Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y); } });
+renderer.domElement.addEventListener('pointermove', e=>{
+  if (!pointers.has(e.pointerId)) return;
+  const prev = pointers.get(e.pointerId);
+  if (pointers.size===1){ camState.theta += (e.clientX-prev.x)*0.006; camState.phi = Math.max(0.15, Math.min(1.45, camState.phi - (e.clientY-prev.y)*0.006)); }
+  pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if (pointers.size===2){ const p=[...pointers.values()]; const d = Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y); if (pinch0){ camState.r = Math.max(90, Math.min(700, camState.r*pinch0/d)); } pinch0 = d; }
+});
+['pointerup','pointercancel'].forEach(t=>renderer.domElement.addEventListener(t, e=>{ pointers.delete(e.pointerId); pinch0 = 0; }));
+renderer.domElement.addEventListener('wheel', e=>{ e.preventDefault(); camState.r = Math.max(90, Math.min(700, camState.r*(1+Math.sign(e.deltaY)*0.08))); }, {passive:false});
+renderer.domElement.addEventListener('dblclick', ()=>defaultCam());
+
+/* ---------- 字幕 ---------- */
+const subEl = document.getElementById('sub');
+function sub(t){ if (t){ subEl.textContent = t; subEl.style.display = 'block'; } else subEl.style.display = 'none'; }
+
+/* =========================================================
+   探勘規劃引擎（純計算，同時供動畫與期望值使用）
+   task: { cube:'F'|'L'|'S', dest:'B'|'Z' }
+   ========================================================= */
+const KIND_NAME = { F:'① 地板方塊', L:'② 長掛鉤方塊', S:'③ 短掛鉤方塊' };
+const DEST_NAME = { B:'基地', Z:'出發區' };
+const TAG_CUBE = { 1:'F', 2:'L', 3:'S' };
+const EXPLORE_T = 30;
+
+function headingTo(a, b){ return Math.atan2(b[1]-a[1], b[0]-a[0]); }
+function angDiff(a, b){ let d = b - a; while (d > Math.PI) d -= 2*Math.PI; while (d < -Math.PI) d += 2*Math.PI; return d; }
+function cubeHeight(kind){ return kind==='F' ? 2.4 : kind==='L' ? ARM_H-9.8+2.4 : ARM_H-8+2.4; }
+
+/* [FIX 10] 取方塊的停車點：① 在橫臂線外側末端，② ③ 沿橫臂直線進入會壓到 ①。
+   ① 還在地上時，改用斜角進入（找車身不壓 ①、正投影離中線 ≥1 cm 的最小角度）；找不到就回傳 null */
+function bodyPoly(x, y, h){ const c = Math.cos(h), s = Math.sin(h); return [[-15,-16],[15,-16],[15,16],[-15,16]].map(p=>[x+p[0]*c-p[1]*s, y+p[0]*s+p[1]*c]); }
+function distToPoly(p, poly){
+  let inside = false;
+  for (let i=0, j=poly.length-1; i<poly.length; j=i++){ const a=poly[i], b=poly[j]; if (((a[1]>p[1])!=(b[1]>p[1])) && (p[0] < (b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])) inside = !inside; }
+  if (inside) return 0;
+  let m = 1e9;
+  for (let i=0; i<poly.length; i++){ const a=poly[i], b=poly[(i+1)%poly.length], dx=b[0]-a[0], dy=b[1]-a[1]; let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy); t=Math.max(0,Math.min(1,t)); m = Math.min(m, Math.hypot(a[0]+dx*t-p[0], a[1]+dy*t-p[1])); }
+  return m;
+}
+/* [FIX 33] 斜角夾② 時，兩根夾爪和橫桿不能碰到旁邊還掛著的 ③（方塊順著黑樑方向掛） */
+function forksClear(x, y, h, c){
+  const cc = Math.cos(h), ss = Math.sin(h), tf = q=>[x + q[0]*cc - q[1]*ss, y + q[0]*ss + q[1]*cc];
+  const parts = [[[11,3.1],[18.5,3.1],[18.5,4.1],[11,4.1]], [[11,-4.1],[18.5,-4.1],[18.5,-3.1],[11,-3.1]], [[10.2,-12],[11.8,-12],[11.8,12],[10.2,12]]].map(P=>P.map(tf));
+  const a = Math.atan2(DIR_B[1], DIR_B[0]), ca = Math.cos(a), sa = Math.sin(a);
+  const sq = [[-2.5,-2.5],[2.5,-2.5],[2.5,2.5],[-2.5,2.5]].map(q=>[c[0] + q[0]*ca - q[1]*sa, c[1] + q[0]*sa + q[1]*ca]);
+  return !parts.some(P=>satOverlap(P, sq));
+}
+function approachFor(kind, floorPresent, from, zone, sPresent){
+  const g = GEO.blue;
+  const p = kind==='F' ? g.floorCube : kind==='L' ? g.hookL : g.hookS;
+  /* [FIX 21] ① 從自己出發區那一側靠近：左側出發區從左邊、下方出發區從下方，把循跡線交叉點讓給往返基地的車 */
+  if (kind==='F'){ const u = zone===1 ? [0,1] : [-1,0]; return { cube:p, stand:[p[0]+u[0]*REACH, p[1]+u[1]*REACH], angled:false }; }
+  if (!floorPresent) return { cube:p, stand:[p[0]+DIR_B[0]*REACH, p[1]+DIR_B[1]*REACH], angled:false };
+  const base = Math.atan2(DIR_B[1], DIR_B[0]); let best = null;
+  for (const sg of [1,-1]) for (let deg=2; deg<=85; deg+=1){
+    const a = base + sg*deg*Math.PI/180, st = [p[0]+Math.cos(a)*REACH, p[1]+Math.sin(a)*REACH], h = headingTo(st, p);
+    if (lineGap(st[0], st[1], h) >= 1 && !coreHit(st[0], st[1], h) && distToPoly(g.floorCube, bodyPoly(st[0], st[1], h)) >= 2.4 && (kind!=='L' || !sPresent || forksClear(st[0], st[1], h, g.hookS))){
+      const d = Math.hypot(st[0]-from[0], st[1]-from[1]); if (!best || deg < best.deg || (deg===best.deg && d < best.d)) best = { deg, d, st }; break;
+    }
+  }
+  return best ? { cube:p, stand:best.st, angled:true, deg:best.deg } : null;
+}
+/* [FIX 26] A 從上方越過邊框放、B 從右方越過邊框放；方塊離邊框至少 2 cm、彼此不重疊 */
+const ZONE_SLOTS = [ [[12,100],[21,100],[30,100]], [[88,176],[88,167],[88,158]] ];
+const BASE_SLOTS = [ [[17,161],[25,161],[21,167]], [[28,172],[28,166],[21,176]] ];
+function slotPos(where, n, zoneIdx, ri){
+  if (where==='B'){ const s = ri===1 ? [[25,176],[25,183],[19,182]] : ri===0 ? [[10,163],[18,163],[10,170]] : [[12,176],[22,176],[12,166],[22,166],[17,182],[27,182]]; return s[n % s.length]; }
+  const zc = GEO.blue.zones[zoneIdx].c; const off = [[0,0],[6,0],[-6,0],[0,6]]; return [zc[0]+off[n%4][0], zc[1]+off[n%4][1]];
+}
+
+function segPose(s, t){
+  const k = s.t1 > s.t0 ? Math.max(0, Math.min(1, (t - s.t0)/(s.t1 - s.t0))) : 1;
+  if (s.type==='move') return { x:s.p0[0]+(s.p1[0]-s.p0[0])*k, y:s.p0[1]+(s.p1[1]-s.p0[1])*k, h:s.h };
+  if (s.type==='turn') return { x:s.pos[0], y:s.pos[1], h:s.h0 + angDiff(s.h0, s.h1)*k };
+  return { x:s.pos[0], y:s.pos[1], h:s.h };
+}
+/* 模擬兩台藍車（A、B）在指定 tag 下的探勘 30 秒 */
+function simulate(cfg, tag){
+  const out = { robots:[], events:[], log:[] };
+  const cubes = { F:{taken:false}, L:{taken:false}, S:{taken:false} };
+  const counters = { B:0, Z0:0, Z1:0 };
+  const rs = cfg.robots.map((rc, i)=>{
+    const z = GEO.blue.zones[rc.zone].c;
+    const h0 = Math.atan2(DIR_R[1], DIR_R[0]);
+    let tasks = [];
+    if (rc.camera !== 'none' && group==='hs') tasks = (rc.byTag[tag] || []).slice(); else tasks = (rc.tasks.length ? rc.tasks : (rc.camera!=='none' ? (rc.byTag[1]||[]) : [])).slice();
+    tasks = tasks.filter(t=>t.cube && t.dest);
+    const delay = (rc.camera==='after' && group==='hs') ? cfg.readTime : 0;
+    return { i, name: i===0?'A':'B', rc, pos:[z[0], z[1]], h:h0, lift:3, t:delay, tasks, step:0, carry:null,
+             segs: delay>0 ? [{t0:0,t1:delay,type:'wait',pos:[z[0],z[1]],h:h0,lift:3}] : [] };
+  });
+  const sp = cfg.speed, turnRate = Math.PI;  /* 每秒 180 度 */
+  /* [FIX 19] 兩台車互相避讓：要動之前先檢查這段路會不會撞到隊友；會撞就原地等 0.5 秒再試 */
+  rs.forEach(o=>{ o.start = o.pos.slice(); o.h0 = o.h; });
+  function poseOf(o, t){
+    if (!o.segs.length || t < o.segs[0].t0) return { x:o.start[0], y:o.start[1], h:o.h0 };
+    if (t >= o.t) return { x:o.pos[0], y:o.pos[1], h:o.h };
+    return segPose(segAt(o.segs, t), t);
+  }
+  function hitsMate(r, seg){
+    const n = Math.max(12, Math.ceil((seg.t1-seg.t0)/0.01));
+    for (let k=0;k<=n;k++){
+      const t = seg.t0 + (seg.t1-seg.t0)*k/n, p = segPose(seg, t), A = rectPolys(p.x, p.y, p.h);
+      for (const o of rs){ if (o===r) continue; const q = poseOf(o, t), B = rectPolys(q.x, q.y, q.h);
+        if (A.some(a=>B.some(b=>satOverlap(a, b)))){
+          /* [FIX 24] 撞到的是隊友「還沒排好」的未來位置：先退回，讓隊友先排下一步，避免互等到底 */
+          if (t > o.t && isActive(o) && !r.noYield) throw new YieldTo(o);
+          return true; } }
+    }
+    return false;
+  }
+  function YieldTo(o){ this.o = o; }
+  function isActive(o){ return (o.step < o.tasks.length*4 || (o.tasks.length && !o.parked)) && o.t < EXPLORE_T; }
+  function pushSeg(r, make){
+    let seg = make(r.t), waits = 0;
+    while (hitsMate(r, seg) && waits < 16){
+      r.segs.push({ t0:r.t, t1:r.t+0.5, type:'wait', pos:r.pos.slice(), h:r.h, lift:r.lift }); r.t += 0.5; waits++; seg = make(r.t);
+    }
+    if (waits >= 16){ out.log.push(`${r.t.toFixed(1)} 秒｜車 ${r.name}：和隊友的路線互相卡住，等了 8 秒還是會撞到。`); out.jam = true; }
+    else if (waits >= 2) out.log.push(`${r.t.toFixed(1)} 秒｜車 ${r.name}：讓隊友先過，等了 ${(waits*0.5).toFixed(1)} 秒。`);
+    if (waits) out.waited = (out.waited||0) + waits*0.5;
+    r.segs.push(seg); r.t = seg.t1;
+  }
+  /* [FIX 29] 規劃路線時避開地上的方塊（已放好的、還沒拿的 ①）與基地邊框；直線會壓到就繞一個中途點 */
+  const RAILS = [[[0,154.4],[33.6,154.4],[33.6,155.6],[0,155.6]], [[32.4,154.4],[33.6,154.4],[33.6,188],[32.4,188]]];
+  function floorCubes(){ const L = out.events.filter(e=>e.type==='release').map(e=>e.slot); if (!cubes.F.taken) L.push(GEO.blue.floorCube); return L; }
+  function poseClear(x, y, h, L){
+    const body = rectPolys(x, y, h)[0];
+    if (lineGap(x, y, h) < 0.5 || coreHit(x, y, h)) return false;
+    if (RAILS.some(R=>satOverlap(body, R))) return false;
+    return !L.some(c=>satOverlap(body, [[c[0]-2.6,c[1]-2.6],[c[0]+2.6,c[1]-2.6],[c[0]+2.6,c[1]+2.6],[c[0]-2.6,c[1]+2.6]]));
+  }
+  function pathClear(from, h0, to, L){
+    const hd = headingTo(from, to), da = angDiff(h0, hd), d = Math.hypot(to[0]-from[0], to[1]-from[1]);
+    for (let k=0;k<=12;k++) if (!poseClear(from[0], from[1], h0 + da*k/12, L)) return false;
+    for (let k=1, n=Math.ceil(d); k<=n; k++) if (!poseClear(from[0]+(to[0]-from[0])*k/n, from[1]+(to[1]-from[1])*k/n, hd, L)) return false;
+    return true;
+  }
+  function travel(r, target, liftTo, noDetour){
+    if (!noDetour){
+      const L = floorCubes();
+      if (!pathClear(r.pos, r.h, target, L)){
+        const mid = [(r.pos[0]+target[0])/2, (r.pos[1]+target[1])/2], hd = headingTo(r.pos, target), nx = -Math.sin(hd), ny = Math.cos(hd);
+        for (const dd of [20,-20,30,-30,40,-40,55,-55]){
+          const w = [mid[0]+nx*dd, mid[1]+ny*dd];
+          if (pathClear(r.pos, r.h, w, L) && pathClear(w, headingTo(r.pos, w), target, L)){ travel(r, w, liftTo, true); break; }
+        }
+      }
+    }
+    const hd = headingTo(r.pos, target), dt = Math.abs(angDiff(r.h, hd))/turnRate;
+    if (dt > 0.01){ const pos = r.pos.slice(), h0 = r.h, l = r.lift; pushSeg(r, t0=>({t0, t1:t0+dt, type:'turn', pos, h0, h1:hd, lift0:l, lift1:l})); r.h = hd; }
+    const d = Math.hypot(target[0]-r.pos[0], target[1]-r.pos[1]), mt = d/sp;
+    if (mt > 0.01){ const p0 = r.pos.slice(), h = r.h, l = r.lift; pushSeg(r, t0=>({t0, t1:t0+mt, type:'move', p0, p1:target.slice(), h, lift0:l, lift1:liftTo})); r.pos = target.slice(); }
+    r.lift = liftTo;
+  }
+  function face(r, p){ const hd = headingTo(r.pos, p), dt = Math.abs(angDiff(r.h, hd))/turnRate; if (dt > 0.01){ const pos = r.pos.slice(), h0 = r.h, l = r.lift; pushSeg(r, t0=>({t0, t1:t0+dt, type:'turn', pos, h0, h1:hd, lift0:l, lift1:l})); r.h = hd; } }
+  let guard = 0;
+  while (guard++ < 200){
+    const active = rs.filter(r=>(r.step < r.tasks.length*4 || (r.tasks.length && !r.parked)) && r.t < EXPLORE_T);
+    if (!active.length) break;
+    active.sort((a,b)=>a.t-b.t);
+    let r = active[0];
+    if (r.yieldTo && active.includes(r.yieldTo) && r.yieldTo.yieldTo !== r) r = r.yieldTo;
+    const snap = { n:r.segs.length, t:r.t, pos:r.pos.slice(), h:r.h, lift:r.lift, step:r.step, retreat:r.retreat ? r.retreat.slice() : null, parked:r.parked, destPoint:r.destPoint, log:out.log.length, waited:out.waited, jam:out.jam };
+    try {
+    /* [FIX 22] 任務做完就開到場邊讓出通道（左側出發區往上、下方出發區往右），不擋隊友 */
+    if (r.step >= r.tasks.length*4){
+      const park = r.rc.zone===1 ? [112, 170] : [20, 72];
+      travel(r, park, 3); r.parked = true; out.log.push(`${r.t.toFixed(1)} 秒｜車 ${r.name}：任務完成，開到場邊讓出通道。`); continue;
+    }
+    const task = r.tasks[Math.floor(r.step/4)], ph = r.step % 4;
+    if (ph===0){
+      if (task.cube!=='F' && !r.rc.hook){ out.log.push(`車 ${r.name}：沒有升降夾爪，拿不到${KIND_NAME[task.cube]}，略過。`); r.step += 4; continue; }
+      /* [FIX 5] ③ 在 ② 內側：② 還掛著時夾爪會撞到 ②（依推測掛法） */
+      if (task.cube==='S' && !(cubes.L.taken && cubes.L.goneAt <= r.t) && !cubes.S.taken){ out.log.push(`${r.t.toFixed(1)} 秒｜車 ${r.name}：② 還掛在 ③ 外側，夾爪會撞到 ②，拿不到 ③。要先拿走 ②。`); out.blocked = true; r.step += 4; continue; }
+      const ap = approachFor(task.cube, !(cubes.F.taken && cubes.F.goneAt <= r.t), r.pos, r.rc.zone, !cubes.S.taken);
+      /* [FIX 34] ① 擋路但等一下就會被拿走（自己或隊友的任務裡有 ①）：先原地等 ① 離開，不要直接放棄 */
+      if (!ap && !(cubes.F.taken && cubes.F.goneAt <= r.t)){
+        const mate = rs.find(o=>o!==r && o.tasks.slice(Math.floor(o.step/4)).some(tk=>tk.cube==="F"));
+        if (cubes.F.taken){ const w = cubes.F.goneAt - r.t + 0.1; r.segs.push({ t0:r.t, t1:r.t+w, type:'wait', pos:r.pos.slice(), h:r.h, lift:r.lift }); r.t += w; out.log.push(`${r.t.toFixed(1)} 秒｜車 ${r.name}：等 ① 被拿走，才有路線去拿${KIND_NAME[task.cube]}（等了 ${w.toFixed(1)} 秒）。`); continue; }
+        if (mate && !cubes.F.taken && r.t < 12){
+          if (mate.yieldTo !== r){ r.yieldTo = mate; continue; }
+          r.segs.push({ t0:r.t, t1:r.t+0.5, type:'wait', pos:r.pos.slice(), h:r.h, lift:r.lift }); r.t += 0.5; continue; }
+      }
+      if (!ap){ out.log.push(`${r.t.toFixed(1)} 秒｜車 ${r.name}：① 還在地上，擋住拿${KIND_NAME[task.cube]}的路線，略過。要先拿走 ①。`); out.floorBlock = true; r.step += 4; continue; }
+      if (ap.angled) out.log.push(`${r.t.toFixed(1)} 秒｜車 ${r.name}：① 還在地上，改從約 ${ap.deg}° 斜角去拿${KIND_NAME[task.cube]}（離中線很近）。`);
+      /* [FIX 12] 先停在方塊後方 14 cm 轉正車頭，再直線前進，避免原地轉向時車角掃到 ① */
+      const ux = (ap.stand[0]-ap.cube[0])/REACH, uy = (ap.stand[1]-ap.cube[1])/REACH;
+      travel(r, [ap.stand[0]+ux*14, ap.stand[1]+uy*14], cubeHeight(task.cube)); face(r, ap.cube);
+      travel(r, ap.stand, cubeHeight(task.cube));
+      /* [FIX 18] 取掛鉤方塊後一律先沿原方向直線倒退再轉彎，避免原地轉向時車角掃進核心領空或壓到 ① */
+      const back = ap.angled ? 20 : (task.cube==='F' ? 0 : 14);
+      r.retreat = back ? [ap.stand[0] + (ap.stand[0]-ap.cube[0])/REACH*back, ap.stand[1] + (ap.stand[1]-ap.cube[1])/REACH*back] : null;
+      r.step++;
+    } else if (ph===1){
+      const c = cubes[task.cube];
+      if (c.taken){ out.log.push(`${r.t.toFixed(1)} 秒｜車 ${r.name}：${KIND_NAME[task.cube]}已被拿走，跳過這項。`); r.segs.push({t0:r.t,t1:r.t+0.5,type:'wait',pos:r.pos.slice(),h:r.h,lift:r.lift}); r.t += 0.5; r.step += 3; continue; }
+      c.taken = true; c.goneAt = r.t + cfg.grab;  /* [FIX 13] 方塊真正離開原位的時間 */
+      r.segs.push({t0:r.t, t1:r.t+cfg.grab, type:'grab', pos:r.pos.slice(), h:r.h, lift0:r.lift, lift1:r.lift + (task.cube==='F'?0:2), cube:task.cube});
+      out.events.push({ t:r.t+cfg.grab, type:'grab', cube:task.cube, robot:r.name });
+      r.t += cfg.grab; r.lift += task.cube==='F'?0:2; r.carry = task.cube; r.step++;
+    } else if (ph===2){
+      let target, liftTo;
+      /* [FIX 11] 斜角取方塊後先沿原方向倒退 20 cm，避免帶著方塊的車身壓過 ① */
+      if (r.retreat){
+        const hd0 = r.h, d = Math.hypot(r.retreat[0]-r.pos[0], r.retreat[1]-r.pos[1]), mt = d/sp, p0 = r.pos.slice(), p1 = r.retreat.slice(), l = r.lift;
+        pushSeg(r, t0=>({t0, t1:t0+mt, type:'move', p0, p1, h:hd0, lift0:l, lift1:l})); r.pos = p1;
+      }
+      r.retreat = null;
+      /* [FIX 31] 倒退離開掛鉤後，先把夾爪降到 12 cm 再轉彎，伸縮立柱才不會在橫臂下方轉向時掃到黑樑 */
+      if (r.lift > 14){ const l0 = r.lift; r.segs.push({ t0:r.t, t1:r.t+0.4, type:'lift', pos:r.pos.slice(), h:r.h, lift0:l0, lift1:12 }); r.t += 0.4; r.lift = 12; }
+      /* [FIX 20] 兩台車從基地不同側放方塊：A 從上側、B 從右側，不會擠在同一點 */
+      /* [FIX 26] 先決定方塊要放的位置，再倒推車子停哪裡：方塊一定放在夾爪正前方，不會瞬移到車身裡 */
+      const key = task.dest==='B' ? 'B'+r.i : 'Z'+r.rc.zone, n = counters[key] = (counters[key]||0); counters[key]++;
+      let stand, dir;
+      if (task.dest==='B'){
+        /* 車身停在基地邊框外（不壓邊框），夾爪舉高越過 8.2 cm 邊框後往前伸出放下 */
+        const sl = BASE_SLOTS[r.i][n % 3]; r.slot = sl; liftTo = 12;
+        if (r.i===0){ dir = [0, 1]; stand = [sl[0], Math.min(sl[1]-REACH, 154.4-0.6-15)]; }
+        else { dir = [-1, 0]; stand = [Math.max(sl[0]+REACH, 33.6+0.6+15), sl[1]]; }
+        r.ext = Math.hypot(sl[0]-stand[0], sl[1]-stand[1]) - REACH;
+      } else {
+        /* 出發區：固定從場內往牆邊方向放，三個位置排成一列、間隔 8 cm，車頭不會壓到前一顆 */
+        const sl = ZONE_SLOTS[r.rc.zone][n % 3]; dir = r.rc.zone===0 ? [-1, 0] : [0, 1];
+        r.slot = sl; liftTo = 4; r.ext = 0; stand = [sl[0]-dir[0]*REACH, sl[1]-dir[1]*REACH];
+      }
+      target = [stand[0]-dir[0]*14, stand[1]-dir[1]*14]; r.destPoint = r.slot;
+      travel(r, target, liftTo); face(r, r.slot); travel(r, stand, liftTo); r.step++;
+    } else {
+      const slot = r.slot;
+      r.segs.push({t0:r.t, t1:r.t+cfg.release, type:'release', pos:r.pos.slice(), h:r.h, lift0:r.lift, lift1:r.lift, cube:task.cube, slot, ext:r.ext||0});
+      out.events.push({ t:r.t+cfg.release, type:'release', cube:task.cube, dest:task.dest, slot, h:r.h, robot:r.name });
+      r.t += cfg.release; r.carry = null; r.step++;
+      /* [FIX 28] 放下方塊後一律先直線倒退 12 cm 再轉彎，車角不會掃到剛放好的方塊或基地邊框 */
+      const back = [r.pos[0] - Math.cos(r.h)*12, r.pos[1] - Math.sin(r.h)*12];
+      if (lineGap(back[0], back[1], r.h) > 0 && !coreHit(back[0], back[1], r.h)){ const p0 = r.pos.slice(), h = r.h, l = r.lift; pushSeg(r, t0=>({t0, t1:t0+12/sp, type:'move', p0, p1:back, h, lift0:l, lift1:l})); r.pos = back; }
+    }
+    } catch (e){
+      if (!(e instanceof YieldTo)) throw e;
+      r.segs.length = snap.n; r.t = snap.t; r.pos = snap.pos; r.h = snap.h; r.lift = snap.lift; r.step = snap.step; r.retreat = snap.retreat; r.parked = snap.parked; r.destPoint = snap.destPoint; out.log.length = snap.log; out.waited = snap.waited; out.jam = snap.jam;
+      if (e.o.yieldTo === r) r.noYield = true; else r.yieldTo = e.o;
+      continue;
+    }
+    r.noYield = false; rs.forEach(o=>{ if (o.yieldTo === r) o.yieldTo = null; });
+  }
+  out.robots = rs;
+  /* [FIX 23] 最後再逐 0.05 秒檢查一次兩台車有沒有重疊，有的話照實記錄 */
+  if (rs.length===2){
+    const Tm = Math.min(EXPLORE_T, Math.max(rs[0].t, rs[1].t));
+    for (let t=0; t<=Tm; t+=0.01){ const a = poseOf(rs[0], t), b = poseOf(rs[1], t);
+      if (rectPolys(a.x,a.y,a.h).some(P=>rectPolys(b.x,b.y,b.h).some(Q=>satOverlap(P,Q)))){ out.bump = t; out.log.push(`${t.toFixed(1)} 秒｜兩台車碰在一起了。`); break; } }
+  }
+  /* [FIX 6] 逐段取樣，檢查正投影是否碰到白色中線（探勘越線 −100，每台計一次） */
+  out.cross = [];
+  rs.forEach(r=>{
+    for (const s of r.segs){
+      if (s.t0 > EXPLORE_T) break;
+      for (let k=0;k<=10;k++){
+        const t = Math.min(s.t0 + (s.t1-s.t0)*k/10, EXPLORE_T), p = segPose(s, t);
+        if (lineGap(p.x, p.y, p.h) < 0){ out.cross.push({ robot:r.name, t, what:'白色中線' }); out.log.push(`${t.toFixed(1)} 秒｜車 ${r.name}：正投影碰到白色中線。`); break; }
+        if (coreHit(p.x, p.y, p.h)){ out.cross.push({ robot:r.name, t, what:'海洋核心領空' }); out.log.push(`${t.toFixed(1)} 秒｜車 ${r.name}：夾爪進入海洋核心的領空。`); break; }
+      }
+      if (out.cross.some(c=>c.robot===r.name)) break;
+    }
+  });
+  out.score = scoreExplore(out.events, tag, out.cross);
+  return out;
+}
+
+/* 依賽季規則 5.1、5.2 計分（只算探勘時段結束時） */
+function scoreExplore(events, tag, cross){
+  const ev = events.filter(e=>e.t <= EXPLORE_T + 1e-6);
+  const state = {};
+  ['F','L','S'].forEach(k=>state[k] = { removed:false, where:null, carried:false });
+  ev.forEach(e=>{
+    if (e.type==='grab'){ state[e.cube].carried = true; if (e.cube!=='F') state[e.cube].removed = true; }
+    if (e.type==='release'){ state[e.cube].carried = false; state[e.cube].where = e.dest; }
+  });
+  const rows = []; let total = 0;
+  const desig = group==='hs' ? TAG_CUBE[tag] : null;
+  ['F','L','S'].forEach(k=>{
+    const s = state[k];
+    if (s.removed){ rows.push([KIND_NAME[k], '從三叉戟移除', 100]); total += 100; }
+    if (k===desig){
+      if (s.where==='Z'){ rows.push([KIND_NAME[k], '指定方塊置入出發區', 400]); total += 400; }
+      else if (s.where==='B'){ rows.push([KIND_NAME[k], '指定方塊放在基地：不計探勘安置分', 0]); }
+    } else {
+      if (s.where==='B'){ rows.push([KIND_NAME[k], '安置於基地', 300]); total += 300; }
+      else if (s.where==='Z'){ rows.push([KIND_NAME[k], '放在出發區（非指定方塊不計分，爭奪時段可再搬回基地）', 0]); }
+    }
+    if (s.carried) rows.push([KIND_NAME[k], '時間到仍夾在車上：不算安置', 0]);
+  });
+  if (desig){
+    if (state[desig].where!=='Z'){ rows.push([KIND_NAME[desig], '指定方塊未置入出發區', -200]); total -= 200; }
+  }
+  (cross||[]).forEach(c=>{ rows.push([`車 ${c.robot}`, `探勘時段正投影碰到${c.what||'白色中線'}（${c.t.toFixed(1)} 秒）`, -100]); total -= 100; });
+  return { rows, total, desig, state };
+}
+
+/* ---------- 預設打法 ---------- */
+function T(c, d){ return { cube:c, dest:d }; }
+const PRESETS = {
+  safe: { name:'保底：不辨識、全送基地', robots:[
+    { zone:0, hook:true, camera:'none', tasks:[T('L','B'), T('S','B')], byTag:{1:[],2:[],3:[]} },
+    { zone:1, hook:false, camera:'none', tasks:[T('F','B')], byTag:{1:[],2:[],3:[]} } ] },
+  one: { name:'一台辨識（資格賽推薦）', robots:[
+    { zone:0, hook:true, camera:'pre', tasks:[], byTag:{1:[T('L','B'),T('S','B')], 2:[T('L','Z'),T('S','B')], 3:[T('L','B'),T('S','Z')]} },
+    { zone:1, hook:false, camera:'none', tasks:[T('F','Z')], byTag:{1:[],2:[],3:[]} } ] },
+  two: { name:'兩台都辨識', robots:[
+    { zone:0, hook:true, camera:'pre', tasks:[], byTag:{1:[T('L','B'),T('S','B')], 2:[T('L','Z'),T('S','B')], 3:[T('L','B'),T('S','Z')]} },
+    { zone:1, hook:false, camera:'pre', tasks:[], byTag:{1:[T('F','Z')], 2:[T('F','B')], 3:[T('F','B')]} } ] },
+  single: { name:'只搬一顆', robots:[
+    { zone:0, hook:true, camera:'none', tasks:[], byTag:{1:[],2:[],3:[]} },
+    { zone:1, hook:false, camera:'none', tasks:[T('F','B')], byTag:{1:[],2:[],3:[]} } ] }
+};
+let cfg = { speed:30, grab:1.5, release:1.0, readTime:1.5, robots: JSON.parse(JSON.stringify(PRESETS.one.robots)) };
+
+/* =========================================================
+   動畫播放
+   ========================================================= */
+let play = null;  /* { sim, t, tag, speedX } */
+let simStarted = false;
+function startRun(tag){
+  stopDemo(); resetObjects(); resetRobots();
+  showTag(tag);
+  const sim = simulate(cfg, tag);
+  play = { sim, t:0, tag, speedX:1, done:false, mode:'plan' };
+  simStarted = true;
+  document.getElementById('log').innerHTML = sim.log.map(s=>'・'+s).join('<br>') || '・開始執行。';
+  if (innerWidth < 1024) setPanel(false);
+}
+function showTag(tag){
+  tagMeshes.forEach(m=>{ m.visible = group==='hs' && !!tag; if (tag) m.material = tagMats[tag-1]; });
+}
+function segAt(segs, t){ for (let i=segs.length-1;i>=0;i--){ if (t >= segs[i].t0) return segs[i]; } return null; }
+function applyPlayback(p){
+  const t = Math.min(p.t, EXPLORE_T);
+  const blueR = [robots[0], robots[1]];
+  p.sim.robots.forEach((sr, i)=>{
+    const R = blueR[i]; const s = segAt(sr.segs, t);
+    const z = GEO.blue.zones[sr.rc.zone].c;
+    if (!s){ placeRobot(R, z[0], z[1], Math.atan2(DIR_R[1], DIR_R[0])); setLift(R, 3); R.cam.visible = sr.rc.camera!=='none' && group==='hs'; return; }
+    const k = s.t1 > s.t0 ? Math.min(1, (t - s.t0)/(s.t1 - s.t0)) : 1;
+    let x, y, h, l;
+    if (s.type==='move'){ x = s.p0[0]+(s.p1[0]-s.p0[0])*k; y = s.p0[1]+(s.p1[1]-s.p0[1])*k; h = s.h; l = s.lift0+(s.lift1-s.lift0)*k; }
+    else if (s.type==='turn'){ x = s.pos[0]; y = s.pos[1]; h = s.h0 + angDiff(s.h0, s.h1)*k; l = s.lift0; }
+    else { x = s.pos[0]; y = s.pos[1]; h = s.h; l = s.lift0!==undefined ? s.lift0+(s.lift1-s.lift0)*k : s.lift; }
+    /* [FIX 26] 放方塊：前半段夾爪往前伸、中間放開、後半段收回 */
+    const ext = s.type==='release' && s.ext ? s.ext * (k < 0.5 ? k/0.5 : k < 0.7 ? 1 : Math.max(0, 1-(k-0.7)/0.3)) : 0;
+    placeRobot(R, x, y, h); setLift(R, l, ext);
+    R.cam.visible = sr.rc.camera!=='none' && group==='hs';
+  });
+  /* 方塊位置：依事件 */
+  ['F','L','S'].forEach(k=>{
+    const o = OBJ['b'+k];
+    const evs = p.sim.events.filter(e=>e.cube===k && e.t <= t);
+    const last = evs[evs.length-1];
+    if (!last){ o.mesh.position.set(o.home.x-C, o.home.h, o.home.y-C); o.mesh.rotation.y = homeRot(o); return; }
+    if (last.type==='grab'){
+      const R = blueR[last.robot==='A'?0:1]; const tip = clawTip(R);
+      o.mesh.position.set(tip[0]-C, R.liftH - 2.4, tip[1]-C); o.mesh.rotation.y = -R.h;  /* [FIX 27] 方塊跟著車頭轉，不會轉進夾爪 */
+    } else { o.mesh.position.set(last.slot[0]-C, 0.6, last.slot[1]-C); o.mesh.rotation.y = -(last.h||0); }
+  });
+  /* 抓取中的方塊跟著夾爪（grab 段進行中時保持原位） */
+  p.sim.robots.forEach((sr, i)=>{
+    const s = segAt(sr.segs, t);
+    if (s && s.type==='release' && t < s.t1){ const R = blueR[i]; const o = OBJ['b'+s.cube];
+      const k = (t - s.t0)/(s.t1 - s.t0), e = s.ext ? s.ext*Math.min(1, k/0.5) : 0;
+      if (k < 0.5){ const tip = clawTip(R); o.mesh.position.set(tip[0]+Math.cos(R.h)*e-C, R.liftH-2.4, tip[1]+Math.sin(R.h)*e-C); }
+      else { const dk = Math.min(1, (k-0.5)/0.2); o.mesh.position.set(s.slot[0]-C, (R.liftH-2.4)*(1-dk)+0.6*dk, s.slot[1]-C); }
+      o.mesh.rotation.y = -R.h; }
+  });
+}
+function finishRun(){
+  const p = play; p.done = true; simStarted = false;
+  const sc = p.sim.score;
+  document.getElementById('resTitle').textContent = group==='hs' ? `抽到 ${p.tag} 號｜探勘得分 ${sc.total}` : `探勘得分 ${sc.total}`;
+  document.getElementById('resBody').innerHTML = scoreTable(sc) + coachTips(p.sim, sc);
+  document.getElementById('resM').classList.add('on');
+  updateHud();
+}
+function scoreTable(sc){
+  let h = '<table class="t"><tr><th>方塊</th><th>項目</th><th class="num">分數</th></tr>';
+  if (!sc.rows.length) h += '<tr><td colspan="3" style="color:var(--dim)">沒有得分項目</td></tr>';
+  sc.rows.forEach(r=>{ h += `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="num ${r[2]>0?'pos':r[2]<0?'neg':''}">${r[2]>0?'+':''}${r[2]}</td></tr>`; });
+  h += `<tr><th colspan="2">合計（藍聯盟探勘時段）</th><th class="num">${sc.total}</th></tr></table>`;
+  return h;
+}
+function coachTips(sim, sc){
+  const tips = [];
+  if (sc.desig && sc.state[sc.desig].where==='B') tips.push('指定方塊送進基地不算探勘安置分，還被扣 200。要送進出發區。');
+  if (sc.desig && !sc.state[sc.desig].where) tips.push(`這次指定的是${KIND_NAME[sc.desig]}，沒有人去拿。想一想：讀不到標籤時要走哪一套備案？`);
+  ['F','L','S'].forEach(k=>{ if (sc.state[k].carried) tips.push(`${KIND_NAME[k]}到 30 秒還夾在車上，沒有算到安置分。路線可以再縮短，或少排一項。`); });
+  const late = sim.robots.filter(r=>r.t > EXPLORE_T);
+  if (late.length) tips.push('有車子的動作超過 30 秒，被時間截斷了。正式比賽中機器人要在 30 秒內自己停下，否則扣 100。');
+  if (sim.bump!==undefined) tips.push(`兩台車在 ${sim.bump.toFixed(1)} 秒碰在一起。要調整誰先出發，或把其中一台的路線錯開。`);
+  if (sim.jam) tips.push('兩台車的路線互相卡住（會對撞）。賽前要和隊友講好路線和先後順序，或讓一台車先等一下再出發。');
+  else if (sim.waited >= 1) tips.push(`兩台車路線有交叉，其中一台共讓路 ${sim.waited.toFixed(1)} 秒。實際比賽兩台車的程式不會互相溝通，要事先排好先後順序或錯開路線，否則會對撞。`);
+  if (sim.log.some(s=>s.includes('已被拿走'))) tips.push('兩台車排到同一顆方塊。賽前要和隊友講好誰拿哪一顆。');
+  if (sim.floorBlock) tips.push('① 地板方塊在橫臂線的外側末端，還沒被拿走時會擋住去拿 ② 和 ③（正面進去壓到 ①，斜著進去夾爪碰到 ③）。讓隊友或自己先拿 ①。');
+  if (sim.blocked) tips.push('③ 短掛鉤在 ② 長掛鉤內側，② 還掛著時拿不到 ③。路線要先拿 ②，或交給另一台先拿走 ②。');
+  if (sim.cross && sim.cross.length) tips.push('有車子的正投影碰到白色中線或海洋核心的領空，被扣 100。停車點要再往己方退一點，轉彎時也要算進車身和夾爪。');
+  if (sim.robots.some(r=>r.tasks.some(t=>t.cube==='S'))) tips.push('③ 貼著中心立柱，夾 ③ 時夾爪前端離中心只剩約 5.5 cm；海洋核心 8.7 cm 見方，如果核心是斜放的，就可能碰到它的領空（−100）。');
+  if (!tips.length) tips.push('路線順利完成。可以按「三種號碼都試一次」，看看這套打法的平均分數。');
+  tips.push('提醒：本模擬會檢查車身與夾爪的正投影有沒有碰到白色中線；碰到對方半場物體的 −300、超持與互撞沒有模擬。');
+  return '<div class="sec">教練提醒</div><div class="desc"><ul>' + tips.map(t=>'<li>'+t+'</li>').join('') + '</ul></div>';
+}
+
+/* =========================================================
+   規則導讀：規則卡＋示範
+   ========================================================= */
+const CARDS = [
+  { id:'field', t:'場地總覽', s:'188×188 cm，對角線分成紅藍兩個半場', hi:['bases','zones','arms'], body:()=>`
+    <p>場地是 188×188 cm 的黑色 EVA 地墊。<b>白色中線</b>是一條對角線，把場地分成紅、藍兩個半場；另一條對角線的兩個角落是<b>聯盟基地</b>。</p>
+    <ul><li>每聯盟兩隊、兩台機器人，各從己方的<b>出發區</b>出發。</li><li>基地內地墊 33×33 cm，朝場內兩側有 <b>8.2 cm</b> 高的金屬邊框，放方塊要越過邊框。</li><li>場中央是<b>海神三叉戟</b>，頂端放海洋核心，兩側橫臂掛著能量方塊。</li><li>選手站在場外 30 cm 寬的<b>聯盟區域</b>操作。</li></ul>`, demo:'tour' },
+  { id:'time', t:'三個時段', s:'2:30 = 探勘 30 秒＋爭奪 2 分鐘（含佔領 30 秒）', hi:[], body:()=>`
+    <table class="t"><tr><th>時段</th><th>時間</th><th>操作</th></tr>
+    <tr><td>探勘</td><td>0:00–0:30</td><td>${group==='hs'?'程式自主':'程式自主'}，按 △ 一鍵啟動後不能再碰搖桿（緊急停止鍵除外）</td></tr>
+    <tr><td>爭奪</td><td>0:30–2:30</td><td>提示音後才能遙控</td></tr>
+    <tr><td>佔領</td><td>最後 30 秒</td><td>屬於爭奪時段的最後 30 秒；不能用重置卡，有懸掛保護</td></tr></table>
+    <p class="note">機器人要在探勘 30 秒內自己停下（計時停止或緊急停止鍵），緩衝時還在動會扣 100。</p>` },
+  { id:'cross', t:'探勘：不可越過中線', s:'碰到中線、石柱、核心就扣分', hi:['center'], body:()=>`
+    <p>探勘時段機器人的<b>正投影</b>不能接觸：白色中線、線上的遺跡石柱與上面的方塊、三叉戟上的海洋核心（含它的「領空」）。</p>
+    <ul><li>碰到但沒碰到對方半場的東西：<b class="neg">−100</b></li><li>同時碰到對方半場的方塊或機器人：<b class="neg">−300</b></li></ul>
+    <p>示範：A 車正對中線前進，夾爪前端離中線還有 3 cm 時停下。</p>`, demo:'cross' },
+  { id:'tag', t:'April Tag 指定方塊', s:'國高中組：抽籤決定要送進出發區的方塊', hs:true, hi:['tags','zones'], body:()=> group==='hs' ? `
+    <p>機器人在出發區就位、選手放好搖桿之後，主辦單位才從 1、2、3 號抽一張 April Tag，放在兩隊基地中央。選手只能按 △ 啟動，<b>不能撥開關或換程式</b>，要靠車上鏡頭自己判讀。</p>
+    <table class="t"><tr><th>號碼</th><th>指定方塊</th></tr><tr><td>1</td><td>① 循跡線末端的地板方塊</td></tr><tr><td>2</td><td>② 橫臂外側的長掛鉤方塊</td></tr><tr><td>3</td><td>③ 橫臂內側的短掛鉤方塊</td></tr></table>
+    <ul><li>指定方塊要送進<b>己方任一出發區</b>：<b class="pos">+400</b>（從三叉戟拿下的再 +100）</li><li>沒送進出發區：<b class="neg">−200</b>；送進基地也不算分</li></ul>
+    <p>示範：抽到 2 號，B 車先把 ① 送進基地讓出路線，A 車再把長掛鉤方塊送進出發區。</p>` : '<p>國小組不設 April Tag 任務，三顆方塊送進基地照常每顆 300 分。</p>', demo:'tag' },
+  { id:'cube', t:'能量方塊得分', s:'探勘送進基地 300，結束時在基地再 +100', hi:['bases','tags'], body:()=>`
+    <table class="t"><tr><th>時機</th><th>項目</th><th class="num">分數</th></tr>
+    <tr><td>探勘結束</td><td>從三叉戟移除（每顆）</td><td class="num">100</td></tr>
+    <tr><td>探勘結束</td><td>安置於基地（每顆）</td><td class="num">300</td></tr>
+    <tr><td>回合結束</td><td>在基地內（每顆，另外再算）</td><td class="num">100</td></tr></table>
+    <p>例：探勘時把掛鉤方塊拿下並送進基地，回合結束還在基地：100＋300＋100＝<b>500</b>。</p>
+    <p class="note">② ③ 都掛在黑樑上、往中心立柱推到底：③ 貼著立柱，② 緊接在外側。③ 離海洋核心很近，夾取時要小心核心領空。依推算：③ 在 ② 內側，② 還掛著時夾爪會撞到 ②；① 在同一條線的外側末端，① 還在地上時，正面去拿 ② 或 ③ 車身會壓到 ①；斜著進去，夾爪又會碰到旁邊的 ③。所以要<b>先拿走 ①</b>，拿取順序很重要。</p>
+    <p class="note">安置成功＝方塊本體接觸基地內地墊，且沒被機器人夾住或撐著。方塊進了基地，對手就不能搶，被推出來會由裁判放回去。</p>`, demo:'cube' },
+  { id:'hold', t:'一次只能控制一顆', s:'推著走也算控制；超持每顆 −100', hi:['pillars'], body:()=>`
+    <p>每台機器人一次只能控制一顆方塊。夾、載、勾、推，只要方塊被機器人帶著移動，都算控制。</p>
+    <ul><li>超持每顆 <b class="neg">−100</b>；超持時得分，每顆再 <b class="neg">−150</b></li><li>例外：從三叉戟取下時可以同時碰到兩顆，但離開三叉戟後 <b>2 秒內</b>要只剩一顆</li></ul>
+    <p class="note">石柱上的方塊靠很近，車頭直接衝過去很容易同時推到兩顆。</p>` },
+  { id:'core', t:'海洋核心', s:'回合結束在基地 +300', hi:['core'], body:()=>`
+    <p>海洋核心在三叉戟頂端，大小 8.7×8.7×4.2 cm。回合結束時在己方基地內，得 <b class="pos">300</b>。只有一顆，搶到的聯盟得分，對手就拿不到。</p>
+    <p class="note">夾爪要能張開到約 10 cm 才夾得住；三叉戟上還有任何物件時，不能提早吊掛。</p>` },
+  { id:'reset', t:'重置卡與重置保護', s:'只有掉出場地才能用；每張送對手 50 分', hi:['zones'], body:()=>`
+    <ul><li>每台車每回合最多一張重置卡，<b>只有被推出或掉出地墊</b>才能使用，從己方任一出發區重新入場。</li>
+    <li>放回出發區後有 <b>5 秒保護</b>，或直到它駛離出發區；碰到受保護的對手：<b class="neg">−100</b>，害它掉出場：<b class="neg">−300</b>。</li>
+    <li>每用一張，對手 <b>+50</b>。探勘時段和佔領時段鈴響後都不能用。</li>
+    <li>翻倒但還在場上的車不能用重置卡。</li></ul>` },
+  { id:'hang', t:'佔領時段：懸掛保護', s:'碰到己方懸掛禁區線就受保護，碰它扣 500', hi:['hang'], body:()=>`
+    <p>佔領時段（最後 30 秒）內，機器人正投影碰到<b>己方懸掛禁區線</b>就受保護，對手碰到它扣 <b class="neg">500</b>。</p>
+    <ul><li>對手在你觸線前已經貼著你，要立刻離開，否則也算違規。</li><li>雙方都穩定地踩在各自的禁區線上、接觸面都在己方半場時，互碰不扣分（是否穩定由主裁判認定）。</li></ul>
+    <p>示範：佔領時段（假設方塊都已搬回基地），A 車從橫臂外側末端沿懸掛禁區線進入，先碰到禁區線取得保護，再升起門架、掛上<b>己方顏色的橫桿</b>（藍隊掛藍色、紅隊掛紅色），把車體拉離地墊。</p>`, demo:'hang' },
+  { id:'hangScore', t:'吊掛得分', s:'每台 400；兩台都吊上再 +200', hi:['arms','hang'], body:()=>`
+    <table class="t"><tr><th>項目</th><th class="num">分數</th></tr>
+    <tr><td>回合結束完全離開地墊、只靠三叉戟橫臂支撐（每台）</td><td class="num">400</td></tr>
+    <tr><td>兩台都吊上（額外）</td><td class="num">200</td></tr>
+    <tr><td>沒吊上，但停在己方懸掛禁區線上、沒越過中線（每台）</td><td class="num">100</td></tr></table>
+    <p><b>什麼時候可以吊？</b></p>
+    <ul><li><b>佔領時段（最後 30 秒）</b>：隨時可以吊，三叉戟上還有東西也不扣分。</li>
+    <li><b>佔領時段之前</b>：三叉戟上（兩側掛鉤方塊、頂端海洋核心）全部清空才可以吊；還有任何一個，結構碰到橫臂想借它撐重量就 <b class="neg">−200</b>（賽季規則 3.4.2、5.2.5）。</li></ul>
+    <p>示範：爭奪時段還剩 1:10、三叉戟頂端還有海洋核心，A 車就去吊掛，被判違規提前吊掛。</p>
+    <p class="note">規則沒有寫橫臂高度；依官方組裝說明與零件尺寸推算約 24～28 cm，本模擬取 26 cm。</p>`, demo:'hangEarly' },
+  { id:'pen', t:'扣分速查', s:'最常見的扣分項目', hi:[], body:()=>`
+    <table class="t"><tr><th>項目</th><th class="num">分數</th></tr>
+    <tr><td>懸掛保護違規</td><td class="num neg">−500</td></tr>
+    <tr><td>探勘越線並碰到對方半場物體</td><td class="num neg">−300</td></tr>
+    <tr><td>碰受保護的重置對手並害它掉出</td><td class="num neg">−300</td></tr>
+    ${group==='hs'?'<tr><td>指定方塊未置入出發區</td><td class="num neg">−200</td></tr>':''}
+    <tr><td>違規提前吊掛</td><td class="num neg">−200</td></tr>
+    <tr><td>超持方塊（每顆）／超持得分再加</td><td class="num neg">−100／−150</td></tr>
+    <tr><td>提前遙控、探勘越線未碰對方、碰受保護對手</td><td class="num neg">−100</td></tr></table>` },
+  { id:'spec', t:'機器人規格', s:'尺寸、重量、馬達、電池', hi:[], body:()=>`
+    <table class="t">
+    <tr><td>起始尺寸</td><td>長 32 × 寬 32 cm，高度不限，啟動後可展開</td></tr>
+    <tr><td>重量（含電池）</td><td>${group==='hs'?'國高中組 <b>1800 g</b>':'國小組 <b>2200 g</b>'}</td></tr>
+    <tr><td>主控板</td><td>MATRIX Mini V2.0 以上或 R4 V1.0 以上，一組</td></tr>
+    <tr><td>行走馬達</td><td>MATRIX TT／TT Encoder，最多 2 顆</td></tr>
+    <tr><td>伺服馬達</td><td>不限廠牌，扭力 ≤ 25 kg-cm，只能做機構動作</td></tr>
+    <tr><td>電池</td><td>一組，標稱 ≤ 12 V，要固定好</td></tr>
+    <tr><td>結構</td><td>${group==='hs'?'底盤主結構限 MATRIX 金屬零件；夾爪、車殼可 3D 列印或雷切':'結構件可用非 MATRIX 零件（含積木、3D 列印、雷切），動力與電控限 MATRIX'}</td></tr></table>` }
+];
+
+let demo = null;   /* { kind, t, steps } */
+function stopDemo(){ demo = null; sub(''); }
+function startDemo(kind){
+  play = null; simStarted = false; resetObjects(); resetRobots(); showTag(null); stopDemo();
+  if (kind==='tour'){ demo = { kind, t:0 }; sub('場地總覽：藍隊在左下、紅隊在右上，中央是海神三叉戟。'); return; }
+  if (kind==='tag' && group!=='hs'){ kind = 'cube'; }
+  if (kind==='tag'){
+    showTag(2);
+    const c = { speed:30, grab:1.5, release:1.0, readTime:0, robots:[{ zone:0, hook:true, camera:'pre', tasks:[], byTag:{1:[],2:[T('L','Z')],3:[]} }, { zone:1, hook:false, camera:'none', tasks:[T('F','B')], byTag:{} }] };
+    demo = { kind, t:0, sim: simulate(c, 2) }; sub('抽到 2 號：B 車先把 ① 送進基地讓出路線，A 車再拿長掛鉤方塊送進出發區。'); return;
+  }
+  if (kind==='cube'){
+    const c = { speed:30, grab:1.5, release:1.0, readTime:0, robots:[{ zone:0, hook:true, camera:'none', tasks:[T('L','B')], byTag:{} }, { zone:1, hook:false, camera:'none', tasks:[T('F','B')], byTag:{} }] };
+    demo = { kind, t:0, sim: simulate(c, 1) }; sub('B 車先拿走 ①，A 車再取下長掛鉤方塊，越過 8.2 cm 邊框放進基地。'); return;
+  }
+  if (kind==='cross'){ demo = { kind, t:0 }; sub('A 車正對中線前進，夾爪前端離中線 3 cm 時停下。'); return; }
+  document.getElementById('hudInfo').style.color = '';
+  if (kind==='hang' || kind==='hangEarly'){
+    /* [FIX 7] 佔領時段：方塊多半已搬走，示範時把藍方三顆放進基地，避免車身穿過方塊 */
+    ['F','L','S'].forEach((k,i)=>{ const o = OBJ['b'+k], sl = slotPos('B', i, 0); o.mesh.position.set(sl[0]-C, 0.6, sl[1]-C); });
+    tagLabelsHS.slice(0,3).forEach(l=>l.visible = false);  /* 藍方 ①②③ 已搬走，隱藏原位標籤 */
+    /* [FIX 14] 顯示時段：佔領時段可吊；佔領時段前且三叉戟上還有核心 → 違規提前吊掛 −200 */
+    demo = { kind, t:0, early: kind==='hangEarly' };
+    if (demo.early){ clearHi(); HI.core(); HI.arms(); sub('爭奪時段還剩 1:10，三叉戟頂端還有海洋核心。'); }
+    else sub('佔領時段：從橫臂外側末端沿懸掛禁區線進入，先碰線取得保護。');
+    return;
+  }
+}
+function stepDemo(dt){
+  if (!demo) return;
+  demo.t += dt; const t = demo.t;
+  if (demo.kind==='tour'){ camState.theta += dt*0.35; if (t > 9){ sub(''); demo = null; } return; }
+  if (demo.sim){
+    applyPlayback({ sim:demo.sim, t });
+    if (t > Math.max(...demo.sim.robots.map(r=>r.t)) + 1.5){ sub('示範結束。可以按「重播」，或用方向鍵自己開 A 車試試看。'); demo = null; }
+    return;
+  }
+  const A = robots[0], z = GEO.blue.zones[0].c;
+  if (demo.kind==='cross'){
+    /* [FIX 8] 正對中線前進：夾爪前端 19 cm＋線寬一半 1.2＋安全 3 → 車中心離中線 23.2 cm */
+    const hd = Math.atan2(-S2, S2), dStart = (z[1]-z[0])*S2, dStop = 23.2, go = dStart - dStop;
+    const k = Math.min(1, t/4);
+    placeRobot(A, z[0] + Math.cos(hd)*go*k, z[1] + Math.sin(hd)*go*k, hd);
+    document.getElementById('hudInfo').textContent = `夾爪前端離中線 ${Math.max(0, lineGap(A.x, A.y, A.h)).toFixed(1)} cm`;
+    if (t > 6){ sub('示範結束。夾爪前端離中線還有 3 cm，沒有碰線。轉彎時車角掃過的範圍也要算進去。'); demo = null; }
+    return;
+  }
+  if (demo.kind==='hang' || demo.kind==='hangEarly'){
+    const early = demo.early, left = early ? 70 - t : Math.max(0, 30 - t);
+    document.getElementById('hudTime').textContent = fmt(left);
+    const info = document.getElementById('hudInfo');
+    if (!(early && t >= 7)){ info.style.color = ''; info.textContent = early ? '爭奪時段｜三叉戟上：海洋核心' : '佔領時段｜三叉戟上：海洋核心（可以吊）'; }
+    /* [FIX 7] 車頭朝中心、沿懸掛禁區線進入
+       [FIX 34] 吊在己方顏色橫桿上（老師指正）：門架橫桿（車身前 11 cm）停在距中心 17 cm 的藍色橫桿正上方，
+       車身中心距中心 28 cm，夾爪前端距中心 9 cm，不碰中柱與核心領空（約 6.2 cm） */
+    const a = pt(62, DIR_B), b = pt(XBAR_D + 11, DIR_B), hd = Math.atan2(DIR_R[1], DIR_R[0]);
+    const XB_TOP = ARM_H + 1.43;  /* 顏色橫桿疊在黑樑上方，頂面約 27.4 cm */
+    if (t < 3){ const k = t/3; placeRobot(A, z[0]+(a[0]-z[0])*k, z[1]+(a[1]-z[1])*k, headingTo(z, a)); setLift(A, 3); }
+    else if (t < 4){ placeRobot(A, a[0], a[1], headingTo(z, a) + angDiff(headingTo(z, a), hd)*(t-3)); setLift(A, 3 + (t-3)*(XB_TOP+1-3)); }
+    else if (t < 6){ const k = (t-4)/2; placeRobot(A, a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k, hd); setLift(A, XB_TOP+1); if (k > 0.3) sub(early ? '還沒到佔領時段，懸掛禁區保護還沒生效。' : '車身碰到懸掛禁區線：受到保護，對手碰到扣 500。'); }
+    else if (t < 7){ placeRobot(A, b[0], b[1], hd); setLift(A, XB_TOP+1 - (t-6)*1); }
+    else if (t < 9){ const k = (t-7)/2; placeRobot(A, b[0], b[1], hd); setLift(A, XB_TOP - k*8); A.group.position.y = k*8;
+      if (early){ info.style.color = 'var(--red)'; info.textContent = '違規提前吊掛 −200'; sub('裁判判定：佔領時段前、三叉戟上還有海洋核心，結構接觸橫臂撐重量 → 違規提前吊掛 −200。'); }
+      else sub('門架橫桿掛在己方（藍色）橫桿上，收回立柱把車體拉離地墊。'); }
+    else { A.group.position.y = 8; if (t > 12){
+      sub(early ? '示範結束：要等佔領時段（最後 30 秒）再吊，或先把三叉戟上的方塊和核心全部清空。' : '示範結束：已在佔領時段，三叉戟上還有核心也可以吊。完全離開地墊、只靠橫臂支撐，得 400 分。');
+      if (early) clearHi();
+      demo = null; } }
+  }
+}
+
+/* =========================================================
+   自由試駕（規則導讀）
+   ========================================================= */
+const keys = {};
+addEventListener('keydown', e=>{
+  if (e.target.tagName==='INPUT' || e.target.tagName==='SELECT') return;
+  keys[e.code] = true;
+  if (['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){ e.preventDefault(); takeControl(); }
+  if (e.code==='KeyE') grab(); if (e.code==='KeyQ') release();
+});
+addEventListener('keyup', e=>{ keys[e.code] = false; });
+let driving = false;
+function takeControl(){
+  if (mode!=='guide') return;
+  if (demo){ stopDemo(); }
+  if (!driving){ driving = true; robots[0].group.position.y = 0; sub('自由試駕：E 夾取、Q 放下。'); setTimeout(()=>{ if (driving) sub(''); }, 2500); }
+}
+const joy = { x:0, y:0, id:null };
+const joyEl = document.getElementById('joy'), knob = document.getElementById('joyKnob');
+joyEl.addEventListener('pointerdown', e=>{ joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); joyEl.classList.add('active'); moveJoy(e); takeControl(); });
+joyEl.addEventListener('pointermove', e=>{ if (e.pointerId===joy.id) moveJoy(e); });
+['pointerup','pointercancel'].forEach(t=>joyEl.addEventListener(t, e=>{ if (e.pointerId===joy.id){ joy.id=null; joy.x=joy.y=0; knob.style.left='40px'; knob.style.top='40px'; joyEl.classList.remove('active'); } }));
+function moveJoy(e){
+  const r = joyEl.getBoundingClientRect(); let dx = e.clientX-(r.left+60), dy = e.clientY-(r.top+60); const d = Math.hypot(dx,dy);
+  if (d > 50){ dx *= 50/d; dy *= 50/d; } joy.x = dx/50; joy.y = -dy/50; knob.style.left = (40+dx)+'px'; knob.style.top = (40+dy)+'px';
+}
+document.getElementById('tE').addEventListener('click', ()=>{ takeControl(); grab(); });
+document.getElementById('tQ').addEventListener('click', ()=>{ takeControl(); release(); });
+let padPrev = {};
+function grab(){
+  const A = robots[0]; if (mode!=='guide' || A.carry) return;
+  const tip = clawTip(A); let best = null, bd = 9;
+  Object.values(OBJ).forEach(o=>{ const p = o.mesh.position; const d = Math.hypot(p.x+C-tip[0], p.z+C-tip[1]); if (d < bd){ bd = d; best = o; } });
+  if (best){ A.carry = best; setLift(A, Math.max(3, best.mesh.position.y + 2.4 + 2)); sub('夾到了！'); setTimeout(()=>sub(''), 1200); }
+  else { sub('夾爪前方 9 cm 內沒有方塊。'); setTimeout(()=>sub(''), 1500); }
+}
+function release(){
+  const A = robots[0]; if (mode!=='guide' || !A.carry) return;
+  const o = A.carry, tip = clawTip(A); A.carry = null;
+  const inBase = tip[0] < 33 && tip[1] > 155;
+  o.mesh.position.set(tip[0]-C, inBase ? 0.6 : 0.3, tip[1]-C); o.mesh.rotation.y = -A.h; setLift(A, 3);
+  const inZone = GEO.blue.zones.some(z=>Math.abs(tip[0]-z.c[0])<16 && Math.abs(tip[1]-z.c[1])<16);
+  sub(inBase ? '放進藍基地！' : inZone ? '放進藍出發區。' : '放在場上。'); setTimeout(()=>sub(''), 1500);
+}
+function stepDrive(dt){
+  if (mode!=='guide' || !driving) return;
+  let f = 0, tr = 0;
+  if (keys.KeyW||keys.ArrowUp) f += 1; if (keys.KeyS||keys.ArrowDown) f -= 1;
+  if (keys.KeyA||keys.ArrowLeft) tr -= 1; if (keys.KeyD||keys.ArrowRight) tr += 1;
+  if (joy.id!==null){ f = joy.y; tr = joy.x; }
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g=>g) : null;
+  if (gp){
+    const ax = Math.abs(gp.axes[0])>0.12 ? gp.axes[0] : 0, ay = Math.abs(gp.axes[1])>0.12 ? -gp.axes[1] : 0;
+    if (ax || ay){ f = ay; tr = ax; if (!driving) takeControl(); }
+    const a = gp.buttons[0] && gp.buttons[0].pressed, b = gp.buttons[1] && gp.buttons[1].pressed;
+    if (a && !padPrev.a) grab(); if (b && !padPrev.b) release(); padPrev = { a, b };
+  }
+  const slow = keys.ShiftLeft || keys.ShiftRight ? 0.4 : 1;
+  const A = robots[0];
+  const nh = A.h + tr*2.2*dt*slow;
+  let nx = A.x + Math.cos(nh)*f*45*dt*slow, ny = A.y + Math.sin(nh)*f*45*dt*slow;
+  nx = Math.max(-10, Math.min(FIELD+10, nx)); ny = Math.max(-10, Math.min(FIELD+10, ny));
+  placeRobot(A, nx, ny, nh);
+  if (A.carry){ const tip = clawTip(A); A.carry.mesh.position.set(tip[0]-C, A.liftH-2.4, tip[1]-C); A.carry.mesh.rotation.y = -A.h; }
+  const g = lineGap(nx, ny, nh);  /* [FIX 9] 用車身＋夾爪正投影計算 */
+  document.getElementById('hudInfo').textContent = g < 0 ? '注意：正投影已碰到中線（探勘時段會扣分）！' : `離中線 ${g.toFixed(0)} cm`;
+}
+
+/* =========================================================
+   面板內容
+   ========================================================= */
+const body = document.getElementById('panelBody');
+let currentCard = null;
+function renderGuide(){
+  document.getElementById('panelTitle').textContent = '規則導讀';
+  scen = null; calc = null;
+  const cards = CARDS.filter(c=>!c.hs || group==='hs'), seen = cards.filter(c=>prog.cards[c.id]).length;
+  let h = `<div class="sec">學習進度（存在這台裝置）</div><table class="t">
+    <tr><td>① 規則卡</td><td class="num">看過 ${seen} / ${cards.length} 張</td></tr>
+    <tr><td>② 裁判情境題</td><td class="num">${prog.scenTotal ? '最高 '+prog.scenBest+' / '+prog.scenTotal : '還沒做'}</td></tr>
+    <tr><td>③ 計分練習</td><td class="num">${prog.calcTry ? '做了 '+prog.calcTry+' 題，一次答對 '+prog.calcOk+' 題' : '還沒做'}</td></tr>
+    <tr><td>④ 規則小測驗</td><td class="num">${prog.quizBest ? '最高 '+prog.quizBest+' / 10' : '還沒做'}</td></tr>
+    <tr><td>⑤ 探勘規劃</td><td class="num">上方「探勘規劃」分頁</td></tr></table>`;
+  h += '<div class="row" style="margin-top:8px"><button class="btn pri" id="scenBtn">② 裁判情境題</button><button class="btn" id="calcBtn">③ 計分練習</button><button class="btn" id="quizBtn">④ 小測驗</button></div>';
+  h += '<div class="sec">① 規則卡（建議從上往下看）</div>';
+  cards.forEach(c=>{ h += `<div class="card ${currentCard===c.id?'on':''}" data-card="${c.id}"><h4>${prog.cards[c.id] ? '<span class="pos">✓</span> ' : ''}${c.t}</h4><p>${c.s}</p></div>`; });
+  h += '<div class="row"><button class="btn sm" id="resetProg">清除學習紀錄</button></div>';
+  h += '<p class="note">場地依規則圖換算；石柱、掛鉤方塊位置、橫臂高度、出發區大小為推測值。僅供練習，以大會公告為準。</p>';
+  body.innerHTML = h;
+  body.querySelectorAll('[data-card]').forEach(el=>el.addEventListener('click', ()=>openCard(el.dataset.card)));
+  document.getElementById('quizBtn').addEventListener('click', startQuiz);
+  document.getElementById('scenBtn').addEventListener('click', startScen);
+  document.getElementById('calcBtn').addEventListener('click', ()=>startCalc('explore'));
+  document.getElementById('resetProg').addEventListener('click', e=>{
+    if (e.target.dataset.sure){ prog = { cards:{}, quizBest:0, scenBest:0, scenTotal:0, calcOk:0, calcTry:0 }; saveProg(); renderGuide(); }
+    else { e.target.dataset.sure = '1'; e.target.textContent = '再按一次確認清除'; }
+  });
+}
+function openCard(id){
+  const c = CARDS.find(x=>x.id===id); currentCard = id; driving = false; markCard(id); scen = null; calc = null;
+  robots.forEach(r=>{ r.group.rotation.x = 0; r.group.position.y = 0; }); document.getElementById('hudInfo').style.color = '';
+  clearHi(); c.hi.forEach(k=>HI[k]());
+  let h = `<div class="row"><button class="btn sm" id="backBtn">← 全部規則卡</button></div><h3 style="margin:8px 0">${c.t}</h3><div class="desc">${c.body()}</div>`;
+  if (c.demo) h += '<div class="row" style="margin-top:8px"><button class="btn pri" id="replay">重播示範</button><button class="btn" id="stopD">停止</button></div>';
+  h += '<p class="note">按方向鍵或推搖桿可以停止示範，自己開藍隊 A 車試駕。</p>';
+  body.innerHTML = h;
+  document.getElementById('backBtn').addEventListener('click', ()=>{ currentCard = null; clearHi(); stopDemo(); resetObjects(); resetRobots(); robots.forEach(r=>{ r.group.rotation.x = 0; r.group.position.y = 0; }); updateHud(); renderGuide(); });
+  if (c.demo){ document.getElementById('replay').addEventListener('click', ()=>startDemo(c.demo)); document.getElementById('stopD').addEventListener('click', ()=>{ stopDemo(); }); startDemo(c.demo); }
+  else { stopDemo(); resetObjects(); resetRobots(); showTag(null); }
+  if (innerWidth < 1024 && c.demo) setPanel(false);
+}
+
+function taskRow(list, i, prefix){
+  const t = list[i] || {cube:'', dest:''};
+  const opt = (v, s)=>`<option value="${v}" ${t.cube===v?'selected':''}>${s}</option>`;
+  const dopt = (v, s)=>`<option value="${v}" ${t.dest===v?'selected':''}>${s}</option>`;
+  return `<div class="task">${i+1}. <select data-k="${prefix}" data-i="${i}" data-f="cube"><option value="">（不排）</option>${opt('F','① 地板')}${opt('L','② 長掛鉤')}${opt('S','③ 短掛鉤')}</select> → <select data-k="${prefix}" data-i="${i}" data-f="dest"><option value="">—</option>${dopt('B','基地')}${dopt('Z','出發區')}</select></div>`;
+}
+function renderPlan(){
+  document.getElementById('panelTitle').textContent = '探勘規劃（藍聯盟）';
+  let h = '<div class="sec">快速套用打法</div><div class="row">';
+  Object.entries(PRESETS).forEach(([k,p])=>{ if (group!=='hs' && (k==='one'||k==='two')) return; h += `<button class="btn sm" data-preset="${k}">${p.name}</button>`; });
+  h += '</div>';
+  cfg.robots.forEach((rc, ri)=>{
+    const nm = ri===0 ? 'A' : 'B';
+    h += `<div class="robot"><h5>車 ${nm}</h5>`;
+    h += `<div class="row">出發區 <select data-r="${ri}" data-f="zone"><option value="0" ${rc.zone===0?'selected':''}>左側</option><option value="1" ${rc.zone===1?'selected':''}>下方</option></select>
+      <label><input type="checkbox" data-r="${ri}" data-f="hook" ${rc.hook?'checked':''}> 升降夾爪（可拿掛鉤方塊）</label></div>`;
+    if (group==='hs') h += `<div class="row">鏡頭 <select data-r="${ri}" data-f="camera"><option value="none" ${rc.camera==='none'?'selected':''}>不裝</option><option value="pre" ${rc.camera==='pre'?'selected':''}>開賽前就讀好（0 秒）</option><option value="after" ${rc.camera==='after'?'selected':''}>開賽後開近再讀（+${cfg.readTime} 秒）</option></select></div>`;
+    if (rc.camera!=='none' && group==='hs'){
+      [1,2,3].forEach(tg=>{ h += `<div class="tagcol"><b style="color:var(--amber)">抽到 ${tg} 號時</b>（指定 ${KIND_NAME[TAG_CUBE[tg]]}）`; for (let i=0;i<3;i++) h += taskRow(rc.byTag[tg]||[], i, `${ri}:t${tg}`); h += '</div>'; });
+    } else {
+      h += '<div class="tagcol">任務順序（不論抽到幾號都一樣）'; for (let i=0;i<3;i++) h += taskRow(rc.tasks, i, `${ri}:fx`); h += '</div>';
+    }
+    h += '</div>';
+  });
+  h += `<div class="sec">機器人性能</div>
+    <div class="row">移動速度 <input type="number" id="cSpeed" value="${cfg.speed}" min="10" max="80" style="width:60px"> cm/s　夾取 <input type="number" id="cGrab" value="${cfg.grab}" min="0.2" max="5" step="0.1" style="width:56px"> 秒　放下 <input type="number" id="cRel" value="${cfg.release}" min="0.2" max="5" step="0.1" style="width:56px"> 秒</div>`;
+  h += '<div class="sec">執行</div><div class="row">';
+  if (group==='hs') h += '<button class="btn pri" id="runRand">抽籤並執行</button><select id="manTag"><option value="1">指定 1 號</option><option value="2">指定 2 號</option><option value="3">指定 3 號</option></select><button class="btn" id="runMan">用指定號碼執行</button>';
+  else h += '<button class="btn pri" id="runRand">執行 30 秒</button>';
+  h += '</div><div class="row"><button class="btn amb" id="evBtn">' + (group==='hs' ? '三種號碼都試一次（看平均）' : '直接算分') + '</button><button class="btn" id="spdBtn">播放速度 ×1</button></div>';
+  h += '<div id="evOut"></div><div class="sec">執行紀錄</div><div id="log">・尚未執行。</div>';
+  h += '<p class="note">本模擬只算探勘時段分數（賽季規則 5.1.1–5.1.3、5.2.1、5.2.7），會檢查車身與夾爪的正投影是否碰到中線。路線以直線計算，兩台藍車會互相讓路（不計和紅隊的碰撞與推擠）；掛鉤方塊位置、③ 在 ② 內側的掛法、橫臂高度為推測值。</p>';
+  body.innerHTML = h;
+  bindPlan();
+}
+function bindPlan(){
+  body.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click', ()=>{ cfg.robots = JSON.parse(JSON.stringify(PRESETS[b.dataset.preset].robots)); renderPlan(); resetObjects(); resetRobots(); }));
+  body.querySelectorAll('[data-r]').forEach(el=>el.addEventListener('change', ()=>{
+    const rc = cfg.robots[+el.dataset.r], f = el.dataset.f;
+    if (f==='zone') rc.zone = +el.value; else if (f==='hook') rc.hook = el.checked; else if (f==='camera'){ rc.camera = el.value; if (rc.camera!=='none' && !rc.byTag[1].length && !rc.byTag[2].length && !rc.byTag[3].length){ [1,2,3].forEach(t=>rc.byTag[t] = JSON.parse(JSON.stringify(rc.tasks))); } }
+    renderPlan();
+  }));
+  body.querySelectorAll('select[data-k]').forEach(el=>el.addEventListener('change', ()=>{
+    const [ri, key] = el.dataset.k.split(':'), rc = cfg.robots[+ri], i = +el.dataset.i;
+    const list = key==='fx' ? rc.tasks : (rc.byTag[+key.slice(1)] = rc.byTag[+key.slice(1)] || []);
+    while (list.length <= i) list.push({cube:'', dest:''});
+    list[i][el.dataset.f] = el.value;
+    if (el.dataset.f==='cube' && el.value && !list[i].dest) list[i].dest = 'B';
+    if (el.dataset.f==='cube' && !el.value) list[i].dest = '';
+    renderPlan();
+  }));
+  document.getElementById('cSpeed').addEventListener('change', e=>cfg.speed = Math.max(10, Math.min(80, +e.target.value||30)));
+  document.getElementById('cGrab').addEventListener('change', e=>cfg.grab = Math.max(0.2, +e.target.value||1.5));
+  document.getElementById('cRel').addEventListener('change', e=>cfg.release = Math.max(0.2, +e.target.value||1));
+  document.getElementById('runRand').addEventListener('click', ()=>startRun(group==='hs' ? 1+Math.floor(Math.random()*3) : 1));
+  const rm = document.getElementById('runMan'); if (rm) rm.addEventListener('click', ()=>startRun(+document.getElementById('manTag').value));
+  document.getElementById('evBtn').addEventListener('click', expectedValue);
+  document.getElementById('spdBtn').addEventListener('click', e=>{ const s = playSpeed===1 ? 2 : playSpeed===2 ? 4 : 1; playSpeed = s; e.target.textContent = '播放速度 ×'+s; });
+}
+let playSpeed = 1;
+function expectedValue(){
+  const tags = group==='hs' ? [1,2,3] : [1];
+  const res = tags.map(t=>({ t, s: simulate(cfg, t).score.total }));
+  const avg = res.reduce((a,b)=>a+b.s,0)/res.length;
+  let h = '<div class="sec">' + (group==='hs' ? '三種號碼的結果' : '計算結果') + '</div><table class="t"><tr>' + (group==='hs'?'<th>抽到</th>':'') + '<th class="num">探勘得分</th></tr>';
+  res.forEach(r=>{ h += '<tr>' + (group==='hs'?`<td>${r.t} 號</td>`:'') + `<td class="num">${r.s}</td></tr>`; });
+  if (group==='hs') h += `<tr><th>平均（期望值）</th><th class="num">${Math.round(avg)}</th></tr><tr><td>最低分</td><td class="num">${Math.min(...res.map(r=>r.s))}</td></tr>`;
+  h += '</table>';
+  document.getElementById('evOut').innerHTML = h;
+}
+
+/* =========================================================
+   [v1.4] 自學功能：學習進度、題庫隨機、答錯帶回規則卡、裁判情境題、計分練習
+   ========================================================= */
+/* ---------- 學習進度（存在學生自己的瀏覽器；無法存時照常運作） ---------- */
+const STORE_KEY = 'marc2027_progress_v1';
+let prog = { cards:{}, quizBest:0, scenBest:0, scenTotal:0, calcOk:0, calcTry:0 };
+try { const sv = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (sv) prog = Object.assign(prog, sv); } catch(e){}
+function saveProg(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(prog)); } catch(e){} }
+function markCard(id){ if (!prog.cards[id]){ prog.cards[id] = 1; saveProg(); } }
+function cardTitle(id){ const c = CARDS.find(x=>x.id===id); return c ? c.t : ''; }
+function shuffle(a){ a = a.slice(); for (let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+/* 選項打亂：回傳 { o, a } */
+function shuffleOpts(q){ const idx = shuffle(q.o.map((_,i)=>i)); return { o: idx.map(i=>q.o[i]), a: idx.indexOf(q.a) }; }
+/* 跳回規則卡 */
+function goCard(id){
+  ['quizM','resM'].forEach(m=>document.getElementById(m).classList.remove('on'));
+  scen = null; calc = null;
+  if (mode!=='guide') setMode('guide');
+  setPanel(true); openCard(id);
+}
+
+/* ---------- 題庫（依賽季規則與競賽通則原文） ---------- */
+const QUIZ_ALL = [
+  { q:'探勘時段要怎麼啟動機器人？', o:['搖桿任意鍵','按搖桿 △ 一鍵啟動','裁判幫忙按','推搖桿前進'], a:1, e:'比賽開始鈴響時，隊伍統一按搖桿 △ 一鍵啟動，之後到爭奪時段提示音前不能再碰搖桿（緊急停止鍵除外）。', card:'time' },
+  { q:'「佔領時段」是哪一段時間？', o:['開場前 30 秒','中間 1 分鐘','最後 30 秒','整個爭奪時段'], a:2, e:'佔領時段是爭奪時段的最後 30 秒。', card:'time' },
+  { q:'探勘時段結束後、爭奪時段提示音前，機器人還在動，會怎樣？', o:['沒關係','每次扣 100','扣 300','直接判負'], a:1, e:'爭奪時段起始鈴響前提前遙控或仍在動作，每次扣 100（5.2.3）。', card:'time' },
+  { q:'探勘時段把一顆掛鉤方塊從三叉戟取下並放進基地（非指定方塊），回合結束時還在基地，共幾分？', o:['300','400','500','600'], a:2, e:'移除 100＋探勘安置 300＋回合結束在基地 100＝500。', card:'cube' },
+  { q:'對手把我方基地裡的方塊推出基地，會怎樣？', o:['對手可以拿走','由裁判放回我方基地','方塊作廢','對手扣 500'], a:1, e:'方塊進了基地後，被敵隊移出會由裁判放回原基地（4.1.5、4.3.2）。', card:'cube' },
+  { q:'我方自己不小心把基地裡的方塊推出基地，會怎樣？', o:['裁判放回','任一聯盟都可以夾取使用','直接得分','我方扣 100'], a:1, e:'自身隊伍意外或被迫推出基地的物件，任一聯盟都可以夾取使用（4.3.2）。', card:'cube' },
+  { q:'方塊怎樣才算「成功安置」在基地？', o:['碰到基地邊框','本體接觸基地內地墊，且沒被機器人夾住或撐著','在基地上方就算','機器人進到基地'], a:1, e:'方塊本體接觸基地內地墊，且不再被機器人夾取、控制或支撐（4.1.4）。', card:'cube' },
+  { q:'機器人用車身推著一顆方塊前進，算不算「控制」這顆方塊？', o:['算','不算','要夾住才算','由隊伍自己決定'], a:0, e:'方塊因機器人動作離開原位並隨機器人移動，就算控制；推也算（4.1.2）。', card:'hold' },
+  { q:'超持方塊時又讓它得分，每顆額外再扣幾分？', o:['50','100','150','200'], a:2, e:'超持每顆扣 100；在超持情況下得分，每顆再扣 150（5.2.1）。', card:'hold' },
+  { q:'從三叉戟取下方塊時同時碰到兩顆，離開三叉戟後最晚幾秒內要恢復只控制一顆？', o:['1 秒','2 秒','5 秒','不用恢復'], a:1, e:'取下時允許接觸複數方塊，但離開三叉戟後 2 秒內要恢復單一控制（4.1.3）。', card:'hold' },
+  { q:'海洋核心在回合結束時放在己方基地，得幾分？', o:['100','200','300','400'], a:2, e:'海洋核心安置 300 分。', card:'core' },
+  { q:'重置卡在什麼情況下可以用？', o:['翻倒在場上時','被推出或掉出方形地墊時','任何時候','只有探勘時段'], a:1, e:'機器人被推出或掉出地墊後，才能把重置卡交給裁判重新入場（4.2.2）。', card:'reset' },
+  { q:'每使用一張重置卡，會發生什麼？', o:['自己扣 50','對手得 50','沒有影響','對手扣 50'], a:1, e:'每使用一張重置卡，讓對手聯盟獲得 50 分（5.1.10）。', card:'reset' },
+  { q:'重置保護什麼時候會消失？', o:['重置後 10 秒','5 秒緩衝結束，或機器人駛離出發區','對手碰到它時','回合結束'], a:1, e:'放入出發區起算 5 秒緩衝結束，或正投影不再完全在出發區內，保護就消失（4.2.3）。', card:'reset' },
+  { q:'佔領時段鈴響後，機器人掉出場地，可以用重置卡嗎？', o:['可以','不可以','裁判同意就可以','對手同意就可以'], a:1, e:'探勘時段內及佔領時段鈴響後，都不能使用重置卡（4.2.6）。', card:'reset' },
+  { q:'回合結束時，我方一台機器人在場外，會怎樣？', o:['我方扣 50','對手得 50','沒有影響','我方扣 100'], a:1, e:'回合結束時機器人掉出或被推出地墊，每台讓對手聯盟得 50（5.1.6）。', card:'reset' },
+  { q:'沒有交重置卡就伸手去碰場上的機器人，會怎樣？', o:['沒關係','扣 50','強制停機移除至場外','黃牌但可繼續'], a:2, e:'未將重置卡交付裁判即接觸機器人，視同觸碰場內道具，強制停機移除至場外（4.2.6）。', card:'reset' },
+  { q:'佔領時段，碰到正投影接觸「己方懸掛禁區線」的對手，扣幾分？', o:['100','200','300','500'], a:3, e:'懸掛禁區保護違規扣 500（5.2.6）。', card:'hang' },
+  { q:'兩台機器人都吊掛成功，吊掛相關共得幾分？', o:['400','800','1000','1200'], a:2, e:'每台 400，兩台 800，再加雙台獎勵 200，共 1000。', card:'hangScore' },
+  { q:'三叉戟上還有方塊時，在佔領時段前就去吊掛，扣幾分？', o:['100','200','300','不扣'], a:1, e:'違規提前吊掛扣 200（5.2.5）。', card:'hangScore' },
+  { q:'佔領時段內，三叉戟頂端還有海洋核心，這時去吊掛會怎樣？', o:['扣 200','扣 500','可以吊，不扣分','要先拿走核心才能吊'], a:2, e:'「違規提前吊掛」只限佔領時段開始前；佔領時段內隨時可以吊（3.4.2、5.2.5）。', card:'hangScore' },
+  { q:'沒吊上，但回合結束時停在己方懸掛禁區線上、沒越過中線，每台得幾分？', o:['0','50','100','200'], a:2, e:'回合結束定位每台 100 分；已計吊掛分的機器人不另計（5.1.9）。', card:'hangScore' },
+  { q:'探勘時段正投影碰到白色中線，但沒碰到對方半場任何東西，扣幾分？', o:['不扣','100','200','300'], a:1, e:'探勘越線未觸對方扣 100（5.2.2）。', card:'cross' },
+  { q:'探勘時段越過中線，還碰到對方半場的方塊，扣幾分？', o:['100','200','300','500'], a:2, e:'越線同時碰到對方半場物體（方塊、對方機器人）扣 300（5.2.2）。', card:'cross' },
+  { q:'聯盟基地的邊框頂部高出地墊幾公分？', o:['4.8','8.2','10','12'], a:1, e:'基地邊框頂部高於地墊 8.2 cm，放方塊時夾爪要越過它。', card:'field' },
+  { q:'機器人起始尺寸的限制是？', o:['長寬各 30 cm','長寬各 32 cm、高度不限','長寬高各 32 cm','沒有限制'], a:1, e:'回合開始前要收整在長、寬各 32 cm 內，高度不限，啟動後可以展開。', card:'spec' },
+  { q:'行走馬達最多可以用幾顆？', o:['1 顆','2 顆','4 顆','不限'], a:1, e:'行走馬達限 MATRIX TT／TT Encoder，最多 2 顆。', card:'spec' },
+  { q:'伺服馬達的扭力上限是多少？', o:['10 kg-cm','15 kg-cm','25 kg-cm','不限'], a:2, e:'伺服馬達扭力不超過 25 kg-cm，只能做機構動作。', card:'spec' }
+];
+const QUIZ_HS = [
+  { q:'【國高中組】抽到 2 號 April Tag，指定的是哪一顆方塊？', o:['① 地板方塊','② 長掛鉤方塊','③ 短掛鉤方塊','海洋核心'], a:1, e:'1 號地板、2 號長掛鉤（橫臂外側）、3 號短掛鉤（橫臂內側）。', card:'tag' },
+  { q:'【國高中組】指定方塊要放到哪裡才得 400 分？', o:['己方基地','己方任一出發區','三叉戟下','對方基地'], a:1, e:'探勘時段指定方塊的得分區域改成己方出發區；放進基地不算分，還會被扣 200。', card:'tag' },
+  { q:'【國高中組】指定方塊沒有在探勘時段送進出發區，會怎樣？', o:['不扣分','扣 100','扣 200','扣 400'], a:2, e:'指定方塊未置入出發區扣 200（5.2.7）。', card:'tag' },
+  { q:'【國高中組】抽到 3 號，把 ③ 從三叉戟取下送進出發區，這顆方塊在探勘時段共得幾分？', o:['300','400','500','600'], a:2, e:'移除 100＋置入出發區 400＝500（4.4.5）。', card:'tag' },
+  { q:'【國高中組】抽籤後，選手可以撥開關換成對應號碼的程式嗎？', o:['可以','不可以，要靠車上鏡頭自己判讀','裁判同意就可以','只能換一次'], a:1, e:'抽籤後只能按 △ 啟動，不能用撥碼、換程式等方式指定目標，要由機器人以車載鏡頭自主判讀（4.4.1）。', card:'tag' },
+  { q:'【國高中組】機器人重量上限（含電池）是多少？', o:['1200 g','1800 g','2200 g','不限'], a:1, e:'國高中組 1800 g；國小組依更新公告第 1 號放寬為 2200 g。', card:'spec' }
+];
+const QUIZ_ES = [
+  { q:'【國小組】機器人重量上限（含電池）是多少？', o:['1200 g','1800 g','2200 g','不限'], a:2, e:'規則更新公告第 1 號把國小組重量上限放寬為 2200 g。', card:'spec' },
+  { q:'【國小組】探勘時段把三叉戟上的方塊送進基地，每顆共得幾分？', o:['300','400','500','100'], a:1, e:'移除 100＋探勘安置 300＝400。國小組沒有 April Tag 任務，送進基地照常計分。', card:'cube' }
+];
+let quiz = null;
+function startQuiz(){
+  const pool = QUIZ_ALL.concat(group==='hs' ? QUIZ_HS : QUIZ_ES);
+  quiz = { list: shuffle(pool).slice(0,10).map(q=>Object.assign({}, q, shuffleOpts(q))), i:0, ok:0, answered:false, done:false };
+  document.getElementById('qNext').style.display = '';
+  showQ(); document.getElementById('quizM').classList.add('on');
+}
+function showQ(){
+  const q = quiz.list[quiz.i]; quiz.answered = false;
+  document.getElementById('qTitle').textContent = `第 ${quiz.i+1} 題｜${q.q}`;
+  document.getElementById('qBody').innerHTML = q.o.map((o,k)=>`<button class="btn quizopt" data-o="${k}">${String.fromCharCode(65+k)}. ${o}</button>`).join('') + '<div id="qExp" class="desc" style="margin-top:8px"></div>';
+  document.getElementById('qScore').textContent = `答對 ${quiz.ok} / ${quiz.list.length}`;
+  document.getElementById('qNext').textContent = quiz.i === quiz.list.length-1 ? '看結果' : '下一題';
+  document.querySelectorAll('#qBody [data-o]').forEach(b=>b.addEventListener('click', ()=>{
+    if (quiz.answered) return; quiz.answered = true; const k = +b.dataset.o;
+    if (k===q.a){ b.classList.add('ok'); quiz.ok++; } else { b.classList.add('bad'); document.querySelector(`#qBody [data-o="${q.a}"]`).classList.add('ok'); }
+    const link = `<button class="btn sm" data-go="${q.card}" style="margin-top:6px">${k===q.a ? '看相關規則卡' : '回去看'}〈${cardTitle(q.card)}〉</button>`;
+    document.getElementById('qExp').innerHTML = (k===q.a ? '<b class="pos">答對！</b> ' : '<b class="neg">再想想。</b> ') + q.e + '<br>' + link;
+    document.querySelector('#qExp [data-go]').addEventListener('click', e=>goCard(e.target.dataset.go));
+    document.getElementById('qScore').textContent = `答對 ${quiz.ok} / ${quiz.list.length}`;
+  }));
+}
+document.getElementById('qNext').addEventListener('click', ()=>{
+  if (!quiz || quiz.done) return;
+  if (!quiz.answered){ document.getElementById('qExp').innerHTML = '<span class="neg">先選一個答案。</span>'; return; }
+  if (quiz.i < quiz.list.length-1){ quiz.i++; showQ(); return; }
+  quiz.done = true; prog.quizBest = Math.max(prog.quizBest, quiz.ok); saveProg();
+  document.getElementById('qTitle').textContent = `測驗完成：答對 ${quiz.ok} / ${quiz.list.length}`;
+  document.getElementById('qBody').innerHTML = `<p class="desc">最高紀錄：${prog.quizBest} / 10。每次會從 ${QUIZ_ALL.length + (group==='hs'?QUIZ_HS.length:QUIZ_ES.length)} 題中隨機抽 10 題，可以多做幾次。</p><button class="btn pri" id="qAgain">再做一次</button>`;
+  document.getElementById('qAgain').addEventListener('click', startQuiz);
+  document.getElementById('qNext').style.display = 'none';
+  if (mode==='guide' && !currentCard) renderGuide();
+});
+
+/* ---------- 裁判情境題 ---------- */
+/* 在場地上擺出畫面：A＝藍 A 車、R1＝紅 1 車；pose = [x, y, 朝向弧度] */
+const HD = { toLineB: Math.atan2(-S2, S2), toLineR: Math.atan2(S2, -S2), toC_B: Math.atan2(DIR_R[1], DIR_R[0]), toC_R: Math.atan2(DIR_B[1], DIR_B[0]) };
+function offLine(base, d, side){ const n = side==='blue' ? [-S2, S2] : [S2, -S2]; return [base[0]+n[0]*d, base[1]+n[1]*d]; }
+function setScene(o){
+  stopDemo(); play = null; simStarted = false; driving = false; clearHi(); resetObjects(); resetRobots(); showTag(null);
+  robots.forEach(r=>{ r.group.rotation.x = 0; r.group.position.y = 0; });
+  if (o.A){ placeRobot(robots[0], o.A[0], o.A[1], o.A[2]); if (o.A[3]!==undefined) setLift(robots[0], o.A[3]); if (o.A[4]) robots[0].group.position.y = o.A[4]; }
+  if (o.R1){ placeRobot(robots[2], o.R1[0], o.R1[1], o.R1[2]); }
+  if (o.flipA){ robots[0].group.rotation.x = Math.PI; robots[0].group.position.y = 11; }
+  if (o.cubes) Object.entries(o.cubes).forEach(([id,p])=>{ const m = OBJ[id].mesh; m.position.set(p[0]-C, p[2]||0, p[1]-C); });
+  if (o.blueInBase) ['F','L','S'].forEach((k,i)=>{ const sl = slotPos('B', i, 0); OBJ['b'+k].mesh.position.set(sl[0]-C, 0.6, sl[1]-C); });
+  if (o.tag) showTag(o.tag);
+  (o.hi||[]).forEach(f=>f());
+  document.getElementById('hudTime').textContent = o.clock || '2:30';
+  const info = document.getElementById('hudInfo'); info.style.color = ''; info.textContent = o.phase || '';
+}
+const hangPose = (()=>{ const b = pt(39, DIR_B); return [b[0], b[1], HD.toC_B, ARM_H+0.8-8, 8]; })();
+const SCEN = [
+  { t:'探勘時段 0:12', q:'A 車的夾爪前端壓到白色中線，但沒碰到對方半場任何東西。', o:['不扣分','扣 100','扣 300','扣 500'], a:1, card:'cross',
+    e:'探勘時段正投影接觸白色中線，但未碰到對方半場物體，扣 100（5.2.2）。',
+    set:()=>setScene({ clock:'2:12', phase:'探勘時段（自主）', A:[...offLine([70,70], 19.2, 'blue'), HD.toLineB], hi:[()=>hiLine([0,0],[FIELD,FIELD],6,hiMatR)] }) },
+  { t:'探勘時段 0:20', q:'A 車越過中線約 5 cm，夾爪碰到停在對方半場的紅 1 車。', o:['扣 100','扣 300','扣 500','不扣分，紅 1 也在線附近'], a:1, card:'cross',
+    e:'越線同時碰到對方半場物體（方塊、對方機器人），扣 300（5.2.2）。',
+    set:()=>setScene({ clock:'2:10', phase:'探勘時段（自主）', A:[...offLine([70,70], 14, 'blue'), HD.toLineB], R1:[...offLine([70,70], 17.5, 'red'), Math.PI/4], hi:[()=>hiLine([0,0],[FIELD,FIELD],6,hiMatR)] }) },
+  { t:'探勘時段結束', q:'探勘 30 秒結束鈴響了，A 車的程式還沒停，車子繼續往前開了 1 秒。', o:['不扣分','扣 100','扣 300','直接判負'], a:1, card:'time',
+    e:'爭奪時段起始鈴響前，機器人提前遙控或仍在動作，每次扣 100（5.2.3）。程式要在 30 秒內自己停下。',
+    set:()=>setScene({ clock:'2:00', phase:'緩衝：等待爭奪時段提示音', A:[60, 120, HD.toLineB] }) },
+  { t:'爭奪時段 1:20', q:'紅 1 剛用重置卡回到出發區 3 秒、還沒駛離。A 車撞到它，但沒讓它掉出場地。', o:['不扣分','扣 100','扣 300','扣 500'], a:1, card:'reset',
+    e:'接觸受重置保護的對手，未使其掉出場地，扣 100（5.2.4）。保護在 5 秒緩衝結束或駛離出發區時才消失。',
+    set:()=>setScene({ clock:'1:20', phase:'爭奪時段｜紅 1 重置保護中（第 3 秒）', R1:[GEO.red.zones[0].c[0], GEO.red.zones[0].c[1], HD.toC_R], A:[GEO.red.zones[0].c[0]-34, GEO.red.zones[0].c[1], 0], hi:[()=>hiRect(GEO.red.zones[0].c, ROBOT, ROBOT)] }) },
+  { t:'爭奪時段 1:20', q:'同樣是剛重置 3 秒的紅 1，這次 A 車把它推出場地。', o:['扣 100','扣 300','扣 500','不扣分'], a:1, card:'reset',
+    e:'接觸受重置保護的對手並使它掉出場地，扣 300（5.2.4）。被推出的紅 1 還可以無條件再放回出發區（4.2.5）。',
+    set:()=>setScene({ clock:'1:20', phase:'爭奪時段｜紅 1 重置保護中（第 3 秒）', R1:[GEO.red.zones[0].c[0]+10, GEO.red.zones[0].c[1], HD.toC_R], A:[GEO.red.zones[0].c[0]-24, GEO.red.zones[0].c[1], 0], hi:[()=>hiRect(GEO.red.zones[0].c, ROBOT, ROBOT)] }) },
+  { t:'爭奪時段 1:15', q:'紅 1 重置後已經開出出發區一半（正投影不再完全在出發區內），第 2 秒時 A 車撞到它。', o:['扣 100，因為還沒滿 5 秒','不扣分，保護已經消失','扣 300','扣 500'], a:1, card:'reset',
+    e:'重置保護在「5 秒緩衝結束」或「正投影未完全在出發區內」時就消失，兩個條件先到先算（4.2.3）。',
+    set:()=>setScene({ clock:'1:15', phase:'爭奪時段｜紅 1 已駛出出發區', R1:[GEO.red.zones[0].c[0]-18, GEO.red.zones[0].c[1]+6, Math.PI], A:[GEO.red.zones[0].c[0]-52, GEO.red.zones[0].c[1]+6, 0], hi:[()=>hiRect(GEO.red.zones[0].c, ROBOT, ROBOT)] }) },
+  { t:'爭奪時段 1:40', q:'A 車用車身推著兩顆方塊一起前進。', o:['不扣分，沒有夾住','扣 100','扣 200','扣 300'], a:1, card:'hold',
+    e:'推也算控制。同時控制兩顆，超持一顆，扣 100；如果這樣推進基地得分，每顆再扣 150（4.1.2、5.2.1）。',
+    set:()=>{ const x = 70, y = 150; setScene({ clock:'1:40', phase:'爭奪時段', A:[x, y, 0], cubes:{ bF:[x+18, y-4, 0], p4:[x+18, y+4, 0] } }); } },
+  { t:'探勘時段 0:08', q:'A 車從橫臂取 ② 時夾爪同時碰到 ③，離開三叉戟後 1 秒就把 ③ 放掉，只帶走 ②。', o:['扣 100','扣 250','不扣分','扣 300'], a:2, card:'hold',
+    e:'從三叉戟取下方塊時允許接觸複數方塊，只要離開三叉戟後 2 秒內恢復單一控制就不算超持（4.1.3）。',
+    set:()=>{ const ap = approachFor('L', false, [20,108]); setScene({ clock:'2:22', phase:'探勘時段（自主）', A:[ap.stand[0], ap.stand[1], headingTo(ap.stand, ap.cube), cubeHeight('L')] }); } },
+  { t:'佔領時段 0:20', q:'紅 1 已經開上紅方的懸掛禁區線。A 車從側面撞它。', o:['不扣分，還沒吊上去','扣 100','扣 300','扣 500'], a:3, card:'hang',
+    e:'佔領時段內，正投影接觸己方懸掛禁區線的機器人就受保護，碰它扣 500（3.5.2、5.2.6）。',
+    set:()=>{ const r = pt(30, DIR_R); setScene({ clock:'0:20', phase:'佔領時段', R1:[r[0], r[1], HD.toC_R], A:[r[0]+S2*34, r[1]+S2*34, Math.atan2(-S2,-S2)], hi:[()=>hiLine(GEO.red.hang[0], GEO.red.hang[1], 6, hiMatR)] }); } },
+  { t:'爭奪時段 1:00', q:'三叉戟頂端還有海洋核心。A 車把門架架上己方橫臂，把車體拉離地墊。', o:['不扣分','扣 200','扣 500','得 400'], a:1, card:'hangScore',
+    e:'佔領時段開始前，三叉戟上還有任何得分物件時，結構接觸橫臂並想借它撐重量，扣 200（5.2.5）。',
+    set:()=>setScene({ clock:'1:00', phase:'爭奪時段｜三叉戟上：海洋核心', A:hangPose, blueInBase:true, hi:[()=>HI.core()] }) },
+  { t:'佔領時段 0:15', q:'三叉戟頂端還有海洋核心。A 車把門架架上己方橫臂，把車體拉離地墊，到結束鈴響都沒掉下來。', o:['扣 200','可以吊，回合結束得 400','要先拿走核心才算','扣 500'], a:1, card:'hangScore',
+    e:'違規提前吊掛只限佔領時段之前。佔領時段內隨時可以吊，完全離開地墊、只靠橫臂支撐，得 400（5.1.7）。',
+    set:()=>setScene({ clock:'0:15', phase:'佔領時段｜三叉戟上：海洋核心（可以吊）', A:hangPose, blueInBase:true }) },
+  { t:'爭奪時段 0:50', q:'A 車翻倒了，但還在場地上。隊員拿著重置卡直接走過去把車扶正。', o:['可以，交了重置卡就好','不行：只有掉出地墊才能用重置卡；沒交卡就碰車會被強制停機移出','可以，但對手得 100','可以，但要等 5 秒'], a:1, card:'reset',
+    e:'重置卡只能在機器人被推出或掉出地墊後使用（4.2.2）；沒有交卡就碰場上的機器人，以強制停機移除至場外處分（4.2.6）。',
+    set:()=>setScene({ clock:'0:50', phase:'爭奪時段', A:[60, 120, 0.3], flipA:true }) },
+  { t:'佔領時段 0:15', q:'A 車在佔領時段被推出場地，到回合結束都在場外。', o:['可以用重置卡回場','不能重置；回合結束對手得 50','不能重置，但不影響分數','對手扣 50'], a:1, card:'reset',
+    e:'佔領時段鈴響後不能用重置卡（4.2.6）；回合結束時在場外，對手聯盟得 50（5.1.6）。',
+    set:()=>setScene({ clock:'0:15', phase:'佔領時段', A:[-20, 140, 0.4] }) },
+  { t:'爭奪時段 0:40', q:'A 車倒車時不小心把藍基地裡的一顆方塊推出基地。', o:['裁判會放回藍基地','這顆方塊現在任一聯盟都可以拿','方塊作廢','藍隊扣 100'], a:1, card:'cube',
+    e:'自身隊伍意外或被迫把物件推出基地，該物件可被任一聯盟夾取使用（4.3.2）。如果是敵隊推出的，才由裁判放回。',
+    set:()=>setScene({ clock:'0:40', phase:'爭奪時段', A:[46, 140, Math.PI*0.75], cubes:{ bF:[38, 150, 0] } }) },
+  { hs:true, t:'探勘時段結束', q:'抽到 2 號。A 車把 ② 從三叉戟取下，送進藍基地（不是出發區）。這顆 ② 對探勘分數的影響是？', o:['+400','+300','+100（移除）−200（未進出發區）＝−100','0'], a:2, card:'tag',
+    e:'指定方塊放進基地不算探勘安置分，但從三叉戟移除仍算 100；沒有送進出發區扣 200，合計 −100（4.4.5、5.2.7）。',
+    set:()=>{ const sl = slotPos('B', 0, 0); setScene({ clock:'2:00', phase:'探勘時段結束｜April Tag 2 號', tag:2, A:[BASE_CENTER.blue[0]+S2*30, BASE_CENTER.blue[1]-S2*30, Math.atan2(S2,-S2)], cubes:{ bL:[sl[0], sl[1], 0.6] }, hi:[()=>HI.zones()] }); } }
+];
+let scen = null;
+function startScen(){
+  const list = shuffle(SCEN.filter(s=>!s.hs || group==='hs')).map(s=>Object.assign({}, s, shuffleOpts(s)));
+  scen = { list, i:0, ok:0, answered:false };
+  if (mode!=='guide') setMode('guide');
+  renderScen();
+}
+function renderScen(){
+  const s = scen.list[scen.i]; scen.answered = false;
+  document.getElementById('panelTitle').textContent = '裁判情境題';
+  s.set();
+  let h = `<div class="row" style="justify-content:space-between"><button class="btn sm" id="scBack">← 結束</button><span class="mono" style="color:var(--dim)">第 ${scen.i+1} / ${scen.list.length} 題｜答對 ${scen.ok}</span></div>`;
+  h += `<div class="sec">${s.t}</div><div class="desc"><b>${s.q}</b><br>裁判會怎麼判？</div>`;
+  h += s.o.map((o,k)=>`<button class="btn quizopt" data-so="${k}">${String.fromCharCode(65+k)}. ${o}</button>`).join('');
+  h += '<div id="scExp" class="desc" style="margin-top:8px"></div><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn pri" id="scNext">' + (scen.i===scen.list.length-1 ? '看結果' : '下一題') + '</button></div>';
+  h += '<p class="note">畫面依推測的場地位置擺設，請以題目文字為準。</p>';
+  body.innerHTML = h;
+  document.getElementById('scBack').addEventListener('click', ()=>{ scen = null; clearHi(); resetObjects(); resetRobots(); robots.forEach(r=>{ r.group.rotation.x = 0; r.group.position.y = 0; }); updateHud(); renderGuide(); });
+  body.querySelectorAll('[data-so]').forEach(b=>b.addEventListener('click', ()=>{
+    if (scen.answered) return; scen.answered = true; const k = +b.dataset.so;
+    if (k===s.a){ b.classList.add('ok'); scen.ok++; } else { b.classList.add('bad'); body.querySelector(`[data-so="${s.a}"]`).classList.add('ok'); }
+    document.getElementById('scExp').innerHTML = (k===s.a ? '<b class="pos">判對了！</b> ' : '<b class="neg">裁判不是這樣判。</b> ') + s.e + `<br><button class="btn sm" data-go="${s.card}" style="margin-top:6px">${k===s.a ? '看相關規則卡' : '回去看'}〈${cardTitle(s.card)}〉</button>`;
+    document.querySelector('#scExp [data-go]').addEventListener('click', e=>goCard(e.target.dataset.go));
+  }));
+  document.getElementById('scNext').addEventListener('click', ()=>{
+    if (!scen.answered){ document.getElementById('scExp').innerHTML = '<span class="neg">先選一個答案。</span>'; return; }
+    if (scen.i < scen.list.length-1){ scen.i++; renderScen(); return; }
+    prog.scenBest = Math.max(prog.scenBest, scen.ok); prog.scenTotal = scen.list.length; saveProg();
+    body.innerHTML = `<div class="sec">情境題完成</div><div class="desc"><p>判對 <b>${scen.ok} / ${scen.list.length}</b> 題（最高紀錄 ${prog.scenBest}）。</p><p>判錯的題目，按題目下方的按鈕回去看對應規則卡。題目順序和選項每次都會打亂。</p></div><div class="row"><button class="btn pri" id="scAgain">再做一次</button><button class="btn" id="scHome">回規則導讀</button></div>`;
+    document.getElementById('scAgain').addEventListener('click', startScen);
+    document.getElementById('scHome').addEventListener('click', ()=>{ scen = null; resetObjects(); resetRobots(); robots.forEach(r=>{ r.group.rotation.x = 0; r.group.position.y = 0; }); updateHud(); renderGuide(); });
+  });
+  if (innerWidth < 1024) setPanel(true);
+}
+
+/* ---------- 計分練習（隨機產生一個場面，學生自己算） ---------- */
+let calc = null;
+function rnd(n){ return Math.floor(Math.random()*n); }
+function makeCalc(level){
+  const items = [], lines = []; const add = (name, pts)=>{ items.push([name, pts]); };
+  const hs = group==='hs', tag = hs ? 1+rnd(3) : 0, desig = hs ? TAG_CUBE[tag] : null;
+  const st = {}; let inBaseExplore = 0;
+  ['F','L','S'].forEach(k=>{ const r = Math.random(); st[k] = r < 0.25 ? 'home' : r < 0.6 ? 'B' : r < 0.85 ? 'Z' : 'field'; });
+  if (desig && Math.random() < 0.5) st[desig] = 'Z';
+  const where = { home: k=> k==='F' ? '還在地板原位' : '還掛在三叉戟上', B:()=>'送進藍基地', Z:()=>'送進藍出發區', field: k=> k==='F' ? '被推離原位，留在場上' : '取下後掉在場上' };
+  lines.push(hs ? `探勘時段抽到 April Tag <b>${tag} 號</b>（指定 ${KIND_NAME[desig]}）。` : '國小組沒有 April Tag 任務。');
+  ['F','L','S'].forEach(k=>{
+    lines.push(`${KIND_NAME[k]}：${where[st[k]](k)}`);
+    if (k!=='F' && st[k]!=='home') add(`${KIND_NAME[k]} 從三叉戟移除`, 100);
+    if (k===desig){ if (st[k]==='Z') add(`${KIND_NAME[k]} 指定方塊置入出發區`, 400); }
+    else if (st[k]==='B'){ add(`${KIND_NAME[k]} 探勘安置於基地`, 300); inBaseExplore++; }
+  });
+  if (desig && st[desig]!=='Z') add('指定方塊未置入出發區', -200);
+  if (level==='full'){
+    const endBase = inBaseExplore + rnd(4), core = Math.random() < 0.4, hang = rnd(3), pos = hang < 2 ? rnd(3 - hang) : 0;
+    const oppReset = rnd(3), oppOut = Math.random() < 0.3 ? 1 : 0, myReset = Math.random() < 0.3 ? 1 : 0;
+    const pens = shuffle([['超持方塊 1 顆', -100], ['碰到受重置保護的紅隊（沒掉出）', -100], ['違規提前吊掛', -200], ['碰到受懸掛保護的紅隊', -500]]).slice(0, rnd(2));
+    lines.push('—— 回合結束時 ——');
+    lines.push(`藍基地裡共有 <b>${endBase}</b> 顆方塊${core ? '，還有<b>海洋核心</b>' : ''}。`);
+    lines.push(`藍隊吊掛成功 <b>${hang}</b> 台；沒吊上但停在藍方懸掛禁區線上 <b>${pos}</b> 台。`);
+    lines.push(`紅隊這回合用了 <b>${oppReset}</b> 張重置卡${oppOut ? '，回合結束時有 <b>1</b> 台紅車在場外' : ''}。`);
+    if (myReset) lines.push('藍隊用了 1 張重置卡（這張是給紅隊加分，不影響藍隊）。');
+    pens.forEach(p=>lines.push(`藍隊犯規：${p[0]}。`));
+    if (endBase) add(`回合結束基地內方塊 ${endBase} 顆 × 100`, endBase*100);
+    if (core) add('海洋核心安置', 300);
+    if (hang) add(`吊掛 ${hang} 台 × 400`, hang*400);
+    if (hang===2) add('雙台吊掛獎勵', 200);
+    if (pos) add(`停在懸掛禁區線 ${pos} 台 × 100`, pos*100);
+    if (oppReset) add(`紅隊用重置卡 ${oppReset} 張 × 50`, oppReset*50);
+    if (oppOut) add('紅車回合結束在場外', 50);
+    pens.forEach(p=>add(p[0], p[1]));
+  }
+  return { level, lines, items, total: items.reduce((a,b)=>a+b[1],0), tries:0, done:false };
+}
+function startCalc(level){ calc = makeCalc(level); if (mode!=='guide') setMode('guide'); stopDemo(); clearHi(); resetObjects(); resetRobots(); renderCalc(); }
+function renderCalc(){
+  document.getElementById('panelTitle').textContent = '計分練習';
+  let h = `<div class="row" style="justify-content:space-between"><button class="btn sm" id="ccBack">← 結束</button><span class="mono" style="color:var(--dim)">累計答對 ${prog.calcOk} 題</span></div>`;
+  h += `<div class="sec">${calc.level==='full' ? '進階：整個回合' : '基礎：只算探勘時段'}｜藍聯盟得幾分？</div><div class="desc"><ul>` + calc.lines.map(l=>'<li>'+l+'</li>').join('') + '</ul></div>';
+  h += `<div class="row">藍聯盟${calc.level==='full' ? '這回合' : '探勘時段'}共 <input type="number" id="ccIn" style="width:100px;font-size:16px" inputmode="numeric"> 分 <button class="btn pri" id="ccOk">對答案</button></div><div id="ccOut"></div>`;
+  h += '<div class="row" style="margin-top:8px"><button class="btn sm" id="ccNew1">換一題（基礎）</button><button class="btn sm" id="ccNew2">換一題（進階）</button></div>';
+  body.innerHTML = h;
+  document.getElementById('ccBack').addEventListener('click', ()=>{ calc = null; renderGuide(); });
+  document.getElementById('ccNew1').addEventListener('click', ()=>startCalc('explore'));
+  document.getElementById('ccNew2').addEventListener('click', ()=>startCalc('full'));
+  document.getElementById('ccOk').addEventListener('click', ()=>{
+    const v = document.getElementById('ccIn').value.trim(), out = document.getElementById('ccOut');
+    if (v===''){ out.innerHTML = '<p class="neg">先輸入你算的分數。</p>'; return; }
+    calc.tries++;
+    const right = +v === calc.total;
+    if (!right && calc.tries < 2){ out.innerHTML = '<p class="neg">不對喔，再算一次。提示：每一項分別算，最後再加總；別忘了負分。</p>'; return; }
+    if (!calc.done){ calc.done = true; prog.calcTry++; if (right && calc.tries===1) prog.calcOk++; saveProg(); }
+    let t = `<p>${right ? '<b class="pos">答對了！</b>' : `<b class="neg">正確答案是 ${calc.total} 分。</b>`}</p><table class="t"><tr><th>項目</th><th class="num">分數</th></tr>`;
+    calc.items.forEach(i=>{ t += `<tr><td>${i[0]}</td><td class="num ${i[1]>0?'pos':i[1]<0?'neg':''}">${i[1]>0?'+':''}${i[1]}</td></tr>`; });
+    if (!calc.items.length) t += '<tr><td colspan="2" style="color:var(--dim)">沒有得分項目</td></tr>';
+    t += `<tr><th>合計</th><th class="num">${calc.total}</th></tr></table><button class="btn sm" data-go="${calc.level==='full'?'pen':'cube'}" style="margin-top:6px">看〈${cardTitle(calc.level==='full'?'pen':'cube')}〉</button>`;
+    out.innerHTML = t;
+    out.querySelector('[data-go]').addEventListener('click', e=>goCard(e.target.dataset.go));
+  });
+  if (innerWidth < 1024) setPanel(true);
+}
+
+/* ---------- 模式與面板 ---------- */
+function setPanel(open){
+  document.getElementById('panel').classList.toggle('closed', !open);
+  document.getElementById('panelToggle').style.visibility = open ? 'hidden' : 'visible';  /* [FIX 2] 面板開啟時隱藏開啟鈕 */
+  document.body.classList.toggle('pclosed', !open);
+  resize();
+}
+document.getElementById('panelClose').addEventListener('click', ()=>setPanel(false));
+document.getElementById('panelToggle').addEventListener('click', ()=>setPanel(true));
+function setMode(m){
+  mode = m; driving = false; stopDemo(); play = null; scen = null; calc = null; robots.forEach(r=>{ r.group.rotation.x = 0; r.group.position.y = 0; }); simStarted = false; clearHi(); resetObjects(); resetRobots(); showTag(null);
+  document.getElementById('tabGuide').classList.toggle('on', m==='guide'); document.getElementById('tabPlan').classList.toggle('on', m==='plan');
+  document.getElementById('hudMode').textContent = m==='guide' ? '規則導讀' : '探勘規劃';
+  const touch = matchMedia('(pointer:coarse)').matches;
+  document.getElementById('joy').style.display = m==='guide' && touch ? 'block' : 'none';
+  document.getElementById('touchBtns').style.display = m==='guide' && touch ? 'flex' : 'none';
+  document.getElementById('keys').style.display = m==='guide' && !touch && innerWidth >= 1024 ? 'block' : 'none';
+  currentCard = null;
+  if (m==='guide') renderGuide(); else renderPlan();
+  updateHud(); setPanel(true);
+}
+function setGroup(g){
+  group = g;
+  document.getElementById('grpBtn').textContent = g==='hs' ? '國高中組' : '國小組';
+  document.querySelectorAll('[data-g]').forEach(b=>b.classList.toggle('on', b.dataset.g===g));
+  tagLabelsHS.forEach(l=>l.visible = showLabels && g==='hs');
+  /* [FIX 1] 切換組別不改動設定；國小組時有鏡頭的車改用固定任務（沒有就沿用 1 號路線） */
+  if (g!=='hs') cfg.robots.forEach(rc=>{ if (rc.camera!=='none' && !rc.tasks.length) rc.tasks = JSON.parse(JSON.stringify(rc.byTag[1]||[])); });
+  if (mode==='guide') renderGuide(); else renderPlan();
+  updateHud();
+}
+document.getElementById('tabGuide').addEventListener('click', ()=>setMode('guide'));
+document.getElementById('tabPlan').addEventListener('click', ()=>setMode('plan'));
+document.getElementById('grpBtn').addEventListener('click', ()=>setGroup(group==='hs' ? 'es' : 'hs'));
+document.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click', ()=>setGroup(b.dataset.g)));
+document.getElementById('goGuide').addEventListener('click', ()=>{ document.getElementById('introM').classList.remove('on'); setMode('guide'); });
+document.getElementById('goPlan').addEventListener('click', ()=>{ document.getElementById('introM').classList.remove('on'); setMode('plan'); });
+document.getElementById('helpBtn').addEventListener('click', ()=>document.getElementById('helpM').classList.add('on'));
+document.getElementById('aboutBtn').addEventListener('click', ()=>document.getElementById('aboutM').classList.add('on'));
+document.getElementById('introAbout').addEventListener('click', e=>{ e.preventDefault(); document.getElementById('aboutM').classList.add('on'); });
+document.getElementById('camBtn').addEventListener('click', defaultCam);
+document.getElementById('lblBtn').addEventListener('click', ()=>{ showLabels = !showLabels; labels.forEach(l=>l.visible = showLabels); tagLabelsHS.forEach(l=>l.visible = showLabels && group==='hs'); robots.forEach(r=>r.group.children.forEach(c=>{ if (c.isSprite) c.visible = showLabels; })); });
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click', ()=>document.getElementById(b.dataset.close).classList.remove('on')));
+document.getElementById('resAgain').addEventListener('click', ()=>{ document.getElementById('resM').classList.remove('on'); startRun(group==='hs' ? 1+Math.floor(Math.random()*3) : 1); });
+
+function fmt(s){ s = Math.max(0, s); const m = Math.floor(s/60), r = Math.floor(s%60); return m+':'+String(r).padStart(2,'0'); }
+function updateHud(){
+  const tEl = document.getElementById('hudTime'), iEl = document.getElementById('hudInfo');
+  if (play && mode==='plan'){
+    tEl.textContent = fmt(150 - Math.min(play.t, EXPLORE_T));
+    iEl.textContent = (group==='hs' ? `April Tag：${play.tag} 號｜` : '') + (play.done ? `探勘得分 ${play.sim.score.total}` : '探勘時段（自主）');
+  } else { tEl.textContent = '2:30'; if (!driving) iEl.textContent = group==='hs' ? '國高中組' : '國小組'; }
+}
+
+/* ---------- 主迴圈：getDelta 只呼叫一次 ---------- */
+const clock = new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  let dt = clock.getDelta(); if (dt > 0.1) dt = 0.1;
+  if (play && !play.done && mode==='plan'){
+    play.t += dt*playSpeed; applyPlayback(play);
+    if (play.t >= EXPLORE_T || play.t > Math.max(...play.sim.robots.map(r=>r.t)) + 1){ play.t = Math.min(play.t, EXPLORE_T); applyPlayback(play); finishRun(); }
+    updateHud();
+  }
+  stepDemo(dt);
+  stepDrive(dt);
+  applyCam();
+  renderer.render(scene, camera);
+}
+resize(); setGroup('hs'); setMode('guide'); setPanel(true);
+animate();
+window.__sim = { __fc:(x,y,h,c)=>forksClear(x,y,h,c), GEO, DIR_B, camState, __pose:(s,t)=>{const p=segPose(s,t); return [p.x,p.y,p.h];}, __overlap:(a,b)=>rectPolys(a[0],a[1],a[2]).some(P=>rectPolys(b[0],b[1],b[2]).some(Q=>satOverlap(P,Q))), simulate, PRESETS, setGroup, lineGap, coreHit, footprint, robots, OBJ, startDemo, stepDemo, get demo(){ return demo; }, get cfg(){ return cfg; }, set cfg(v){ cfg = v; } };
+</script>
+<a href="index.html" style='position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:8px;background:#24282E;color:#fff;border:1px solid #E8922E;border-radius:999px;padding:4px 12px;font:13px/1.4 "Noto Sans TC",system-ui,sans-serif;text-decoration:none;opacity:.9'>⌂ 回工具站</a>
+</body>
+</html>
