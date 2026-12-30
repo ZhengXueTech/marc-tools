@@ -1,0 +1,178 @@
+/*
+  MATRIX Mini R4 基本車校正程式 v1.0
+  中正國中創客社｜MARC LOM 2027 模擬器校正用
+
+  用途：量出實車的陀螺儀漂移、直走速度與偏移、原地轉彎角度、電量影響，
+        把結果填進「校正紀錄表」，再交給模擬器回填參數。
+
+  接線（照 MATRIX 官方 Example4 基本車）：左馬達 M1、右馬達 M2（反轉）
+  操作：
+    1. 燒錄後打開「序列埠監控視窗」，鮑率選 115200。
+    2. 車子放在比賽地墊上，車頭前方留 1 公尺以上空地。
+    3. 每做完一項，序列埠會提示「按 R4 的 UP 鍵開始下一項」。
+    4. 直走那幾項要用捲尺量車子走了幾公分，記到紀錄表上。
+*/
+#include <MatrixMiniR4.h>
+
+/* ---------- 可以改的設定 ---------- */
+const int   RUN_MS       = 2000;   /* 每次直走或轉彎的時間（毫秒） */
+const int   TURN_SPEED   = 50;     /* 原地轉的速度 */
+const bool  RIGHT_REVERSE = true;  /* 右馬達 M2 反轉（官方基本車是 true） */
+
+/* ---------- 工具函式 ---------- */
+float yawNow() {
+  return MiniR4.Motion.getEuler(MiniR4Motion::AxisType::Yaw);
+}
+
+/* 角度差換到 -180～180，避免轉超過半圈時讀值跳掉 */
+float wrap180(float a) {
+  while (a > 180) a -= 360;
+  while (a < -180) a += 360;
+  return a;
+}
+
+void waitUp(const char *nextStep) {
+  Serial.println();
+  Serial.print(">> 下一項：");
+  Serial.println(nextStep);
+  Serial.println(">> 擺好車子後，按 R4 的 UP 鍵開始（放開後 1 秒才會動）");
+  while (!MiniR4.BTN_UP.getState()) { delay(10); }
+  while (MiniR4.BTN_UP.getState()) { delay(10); }
+  delay(1000);
+}
+
+void stopMotors() {
+  MiniR4.M1.setBrake(true);
+  MiniR4.M2.setBrake(true);
+}
+
+/* 讓兩輪照指定方式跑 RUN_MS 毫秒，同時把陀螺儀角度一路累加起來（不會因為超過 180° 跳掉）
+   mode 0 = setSpeed、1 = setPower；回傳總共轉了幾度（正數＝往左轉） */
+float runAndTrack(int left, int right, int mode) {
+  MiniR4.Motion.resetIMUValues();
+  delay(300);
+  float total = 0, prev = yawNow();
+  if (mode == 0) { MiniR4.M1.setSpeed(left); MiniR4.M2.setSpeed(right); }
+  else           { MiniR4.M1.setPower(left); MiniR4.M2.setPower(right); }
+  unsigned long t0 = millis();
+  while (millis() - t0 < (unsigned long)RUN_MS) {
+    float y = yawNow();
+    total += wrap180(y - prev);
+    prev = y;
+    delay(10);
+  }
+  stopMotors();
+  /* 煞車後車子還會滑一點，繼續記 0.5 秒 */
+  t0 = millis();
+  while (millis() - t0 < 500) {
+    float y = yawNow();
+    total += wrap180(y - prev);
+    prev = y;
+    delay(10);
+  }
+  return total;
+}
+
+void printBattery(const char *label) {
+  Serial.print(label);
+  Serial.print("電池電壓 ");
+  Serial.print(MiniR4.PWR.getBattVoltage(), 2);
+  Serial.print(" V（");
+  Serial.print(MiniR4.PWR.getBattPercentage(), 0);
+  Serial.println("%）");
+}
+
+/* 記錄結果，最後一起印成表 */
+float driftDeg = 0;
+float straightYaw[4];
+const int   STRAIGHT_VAL[4]  = {30, 50, 80, 50};
+const int   STRAIGHT_MODE[4] = {0, 0, 0, 1};   /* 最後一項用 setPower(50) 對照 */
+float turnDeg = 0;
+float vStart = 0, vEnd = 0;
+
+void setup() {
+  MiniR4.begin();
+  Serial.begin(115200);
+  MiniR4.PWR.setBattCell(2);
+  MiniR4.Motion.begin();
+  MiniR4.M1.setReverse(false);
+  MiniR4.M2.setReverse(RIGHT_REVERSE);
+  stopMotors();
+  delay(1000);
+
+  Serial.println();
+  Serial.println("===== MATRIX Mini R4 基本車校正程式 v1.0 =====");
+  vStart = MiniR4.PWR.getBattVoltage();
+  printBattery("開始時 ");
+
+  /* ---------- 第 1 項：陀螺儀靜止漂移 ---------- */
+  waitUp("第 1 項 陀螺儀漂移：車子靜止不要碰，量 10 秒");
+  MiniR4.Motion.resetIMUValues();
+  delay(500);
+  float y0 = yawNow();
+  for (int s = 1; s <= 10; s++) {
+    delay(1000);
+    Serial.print("  第 ");
+    Serial.print(s);
+    Serial.print(" 秒 Yaw = ");
+    Serial.println(yawNow(), 2);
+  }
+  driftDeg = wrap180(yawNow() - y0);
+  Serial.print("  10 秒漂移 = ");
+  Serial.print(driftDeg, 2);
+  Serial.println(" 度");
+
+  /* ---------- 第 2～5 項：直走 ---------- */
+  for (int i = 0; i < 4; i++) {
+    char title[80];
+    sprintf(title, "第 %d 項 直走 %s(%d) 跑 %d 毫秒：車尾對齊起點，跑完量距離",
+            i + 2, STRAIGHT_MODE[i] == 0 ? "setSpeed" : "setPower", STRAIGHT_VAL[i], RUN_MS);
+    waitUp(title);
+    straightYaw[i] = runAndTrack(STRAIGHT_VAL[i], STRAIGHT_VAL[i], STRAIGHT_MODE[i]);
+    Serial.print("  車頭偏了 ");
+    Serial.print(straightYaw[i], 1);
+    Serial.println(" 度（正數＝往左偏、負數＝往右偏）");
+    Serial.println("  → 請用捲尺量：往前走了幾公分？往左或往右偏了幾公分？記到紀錄表");
+  }
+
+  /* ---------- 第 6 項：原地轉 ---------- */
+  char turnTitle[80];
+  sprintf(turnTitle, "第 6 項 原地轉：左輪 %d、右輪 -%d，跑 %d 毫秒", TURN_SPEED, TURN_SPEED, RUN_MS);
+  waitUp(turnTitle);
+  turnDeg = runAndTrack(TURN_SPEED, -TURN_SPEED, 0);
+  Serial.print("  陀螺儀量到轉了 ");
+  Serial.print(turnDeg, 1);
+  Serial.println(" 度");
+  Serial.println("  → 可以在地上先貼一條膠帶當車頭起始方向，跑完用量角器量實際轉了幾度，記到紀錄表");
+
+  /* ---------- 總結 ---------- */
+  vEnd = MiniR4.PWR.getBattVoltage();
+  Serial.println();
+  Serial.println("===== 校正結果（請整段複製到紀錄表） =====");
+  Serial.print("電池：開始 "); Serial.print(vStart, 2); Serial.print(" V，結束 "); Serial.print(vEnd, 2); Serial.println(" V");
+  Serial.print("陀螺儀 10 秒漂移："); Serial.print(driftDeg, 2); Serial.println(" 度");
+  for (int i = 0; i < 4; i++) {
+    Serial.print(STRAIGHT_MODE[i] == 0 ? "setSpeed(" : "setPower(");
+    Serial.print(STRAIGHT_VAL[i]);
+    Serial.print(") 直走 ");
+    Serial.print(RUN_MS);
+    Serial.print(" ms：車頭偏 ");
+    Serial.print(straightYaw[i], 1);
+    Serial.println(" 度，距離 ____ cm，左右偏 ____ cm");
+  }
+  Serial.print("原地轉 ");
+  Serial.print(TURN_SPEED);
+  Serial.print("／-");
+  Serial.print(TURN_SPEED);
+  Serial.print("，");
+  Serial.print(RUN_MS);
+  Serial.print(" ms：陀螺儀 ");
+  Serial.print(turnDeg, 1);
+  Serial.println(" 度，量角器 ____ 度");
+  Serial.println("輪距（左右輪胎中心距離）用尺量：____ mm");
+  Serial.println("========================================");
+  Serial.println("電量影響：等電池用到快沒電時，再跑一次這支程式，兩份結果一起交。");
+}
+
+void loop() {
+}
