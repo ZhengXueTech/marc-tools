@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MATRIX Mini R4 模擬器 v0.8</title>
-<meta name="claude:search" content="MATRIX Mini R4 程式模擬器：貼上 C++ 或用積木寫程式，在 3D 比賽場地上看車子執行，逐行亮起並附中文說明，含比賽計時計分模式。">
-<meta name="claude:search" content="3D 網頁模擬器：貼上 MATRIXblock 或 Arduino 的 Mini R4 程式，看 MATRIX 官方基本車在空場地、避障場、循線場或 MARC LOM 2027 場地上怎麼跑，也能跑一回合 2:30 比賽計時並產出評分表；車上有 M-Vision 鏡頭讀 AprilTag 和伺服手臂夾爪可以抓方塊，不會寫 C++ 的學生可以用積木。執行時逐行亮起並附中文說明，可單步、拖拉數字、用鍵盤或手把遙控。類似機器人程式模擬器、Arduino 小車模擬器。">
+<title>MATRIX Mini R4 模擬器 v0.12</title>
+<meta name="author" content="何政學（新北市立中正國中）">
+<meta name="claude:search" content="3D 網頁模擬器：貼上 MATRIXblock 或 Arduino 的 Mini R4 程式，看 MATRIX 官方基本車在空場地、避障場、循線場或 MARC LOM 2027 場地上怎麼跑，也能跑一回合 2:30 比賽計時並產出評分表；車子會因左右馬達不一樣快而跑歪、撞牆會跳提醒，可用陀螺儀寫 PID 修正；車上有 M-Vision 鏡頭讀 AprilTag 和伺服手臂夾爪可以抓方塊，不會寫 C++ 的學生可以用積木。執行時逐行亮起並附中文說明，可單步、拖拉數字、用鍵盤或手把遙控。類似機器人程式模擬器、Arduino 小車模擬器。">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -66,7 +66,7 @@
 <div id="app">
   <aside id="panel" class="glass-panel">
     <div class="flex items-center justify-between px-3 py-2 border-b border-slate-800">
-      <div class="font-orb text-cyan-300 text-sm tracking-wider">MATRIX Mini R4 SIM v0.8</div>
+      <div class="font-orb text-cyan-300 text-sm tracking-wider">MATRIX Mini R4 SIM v0.12</div>
       <button id="collapseBtn" class="btn bg-slate-800 hover:bg-slate-700 lg:hidden">收合</button>
     </div>
     <div id="panelBody" class="space-y-3">
@@ -161,7 +161,8 @@
         <summary class="text-sm text-cyan-300">不完美選項</summary>
         <div class="space-y-1 mt-2 text-sm">
           <label class="flex gap-2"><input type="checkbox" id="impBattery">電量衰減（加速版：約 2 分鐘從滿電降到最低）</label>
-          <label class="flex gap-2"><input type="checkbox" id="impMotor">左右馬達差異（右馬達弱 8%，影響 setPower）</label>
+          <label class="flex gap-2"><input type="checkbox" id="impMotor" checked>左右馬達差異（右馬達慢 <input type="number" id="impMotorPct" value="5" min="0" max="20" class="w-12 bg-slate-900 border border-slate-700 rounded px-1">%，假設值，等實車校正再改；偏多少度都是模擬值）</label>
+          <label class="flex gap-2"><input type="checkbox" id="impWarn" checked>跑歪、撞牆時跳提醒</label>
           <label class="flex gap-2"><input type="checkbox" id="impSlip">地面打滑（輪子實際走的距離隨機 ±8%）</label>
           <label class="flex gap-2"><input type="checkbox" id="impLaser">雷射雜訊（讀值 ±3%）</label>
           <label class="flex gap-2"><input type="checkbox" id="impStick">搖桿中心偏移（放開時讀到 123，不是 128）</label>
@@ -202,14 +203,17 @@
 
   <main id="view">
     <div id="hud" class="absolute top-2 left-2 glass-panel neon-border-cyan rounded px-3 py-2 text-xs leading-5 pointer-events-none z-10">
-      <div class="font-orb text-cyan-300 text-[11px]">R4 SIM v0.8</div>
+      <div class="font-orb text-cyan-300 text-[11px]">R4 SIM v0.12</div>
       <div>時間 <span id="hTime">0.00</span> s　程式 <span id="hProg">待命</span></div>
       <div>電池 <span id="hBatt">7.80</span> V</div>
       <div>M1 <span id="hM1">0</span>　M2 <span id="hM2">0</span></div>
       <div>雷射 <span id="hLaser">—</span> mm　循線誤差 <span id="hLine">—</span></div>
       <div>MJ2 LY <span id="hLY">128</span>　RY <span id="hRY">128</span></div>
+      <div>陀螺儀 Yaw <span id="hYaw">—</span>°　直線偏差 <span id="hDev">—</span>　撞牆 <span id="hHit">0</span> 次</div>
+      <div class="text-amber-300">⚠ 模擬值：部分條件是假設，實車要重新測</div>
       <div>手臂 RC1 <span id="hArm">90</span>°　夾爪 RC2 <span id="hClaw">0</span>°　鏡頭 <span id="hCam">—</span></div>
     </div>
+    <div id="warnToast" class="hidden absolute left-1/2 -translate-x-1/2 bottom-24 glass-panel rounded-lg px-4 py-2 text-center z-20 pointer-events-none border border-rose-400/70 text-rose-200 text-sm max-w-[92vw]"></div>
     <div id="matchBar" class="hidden absolute top-2 left-1/2 -translate-x-1/2 glass-panel rounded-lg px-4 py-2 text-center z-10 pointer-events-none border border-amber-400/60">
       <div class="font-orb text-2xl text-amber-300" id="mClock">2:30</div>
       <div class="text-sm" id="mPhase">準備</div>
@@ -234,15 +238,16 @@
 
 <div id="introModal" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
   <div class="glass-panel neon-border-cyan rounded-lg max-w-lg w-full p-5 space-y-3">
-    <h1 class="font-orb text-cyan-300 text-lg">MATRIX Mini R4 模擬器 v0.8</h1>
+    <h1 class="font-orb text-cyan-300 text-lg">MATRIX Mini R4 模擬器 v0.12</h1>
     <p class="text-sm leading-relaxed">把 MATRIXblock 產生的 C++，或你自己寫的 Arduino 程式貼進左邊，按「執行」就能看到車子怎麼跑。同一份程式可以直接燒錄到 Mini R4 實車。</p>
     <ul class="text-sm list-disc pl-5 space-y-1 text-slate-300">
       <li>先載入範例試跑：走正方形、避障、MJ2 遙控、十路循線。</li>
       <li>右上角「規則導讀」可以開規則導讀模擬器看示範；「車體參數」可以把車換成 32×32 比賽車尺寸。</li>
+      <li class="text-amber-300"><b>⚠️ 這裡的數字是模擬值，不是實車數據</b>：右馬達慢 5%、陀螺儀每秒飄 0.02°、左轉為正、輪距 150 mm 都是假設。模擬器用來學「為什麼會歪、PID 怎麼修」；實車偏多少、Kp 要設多少，一定要用實車重新測。</li>
       <li><b>夾爪與鏡頭</b>：RC1 手臂（0° 貼地、90° 最高）、RC2 夾爪（0° 張開、60° 以上夾緊）可以抓方塊；M-Vision 對準基地裡的 AprilTag 就讀得到號碼。這是模擬器假設的機構，實車角度請自己調。</li>
       <li><b>積木模式</b>：不會寫 C++ 也沒關係，切到「🧩 積木」分頁拖積木，會自動轉成 MATRIXblock 同樣格式的程式。</li>
       <li><b>比賽模式</b>：在 MARC LOM 場地跑一回合 2:30，按 △ 啟動探勘，結束出評分表。先載入範例「LOM 比賽範本」試試。</li>
-      <li>「不完美選項」可以加入電量下降、打滑、雜訊，看看程式還穩不穩。</li>
+      <li>「不完美選項」可以加入電量下降、打滑、雜訊，看看程式還穩不穩。<b>左右馬達差異預設開著</b>：兩輪給一樣的速度，車子也會慢慢偏，撞牆或跑歪會跳提醒，試試用陀螺儀寫 PID 把它拉直（範例「陀螺儀直走」）。</li>
       <li>車子是 MATRIX 官方基本車（Example4～6）：TT 馬達 1:55、輪徑 65 mm、後方萬向輪。輪距是推估值，拿實車量測後填進「車體參數」會更準。</li>
     </ul>
     <p class="text-xs text-amber-300">僅供練習程式邏輯，實際表現以實車為準。</p>
@@ -280,17 +285,17 @@
       <li>MJ2 程式要在 <code>loop()</code> 開頭呼叫 <code>read_gamepad</code>，搖桿讀值才會更新。</li>
       <li>視角：拖曳旋轉、滾輪或雙指縮放、雙擊恢復；「視角」按鈕切換俯瞰與追車。</li>
     </ol>
-    <p class="text-xs text-slate-400">目前支援：馬達（setSpeed／setPower／setBrake／setReverse／編碼器）、電源、雷射（MXLaser／MXLaserV2）、十路循線、灰階（A1）、MJ2（PS2）、伺服 RC1～RC4（setAngle）、M-Vision（Vision.Begin／SmartCamReader，AprilTag）。模擬器的機構假設：RC1 手臂 0° 貼地、90° 最高約 20 cm；RC2 夾爪 0° 張開、60° 以上夾緊。其他 MiniR4 指令會在序列埠顯示「尚未支援」。</p>
+    <p class="text-xs text-slate-400">目前支援：馬達（setSpeed／setPower／setBrake／setReverse／編碼器）、電源、雷射（MXLaser／MXLaserV2）、十路循線、灰階（A1）、MJ2（PS2）、伺服 RC1～RC4（setAngle）、M-Vision（Vision.Begin／SmartCamReader，AprilTag）、陀螺儀（Motion.begin／resetIMUValues／getEuler Yaw／getGyro Z；左轉為正、每秒飄 0.02° 是假設值）。模擬器的機構假設：RC1 手臂 0° 貼地、90° 最高約 20 cm；RC2 夾爪 0° 張開、60° 以上夾緊，角度要依實車調整。其他 MiniR4 指令會在序列埠顯示「尚未支援」。</p>
     <button id="closeHelpBtn" class="btn bg-slate-700 hover:bg-slate-600 w-full">關閉</button>
   </div>
 </div>
 
 <script>
 /* =====================================================================
-   MATRIX Mini R4 模擬器 v0.8
+   MATRIX Mini R4 模擬器 v0.12
    三層架構：學生程式層（C++ 轉 JS）→ 介面層（MiniR4 物件）→ 硬體物理層
    ===================================================================== */
-const VERSION = 'v0.8';  /* [v0.8] 車體可切換 32×32 比賽車尺寸；加連到規則導讀模擬器的按鈕 */  /* [v0.7] M-Vision 讀 AprilTag、伺服手臂＋夾爪抓放方塊、方塊與 AprilTag 自動計分 */  /* [v0.6] 積木模式：拖積木產生與 MATRIXblock 相同格式的 C++，和 Arduino 共用同一套 R4 指令 */  /* [v0.5] 比賽模式：2:30 三時段計時、AprilTag 抽籤、越線判定、評分表 */  /* [v0.4] 車體改為 MATRIX 官方基本車（Example4～6） */  /* [v0.3] 新增 MARC LOM 2027 比賽場地 */  /* [v0.3] 新增執行檢視：亮行、中文說明、固定開頭收合、數字拉桿、單步 */
+const VERSION = 'v0.12';  /* [v0.12] 載入範例或改 C++ 後，積木區會跟著換成同一份程式（C++ → 積木）；修正打開積木會蓋掉剛載入的範例 */  /* [v0.11] 加「模擬值不是實車數據」提醒：開場、HUD、跑歪提醒、PID 範例 */  /* [v0.10] 左右馬達差異預設開啟（假設值）、陀螺儀 MiniR4.Motion、跑歪與撞牆提醒、陀螺儀 PID 直走範例 */  /* [v0.8] 車體可切換 32×32 比賽車尺寸；加連到規則導讀模擬器的按鈕 */  /* [v0.7] M-Vision 讀 AprilTag、伺服手臂＋夾爪抓放方塊、方塊與 AprilTag 自動計分 */  /* [v0.6] 積木模式：拖積木產生與 MATRIXblock 相同格式的 C++，和 Arduino 共用同一套 R4 指令 */  /* [v0.5] 比賽模式：2:30 三時段計時、AprilTag 抽籤、越線判定、評分表 */  /* [v0.4] 車體改為 MATRIX 官方基本車（Example4～6） */  /* [v0.3] 新增 MARC LOM 2027 比賽場地 */  /* [v0.3] 新增執行檢視：亮行、中文說明、固定開頭收合、數字拉桿、單步 */
 
 /* ---------- 範例程式（前三段為 MATRIXblock 實際產生的程式碼） ---------- */
 const EXAMPLES = [
@@ -405,6 +410,60 @@ void loop()
   {
     MiniR4.M1.setSpeed(-25);
     MiniR4.M2.setSpeed(25);
+  }
+}
+` },
+  { name: '陀螺儀直走：PID 修正（調 Kp／Ki／Kd）', map: 'open', code:
+`#include "MatrixMiniR4.h"
+
+// 陀螺儀直走：PID 修正
+// 1. 先用 Kp = 0 跑一次：兩輪速度一樣，車子還是會歪（看畫面提醒）
+// 2. 把 Kp 改成 2 再跑，看 HUD 的「直線偏差」變小
+// 3. 會左右搖擺就加一點 Kd，一直差一點點就加一點 Ki
+// 注意：這是模擬器的結果，馬達差異、陀螺儀都是假設值
+//      實車偏多少、Kp 要多少，要上實車重新調
+float Kp = 0;
+float Ki = 0;
+float Kd = 0;
+int base = 50;
+
+float err = 0;
+float lastErr = 0;
+float sumErr = 0;
+float fix = 0;
+unsigned long t0 = 0;
+
+void setup()
+{
+  MiniR4.begin();
+  MiniR4.PWR.setBattCell(2);
+  Serial.begin(9600);
+  MiniR4.M1.setReverse(false);
+  MiniR4.M2.setReverse(true);
+  MiniR4.Motion.begin();
+  delay(500);
+  MiniR4.Motion.resetIMUValues();
+  t0 = millis();
+}
+
+void loop()
+{
+  if (millis() - t0 < 3500)
+  {
+    // 目標是 0°；車頭往右偏 Yaw 變負，err 變正
+    err = 0 - MiniR4.Motion.getEuler(MiniR4Motion::AxisType::Yaw);
+    sumErr = sumErr + err;
+    fix = Kp * err + Ki * sumErr + Kd * (err - lastErr);
+    lastErr = err;
+    MiniR4.M1.setSpeed(base - fix);
+    MiniR4.M2.setSpeed(base + fix);
+    Serial.println(err);
+    delay(20);
+  }
+  else
+  {
+    MiniR4.M1.setSpeed(0);
+    MiniR4.M2.setSpeed(0);
   }
 }
 ` },
@@ -662,7 +721,8 @@ function lomDecor(group) {
     const q = L(a[0], a[1]); m.position.set(q.x, -0.004, -q.y); group.add(m);
   });
 }
-MAPS.lom = { size: [1.88, 1.88], start: Object.assign(L(20, 108), { th: Math.PI / 2 }), boxes: lomBoxes(), border: { laser: false, ht: 0.01, color: 0x64748b }, drawFloor: drawLomFloor, decor: lomDecor };
+const LOM_START_DEFAULT = Object.assign(L(20, 108), { th: Math.PI / 2 });
+MAPS.lom = { size: [1.88, 1.88], start: Object.assign({}, LOM_START_DEFAULT), boxes: lomBoxes(), border: { laser: false, ht: 0.01, color: 0x64748b }, drawFloor: drawLomFloor, decor: lomDecor };
 
 /* ---------- 全域狀態 ---------- */
 let simStarted = false;
@@ -686,7 +746,9 @@ const BODY = {
 let CAR = BODY.basic;
 let LASER_FWD = 0.045;  /* [v0.4] 雷射裝在車頭（輪軸前方約 4.5 cm）；[v0.8] 比賽車改在車頭邊緣 */
 const params = { motor: 'tt', wheel: 0.065, track: 0.15, rpmNL: 130, laserMax: 2000 };
-const imp = { battery: false, motor: false, slip: false, laser: false, stick: false };
+const imp = { battery: false, motor: true, slip: false, laser: false, stick: false, warn: true };
+/* [v0.10] 右馬達比左馬達慢幾 %（假設值）。真的車兩顆馬達不會一樣快，這是跑歪的主要原因；實車校正後改成量到的值 */
+let motorDiff = 0.05;
 
 const robot = { x: 0, y: 0, th: 0 };
 /* [v0.7] 伺服馬達：RC1 手臂（0°＝放到地面、90°＝舉到最高約 20 cm）、RC2 夾爪（0°＝張開、60° 以上＝夾緊）。
@@ -978,6 +1040,40 @@ function resize() {
 new ResizeObserver(resize).observe(view);
 
 /* ---------- 硬體物理層 ---------- */
+/* [v0.10] 陀螺儀（MiniR4.Motion）：Yaw 單位是度、左轉為正、範圍 -180～180（模擬器假設，實車請用校正程式確認方向）。
+   GYRO_DRIFT_DPS：靜止時每秒慢慢飄幾度（假設 0.02°/s ≈ 每分鐘 1.2°，等校正數據回來再改） */
+const GYRO_DRIFT_DPS = 0.02;
+let gyro = { begun: false, th0: 0, drift: 0, w: 0 };
+function wrap180(d) { d = ((d + 180) % 360 + 360) % 360 - 180; return d; }
+function gyroYaw(exact) { const y = (robot.th - gyro.th0) * 180 / Math.PI + gyro.drift; return wrap180(exact ? y : y + (Math.random() * 2 - 1) * 0.1); }
+/* [v0.10] 跑歪與撞牆提醒 */
+let hits = { n: 0, touching: false };
+let drift = { on: false, th0: 0, x0: 0, y0: 0, dev: 0, lat: 0, warned: false, pure: false, hold: 0 };
+let toastT = 0;
+function alertSim(toast, serialMsg) {
+  if (!imp.warn) return;
+  serialWrite('［提醒］' + serialMsg + '\n');
+  const el = document.getElementById('warnToast'); el.textContent = toast; el.classList.remove('hidden'); toastT = 3;
+}
+/* 兩輪的指令「差不多一樣」（同方向、相差不到 35%）就當作想直走，記下起點；
+   指令「完全一樣」還偏超過 5° 就提醒：這就是左右馬達不一樣快。用 PID 修正時指令會略有不同，只在 HUD 顯示偏差 */
+function wheelCmd(slot) { const m = motors[slot]; if (m.mode !== 'speed' && m.mode !== 'power') return 0; return m.value * (m.reverse ? -1 : 1) * (slot === 2 ? -1 : 1); }
+function driftStep(dt) {
+  const a = wheelCmd(1), b = wheelCmd(2);
+  const straight = Math.abs(a) > 10 && Math.abs(b) > 10 && Math.sign(a) === Math.sign(b) && Math.abs(a - b) <= 0.35 * Math.max(Math.abs(a), Math.abs(b));
+  if (!straight) { drift.hold += dt; if (drift.hold > 0.15) drift.on = false; return; }
+  drift.hold = 0;
+  if (!drift.on) Object.assign(drift, { on: true, th0: robot.th, x0: robot.x, y0: robot.y, dev: 0, lat: 0, warned: false });
+  const dx = robot.x - drift.x0, dy = robot.y - drift.y0, dist = Math.hypot(dx, dy);
+  drift.dev = wrap180((robot.th - drift.th0) * 180 / Math.PI);
+  drift.lat = (-dx * Math.sin(drift.th0) + dy * Math.cos(drift.th0)) * 100;
+  if (!drift.warned && a === b && dist > 0.15 && Math.abs(drift.dev) > 5) {
+    drift.warned = true;
+    const side = drift.dev > 0 ? '左' : '右';
+    alertSim('想直走，但車子往' + side + '偏了 ' + Math.abs(drift.dev).toFixed(0) + '°（模擬值）！試試用陀螺儀做 PID 修正',
+      '兩輪給一樣的速度 ' + Math.round(a) + '，走了 ' + Math.round(dist * 100) + ' cm 往' + side + '偏 ' + Math.abs(drift.dev).toFixed(1) + '°（橫向 ' + Math.abs(drift.lat).toFixed(1) + ' cm）：左右馬達不會一樣快，要靠感測器修正。這是模擬值（右馬達慢 ' + Math.round(motorDiff * 100) + '% 是假設），實車偏多少要自己量');
+  }
+}
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function motorMaxRpm() { return params.rpmNL * (battery.v / VNOM) * 0.85; }  /* [v0.4] 帶負載約為空轉的 85% */
 
@@ -988,13 +1084,15 @@ function updateMotor(m, slot, dt) {
   if (m.mode === 'speed' && MOTOR_TYPES[params.motor].encoder) {
     /* 閉迴路：有編碼器時 STM32 以 PID 維持轉速（100 ＝ 滿電帶負載轉速的 90%），電壓不足才追不上 */
     target = clamp(m.value * sign / 100 * params.rpmNL * 0.85 * 0.9, -maxRpm, maxRpm);
+    /* [v0.10] 閉迴路能讓兩輪轉速一樣，但輪胎大小、裝配還是有小差異：只留 1/5 的差異 */
+    if (imp.motor && slot === 2) target *= 1 - motorDiff * 0.2;
   } else if (m.mode === 'speed') {
     /* [v0.4] 基本車沒有編碼器：setSpeed 無法回授，暫以開迴路處理（轉速隨電量變化），待實車驗證 */
-    const k = (imp.motor && slot === 2) ? 0.92 : 1;
+    const k = (imp.motor && slot === 2) ? 1 - motorDiff : 1;
     target = m.value * sign / 100 * maxRpm * k;
   } else if (m.mode === 'power') {
     /* 開迴路：轉速跟著電壓走，左右馬達差異也會表現出來 */
-    const k = (imp.motor && slot === 2) ? 0.92 : 1;
+    const k = (imp.motor && slot === 2) ? 1 - motorDiff : 1;
     target = m.value * sign / 100 * maxRpm * k;
   } else { target = 0; tau = 0.03; }
   m.rpm += (target - m.rpm) * (1 - Math.exp(-dt / tau));
@@ -1016,12 +1114,21 @@ function physicsStep(dt) {
   robot.th += w * dt;
   robot.x += v * Math.cos(robot.th) * dt;
   robot.y += v * Math.sin(robot.th) * dt;
+  gyro.w = w; gyro.drift += GYRO_DRIFT_DPS * dt;
   /* 牆壁碰撞：圓形車身推出牆外 */
+  let touching = false;
   for (const r of walls) {
     const cx = clamp(robot.x, r.x - r.w / 2, r.x + r.w / 2), cy = clamp(robot.y, r.y - r.h / 2, r.y + r.h / 2);
     const dx = robot.x - cx, dy = robot.y - cy, d = Math.hypot(dx, dy);
-    if (d < CAR.R && d > 1e-6) { robot.x = cx + dx / d * CAR.R; robot.y = cy + dy / d * CAR.R; }
+    if (d < CAR.R && d > 1e-6) { robot.x = cx + dx / d * CAR.R; robot.y = cy + dy / d * CAR.R; touching = true; }
   }
+  /* [v0.10] 撞牆提醒：從沒碰到變成碰到才算一次（貼著牆不重複算） */
+  if (touching && !hits.touching && Math.abs(v) > 0.02) {
+    hits.n++;
+    alertSim('撞到牆了（第 ' + hits.n + ' 次）', '撞牆：程式時間 ' + (simTime / 1000).toFixed(1) + ' 秒，車頭 ' + Math.round(gyroYaw(true)) + '°');
+  }
+  hits.touching = touching;
+  driftStep(dt);
   if (imp.battery) {
     const act = (Math.abs(motors[1].rpm) + Math.abs(motors[2].rpm)) / (2 * params.rpmNL);
     battery.v = Math.max(battery.vmin, battery.v - dt * 0.008 * (0.3 + act));
@@ -1265,6 +1372,14 @@ const MiniR4Raw = {
       vision.seen = d[0]; d.forEach((v, i) => { arr[i] = v; }); return d.length;
     }
   },
+  /* [v0.10] 陀螺儀：getEuler(Yaw) 是車頭轉了幾度、getGyro(Z) 是每秒轉幾度（都是左轉為正，模擬器假設） */
+  Motion: {
+    begin() { gyro.begun = true; return true; },
+    resetIMUValues() { gyro.th0 = robot.th; gyro.drift = 0; return true; },
+    getEuler(axis) { if (axis === 'Yaw') return gyroYaw(); if (axis === 'Roll' || axis === 'Pitch') return (Math.random() * 2 - 1) * 0.2; return -999; },
+    getGyro(axis) { return axis === 'Z' ? gyro.w * 180 / Math.PI + (Math.random() * 2 - 1) * 0.3 : (Math.random() * 2 - 1) * 0.3; },
+    getAccel(axis) { return axis === 'Z' ? 1 : 0; }   /* 單位依官方函式庫而定，模擬器暫回 1（g） */
+  },
   A2: { getAIL() { return 0; }, getAIR() { return 0; } },
   A3: { getAIL() { return 0; }, getAIR() { return 0; } },
   PS2: {
@@ -1358,6 +1473,7 @@ function transpile(src) {
   const bad = s.replace(/\/\/.*$/gm, '').match(/\bstruct\b|\bclass\b|->|\btemplate\b/);
   if (bad) throw new Error('目前不支援這個語法：' + bad[0]);
   s = s.replace(/^[ \t]*#include.*$/gm, '');
+  s = s.replace(/MiniR4Motion\s*::\s*AxisType\s*::\s*(\w+)/g, "'$1'");  /* [v0.10] 陀螺儀的軸名稱 */
   s = s.replace(/^[ \t]*#define[ \t]+(\w+)[ \t]+(.+)$/gm, 'const $1 = $2;');
   const intVars = new Set();
   const declRe = new RegExp('\\b(' + TYPES + ')\\s+([A-Za-z_]\\w*)', 'g'); let m;
@@ -1467,6 +1583,7 @@ function resetSim() {
   const s = MAPS[currentMap].start; robot.x = s.x; robot.y = s.y; robot.th = s.th;
   padLatched.buttons = 0; padLatched.prev = 0; [5, 6, 7, 8].forEach(k => padLatched[k] = 128);
   trailReset(); warned.clear();
+  gyro = { begun: false, th0: robot.th, drift: 0, w: 0 }; hits = { n: 0, touching: false }; drift.on = false; drift.dev = 0; drift.lat = 0;
   servos = [null, newServo(90), newServo(0), newServo(90), newServo(90)]; clawWasClosed = false; vision.begun = false; vision.seen = 0; resetCubes();
   prog.state = 'idle'; prog.gen = null; prog.curLine = 0; prog.pass = new Set(); prog.lastPass = new Set();
   prog.loopCount = 0; prog.stepping = false; prog.pauseReq = false; prog.wait = null;
@@ -1555,8 +1672,10 @@ const exSel = document.getElementById('exampleSel');
 EXAMPLES.forEach((ex, i) => { const o = document.createElement('option'); o.value = i; o.textContent = ex.name; exSel.appendChild(o); });
 function loadExample(i) {
   const ex = EXAMPLES[i]; document.getElementById('code').value = ex.code;
+  /* [v0.9] 範例可以指定起點（LOM cm、角度），沒指定就回到預設的藍方區域① */
+  if (ex.map === 'lom') MAPS.lom.start = ex.start ? Object.assign(L(ex.start.X, ex.start.Y), { th: ex.start.deg * Math.PI / 180 }) : Object.assign({}, LOM_START_DEFAULT);
   document.getElementById('mapSel').value = ex.map; setMap(ex.map);
-  renderExec(ex.code); showTab('view');
+  renderExec(ex.code); codeSource = 'example'; showTab('view');
   setStatus('已載入範例：' + ex.name + '，按「執行」開始');
 }
 document.getElementById('loadExBtn').onclick = () => loadExample(Number(exSel.value));
@@ -1584,7 +1703,8 @@ function setMap(k) {
   buildWalls(); resetSim(); if (!userMovedCam) resetView();
 }
 document.getElementById('mapSel').onchange = e => { setMap(e.target.value); setStatus('已切換場地，按「執行」重新開始'); };
-['Battery', 'Motor', 'Slip', 'Laser', 'Stick'].forEach(n => {
+document.getElementById('impMotorPct').onchange = e => { motorDiff = clamp(Number(e.target.value) || 0, 0, 20) / 100; };
+['Battery', 'Motor', 'Slip', 'Laser', 'Stick', 'Warn'].forEach(n => {
   document.getElementById('imp' + n).onchange = e => { imp[n.toLowerCase()] = e.target.checked; };
 });
 const paramInputs = { pWheel: ['wheel', 0.001], pTrack: ['track', 0.001], pRpmNL: ['rpmNL', 1], pLaserMax: ['laserMax', 1] };
@@ -1647,6 +1767,9 @@ function explainLine(line) {
   if (/^void\s+loop\s*\(/.test(t)) return { text: 'setup 做完後，loop 裡的程式會一直重複執行' };
   if ((m = t.match(/^(?:int|float|long|double|bool|byte)\s+(\w+)$/))) return { text: '準備一個叫 ' + m[1] + ' 的變數，用來存數字' };
   if (/^MiniR4\.begin\(/.test(t)) return { text: '啟動 R4 主機' };
+  if (/MiniR4\.Motion\.begin\(/.test(t)) return { text: '啟動陀螺儀（開機時車子要放著不動）' };
+  if (/MiniR4\.Motion\.resetIMUValues\(/.test(t)) return { text: '陀螺儀歸零：車頭現在的方向當作 0°', live: () => 'Yaw ' + gyroYaw(true).toFixed(1) + '°' };
+  if (/Motion\.getEuler\(.*Yaw/.test(t)) return { text: '讀陀螺儀 Yaw：車頭和歸零時差幾度（左轉為正）', live: () => 'Yaw ' + gyroYaw(true).toFixed(1) + '°' };
   if ((m = t.match(/setBattCell\((\d+)\)/))) return { text: '告訴主機用 ' + m[1] + ' 顆 18650 電池' };
   if (/^Serial\.begin/.test(t)) return { text: '開啟序列埠，電腦才看得到印出的訊息' };
   if ((m = t.match(/MiniR4\.M(\d)\.setReverse\((true|false)\)/))) return { text: m[2] === 'true' ? 'M' + m[1] + ' 轉向反過來（右馬達裝反方向，這樣給正數才會前進）' : 'M' + m[1] + ' 維持正常轉向' };
@@ -1904,6 +2027,10 @@ function animate() {
   hud.l.textContent = laserState.begun[lp] ? String(Math.round(Math.min(rayDistance() * 1000, 8191))) : '—';
   hud.ln.textContent = tracerState.lastErr.toFixed(2);
   document.getElementById('hArm').textContent = Math.round(servos[1].ang); document.getElementById('hClaw').textContent = Math.round(servos[2].ang) + (servos[2].ang >= CLAW_CLOSE ? '（夾）' : '');
+  document.getElementById('hYaw').textContent = gyro.begun ? gyroYaw(true).toFixed(1) : '—';
+  document.getElementById('hDev').textContent = (drift.on || drift.dev || drift.lat) ? drift.dev.toFixed(1) + '°／' + drift.lat.toFixed(1) + ' cm' + (drift.on ? '' : '（上一段）') : '—';
+  document.getElementById('hHit').textContent = hits.n;
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) document.getElementById('warnToast').classList.add('hidden'); }
   document.getElementById('hCam').textContent = vision.begun ? (vision.seen ? 'Tag ' + vision.seen : '沒看到') : '—';
   hud.ly.textContent = padLive[PSS.PSS_LY]; hud.ry.textContent = padLive[PSS.PSS_RY];
   if (serialDirty) { serialEl.textContent = serialBuf; serialEl.scrollTop = serialEl.scrollHeight; serialDirty = false; }
@@ -1922,14 +2049,14 @@ const BLOCKLY_MSG = 'https://cdn.jsdelivr.net/npm/blockly@10.4.3/msg/zh-hant.js'
 let blocklyWs = null, blocklyLoading = false, blocksDirty = false;
 function loadScript(url) { return new Promise((ok, bad) => { const el = document.createElement('script'); el.src = url; el.onload = ok; el.onerror = () => bad(new Error('載入失敗：' + url)); document.head.appendChild(el); }); }
 async function openBlocks() {
-  if (blocklyWs) { Blockly.svgResize(blocklyWs); return; }
+  if (blocklyWs) { Blockly.svgResize(blocklyWs); importCodeToBlocks(); return; }
   if (blocklyLoading) return;
   blocklyLoading = true;
   const note = document.getElementById('blocksNote'); const keep = note.textContent;
   note.textContent = '積木載入中…（第一次需要幾秒）';
   try {
     if (!window.Blockly) { await loadScript(BLOCKLY_URL); await loadScript(BLOCKLY_MSG); }
-    initBlocks(); note.textContent = keep;
+    initBlocks(); note.textContent = keep; importCodeToBlocks();
   } catch (e) { note.textContent = '積木載入失敗（需要網路）。可以改用「編輯程式」寫 C++。'; }
   blocklyLoading = false;
 }
@@ -1955,11 +2082,16 @@ function defineR4Blocks() {
     { type: 'r4_ps2_button', message0: 'MJ2 按鈕 %1 按著', args0: [{ type: 'field_dropdown', name: 'B', options: BTN_OPTS }], output: 'Boolean', colour: C_PAD },
     { type: 'r4_map', message0: '映射 %1 從 %2 ～ %3 到 %4 ～ %5', args0: [{ type: 'input_value', name: 'X', check: 'Number' }, { type: 'input_value', name: 'A', check: 'Number' }, { type: 'input_value', name: 'B', check: 'Number' }, { type: 'input_value', name: 'C', check: 'Number' }, { type: 'input_value', name: 'D', check: 'Number' }], inputsInline: true, output: 'Number', colour: 230, tooltip: 'Arduino map()，整數運算' },
     { type: 'r4_servo', message0: '伺服馬達 %1 角度 %2', args0: [{ type: 'field_dropdown', name: 'P', options: [['RC1（手臂）', '1'], ['RC2（夾爪）', '2'], ['RC3', '3'], ['RC4', '4']] }, { type: 'input_value', name: 'A', check: 'Number' }], inputsInline: true, previousStatement: null, nextStatement: null, colour: C_MOTOR, tooltip: '0～180 度' },
+    { type: 'r4_gyro_begin', message0: '陀螺儀 初始化', previousStatement: null, nextStatement: null, colour: C_SENSOR, tooltip: '開機時車子放著不動' },
+    { type: 'r4_gyro_reset', message0: '陀螺儀 歸零', previousStatement: null, nextStatement: null, colour: C_SENSOR, tooltip: '車頭現在的方向當作 0°' },
+    { type: 'r4_gyro_yaw', message0: '陀螺儀 Yaw 角度', output: 'Number', colour: C_SENSOR, tooltip: '車頭轉了幾度，左轉為正（模擬器假設）' },
     { type: 'r4_vision_begin', message0: 'M-Vision 鏡頭 初始化', previousStatement: null, nextStatement: null, colour: C_SENSOR },
     { type: 'r4_vision_read', message0: 'M-Vision 讀取資料', previousStatement: null, nextStatement: null, colour: C_SENSOR, tooltip: '讀到的資料存在 CamData，筆數存在 CamStatus' },
     { type: 'r4_vision_ok', message0: 'M-Vision 有讀到東西', output: 'Boolean', colour: C_SENSOR },
     { type: 'r4_vision_data', message0: 'M-Vision %1', args0: [{ type: 'field_dropdown', name: 'I', options: [['AprilTag 號碼 [0]', '0'], ['畫面 x [1]', '1'], ['畫面 y [2]', '2'], ['大小 [3]', '3']] }], output: 'Number', colour: C_SENSOR },
-    { type: 'r4_serial', message0: '序列埠印出 %1', args0: [{ type: 'input_value', name: 'V' }], previousStatement: null, nextStatement: null, colour: 120 }
+    { type: 'r4_tracer_begin', message0: '十路循線 %1 初始化', args0: [{ type: 'field_dropdown', name: 'P', options: I2C_OPTS }], previousStatement: null, nextStatement: null, colour: C_SENSOR },
+    { type: 'r4_tracer_err', message0: '十路循線 %1 誤差', args0: [{ type: 'field_dropdown', name: 'P', options: I2C_OPTS }], output: 'Number', colour: C_SENSOR, tooltip: '線在正中間是 0，偏左偏右是正負' },
+    { type: 'r4_serial', message0: '序列埠印出 %1 %2', args0: [{ type: 'input_value', name: 'V' }, { type: 'field_dropdown', name: 'NL', options: [['並換行', 'println'], ['不換行', 'print']] }], previousStatement: null, nextStatement: null, colour: 120 }
   ]);
 }
 function makeCpp() {
@@ -1984,10 +2116,16 @@ function makeCpp() {
   F.r4_map = b => ['map(' + ['X', 'A', 'B', 'C', 'D'].map(n => val(b, n, O.NONE, '0')).join(', ') + ')', O.ATOMIC];
   F.r4_servo = b => 'MiniR4.RC' + b.getFieldValue('P') + '.setAngle(' + val(b, 'A', O.NONE, '0') + ');\n';
   F.r4_vision_begin = () => 'MiniR4.Vision.Begin();\n';
+  F.r4_gyro_begin = () => 'MiniR4.Motion.begin();\n';
+  F.r4_gyro_reset = () => 'MiniR4.Motion.resetIMUValues();\n';
+  F.r4_gyro_yaw = () => ['MiniR4.Motion.getEuler(MiniR4Motion::AxisType::Yaw)', O.ATOMIC];
   F.r4_vision_read = () => 'CamStatus = MiniR4.Vision.SmartCamReader(CamData);\n';
   F.r4_vision_ok = () => ['CamStatus > 0', O.REL];
   F.r4_vision_data = b => ['CamData[' + b.getFieldValue('I') + ']', O.ATOMIC];
-  F.r4_serial = b => 'Serial.println(' + val(b, 'V', O.NONE, '""') + ');\n';
+  F.r4_serial = b => 'Serial.' + (b.getFieldValue('NL') || 'println') + '(' + val(b, 'V', O.NONE, '""') + ');\n';
+  F.text = b => ['"' + String(b.getFieldValue('TEXT')).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"', O.ATOMIC];
+  F.r4_tracer_begin = b => 'MiniR4.I2C' + b.getFieldValue('P') + '.MXLineTracer.begin();\n';
+  F.r4_tracer_err = b => ['MiniR4.I2C' + b.getFieldValue('P') + '.MXLineTracer.getError()', O.ATOMIC];
   /* 負數照 MATRIXblock 加括號，例：(-50) */
   F.math_number = b => { const n = Number(b.getFieldValue('NUM')); return n < 0 ? ['(' + n + ')', O.ATOMIC] : [String(n), O.ATOMIC]; };
   F.math_arithmetic = b => { const op = { ADD: ['+', O.ADD], MINUS: ['-', O.ADD], MULTIPLY: ['*', O.MUL], DIVIDE: ['/', O.MUL] }[b.getFieldValue('OP')];
@@ -2047,12 +2185,14 @@ const STARTER = { blocks: { languageVersion: 0, blocks: [{ type: 'r4_program', x
                 next: { block: { type: 'r4_delay', inputs: { MS: { shadow: { type: 'math_number', fields: { NUM: 1000 } } } } } } } } } } } }] } };
 const NUM = n => ({ shadow: { type: 'math_number', fields: { NUM: n } } });
 const TOOLBOX = { kind: 'categoryToolbox', contents: [
-  { kind: 'category', name: 'Mini R4', colour: '200', contents: [{ kind: 'block', type: 'r4_init' }, { kind: 'block', type: 'r4_serial', inputs: { V: NUM(0) } }] },
+  { kind: 'category', name: 'Mini R4', colour: '200', contents: [{ kind: 'block', type: 'r4_init' }, { kind: 'block', type: 'r4_serial', inputs: { V: NUM(0) } }, { kind: 'block', type: 'text', fields: { TEXT: 'Hello' } }] },
   { kind: 'category', name: '馬達', colour: '20', contents: [
     { kind: 'block', type: 'r4_motor_reverse' }, { kind: 'block', type: 'r4_motor_speed', inputs: { V: NUM(50) } },
     { kind: 'block', type: 'r4_motor_power', inputs: { V: NUM(50) } }, { kind: 'block', type: 'r4_motor_brake' },
     { kind: 'block', type: 'r4_servo', inputs: { A: NUM(90) } }] },
   { kind: 'category', name: '感測器', colour: '160', contents: [{ kind: 'block', type: 'r4_laser_begin' }, { kind: 'block', type: 'r4_laser_dist' },
+    { kind: 'block', type: 'r4_tracer_begin', fields: { P: '2' } }, { kind: 'block', type: 'r4_tracer_err', fields: { P: '2' } },
+    { kind: 'block', type: 'r4_gyro_begin' }, { kind: 'block', type: 'r4_gyro_reset' }, { kind: 'block', type: 'r4_gyro_yaw' },
     { kind: 'block', type: 'r4_vision_begin' }, { kind: 'block', type: 'r4_vision_read' }, { kind: 'block', type: 'r4_vision_ok' }, { kind: 'block', type: 'r4_vision_data' }] },
   { kind: 'category', name: 'MJ2 搖桿', colour: '290', contents: [
     { kind: 'block', type: 'r4_ps2_read' }, { kind: 'block', type: 'r4_ps2_analog' }, { kind: 'block', type: 'r4_ps2_button' },
@@ -2067,27 +2207,316 @@ const TOOLBOX = { kind: 'categoryToolbox', contents: [
     { kind: 'block', type: 'math_number', fields: { NUM: 0 } }, { kind: 'block', type: 'math_arithmetic', inputs: { A: NUM(1), B: NUM(1) } }] },
   { kind: 'category', name: '變數', colour: '330', custom: 'VARIABLE' }
 ] };
+/* =====================================================================
+   [v0.12] C++ → 積木：載入範例或改了 C++ 之後，打開積木區會自動把程式轉成積木。
+   只認得積木有的寫法；遇到積木沒有的寫法（陣列、自訂函式回傳值、% 等）就說明原因、保留原本的程式。
+   自訂的 void 函式會「展開」成積木（呼叫的地方直接放函式內容）。
+   ===================================================================== */
+function cppToBlocks(src) {
+  const fail = (why) => { const e = new Error(why); e.cpp2b = true; throw e; };
+  /* ---- 斷詞 ---- */
+  const toks = [];
+  const s = src.replace(/\r/g, '');
+  let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === '\n' || c === ' ' || c === '\t') { i++; continue; }
+    if (s.startsWith('//', i)) { while (i < s.length && s[i] !== '\n') i++; continue; }
+    if (s.startsWith('/*', i)) { const j = s.indexOf('*/', i + 2); i = j < 0 ? s.length : j + 2; continue; }
+    if (c === '#') { while (i < s.length && s[i] !== '\n') i++; continue; }   /* #include 等前置指令 */
+    if (c === '"') { let j = i + 1, t = ''; while (j < s.length && s[j] !== '"') { if (s[j] === '\\') { t += s[j + 1]; j += 2; } else t += s[j++]; } toks.push({ k: 'str', v: t }); i = j + 1; continue; }
+    if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(s[i + 1]))) { const m = s.slice(i).match(/^(0x[0-9a-fA-F]+|[0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?)[uUlLfF]*/); toks.push({ k: 'num', v: Number(m[1]) }); i += m[0].length; continue; }
+    if (/[A-Za-z_]/.test(c)) { const m = s.slice(i).match(/^[A-Za-z_]\w*/); toks.push({ k: 'id', v: m[0] }); i += m[0].length; continue; }
+    const op = ['::', '==', '!=', '<=', '>=', '&&', '||', '++', '--', '+=', '-=', '*=', '/=', '->', '<<', '>>'].find(o => s.startsWith(o, i));
+    if (op) { toks.push({ k: 'op', v: op }); i += 2; continue; }
+    toks.push({ k: 'op', v: c }); i++;
+  }
+  let p = 0;
+  const peek = (o = 0) => toks[p + o] || { k: 'eof', v: '' };
+  const is = (v, o = 0) => peek(o).v === v && peek(o).k !== 'str';
+  const eat = (v) => { if (!is(v)) fail('看不懂「' + (peek().v || '程式結尾') + '」附近的寫法'); return toks[p++]; };
+  const TYPE_WORDS = new Set(['const', 'static', 'volatile', 'unsigned', 'signed', 'int', 'long', 'short', 'float', 'double', 'bool', 'boolean', 'byte', 'char', 'void', 'uint8_t', 'uint16_t', 'uint32_t', 'int8_t', 'int16_t', 'int32_t', 'String', 'word', 'size_t']);
+  const isType = (o = 0) => peek(o).k === 'id' && TYPE_WORDS.has(peek(o).v);
+  const readType = () => { const w = []; while (isType()) w.push(toks[p++].v); return w; };
+
+  /* ---- 運算式 → AST ---- */
+  function primary() {
+    const t = peek();
+    if (t.k === 'num') { p++; return { t: 'num', v: t.v }; }
+    if (t.k === 'str') { p++; return { t: 'str', v: t.v }; }
+    if (is('(')) {
+      if (isType(1) && is(')', 2)) fail('型別轉換（例如 (int)）積木沒有');
+      p++; const e = expr(); eat(')'); return e;
+    }
+    if (is('-')) { p++; const e = unary(); return e.t === 'num' ? { t: 'num', v: -e.v } : { t: 'bin', op: '-', a: { t: 'num', v: 0 }, b: e }; }
+    if (is('!')) { p++; return { t: 'not', a: unary() }; }
+    if (t.k === 'id') {
+      /* 一串 a.b.c(...) 或 a::b::c */
+      let path = toks[p++].v;
+      while (is('.') || is('::')) { path += toks[p++].v === '.' ? '.' : '::'; if (peek().k !== 'id') fail('看不懂「' + path + '」'); path += toks[p++].v; }
+      if (path === 'true' || path === 'false') return { t: 'bool', v: path === 'true' };
+      if (is('(')) { p++; const args = []; if (!is(')')) { args.push(expr()); while (is(',')) { p++; args.push(expr()); } } eat(')'); return { t: 'call', f: path, args }; }
+      if (is('[')) { p++; const ix = expr(); eat(']'); return { t: 'idx', n: path, i: ix }; }
+      return { t: 'var', n: path };
+    }
+    fail('看不懂「' + (t.v || '程式結尾') + '」');
+  }
+  function unary() { return primary(); }
+  const BIN = [['||'], ['&&'], ['==', '!='], ['<', '>', '<=', '>='], ['+', '-'], ['*', '/', '%']];
+  function binLevel(l) {
+    if (l >= BIN.length) return unary();
+    let a = binLevel(l + 1);
+    while (peek().k === 'op' && BIN[l].includes(peek().v)) { const op = toks[p++].v; const b = binLevel(l + 1); a = { t: 'bin', op, a, b }; }
+    return a;
+  }
+  function expr() { if (is('?')) fail('?: 積木沒有'); const e = binLevel(0); if (is('?')) fail('「條件 ? 值1 : 值2」積木沒有'); return e; }
+
+  /* ---- 敘述 → AST ---- */
+  function stmt() {
+    if (is('{')) { p++; const body = []; while (!is('}')) { if (peek().k === 'eof') fail('大括號 { } 沒有成對'); body.push(...stmtList1()); } p++; return [{ t: 'blk', body }]; }
+    if (is(';')) { p++; return []; }
+    if (is('if')) {
+      p++; eat('('); const c = expr(); eat(')'); const th = stmt1();
+      let el = null; if (is('else')) { p++; el = stmt1(); }
+      return [{ t: 'if', c, th, el }];
+    }
+    if (is('while')) { p++; eat('('); const c = expr(); eat(')'); return [{ t: 'while', c, body: stmt1() }]; }
+    if (is('for')) {
+      p++; eat('('); readType();
+      const v = peek().v; p++; eat('='); const st = expr(); eat(';');
+      const v2 = peek().v; p++; const cmp = peek().v; p++; const n = expr(); eat(';');
+      const v3 = peek().v; p++; const inc = peek().v; p++; eat(')');
+      if (!(st.t === 'num' && st.v === 0 && v2 === v && v3 === v && cmp === '<' && inc === '++')) fail('for 迴圈只認得「for (int i = 0; i < 次數; i++)」');
+      const body = stmt1(); if (JSON.stringify(body).includes('"n":"' + v + '"')) fail('for 迴圈裡用到計數變數 ' + v + '，積木的「重複 N 次」沒有這個變數');
+      return [{ t: 'repeat', n, body }];
+    }
+    if (is('do') || is('switch') || is('goto')) fail(peek().v + ' 積木沒有');
+    if (is('return') || is('break') || is('continue')) fail(peek().v + ' 積木沒有');
+    if (isType()) {
+      const ty = readType(); const out = [];
+      do {
+        if (is(',')) p++;
+        const n = peek().v; p++;
+        if (is('[')) { if (n === 'CamData') { while (!is(';')) p++; continue; } fail('陣列（' + n + '[]）積木沒有'); }
+        if (is('=')) { p++; out.push({ t: 'set', n, e: expr(), decl: ty }); } else out.push({ t: 'decl', n, decl: ty });
+      } while (is(','));
+      eat(';'); return out;
+    }
+    /* 指定或呼叫 */
+    const save = p;
+    if (peek().k === 'id' && ['=', '+=', '-=', '*=', '/=', '++', '--'].includes(peek(1).v)) {
+      const n = toks[p++].v, op = toks[p++].v;
+      if (op === '++' || op === '--') { eat(';'); return [{ t: 'chg', n, e: { t: 'num', v: op === '++' ? 1 : -1 } }]; }
+      const e = expr(); eat(';');
+      if (op === '=') return [{ t: 'set', n, e }];
+      if (op === '+=') return [{ t: 'chg', n, e }];
+      if (op === '-=') return [{ t: 'chg', n, e: e.t === 'num' ? { t: 'num', v: -e.v } : { t: 'bin', op: '-', a: { t: 'num', v: 0 }, b: e } }];
+      return [{ t: 'set', n, e: { t: 'bin', op: op[0], a: { t: 'var', n }, b: e } }];
+    }
+    p = save; const e = expr();
+    if (is('=')) fail('看不懂「' + (e.n || '') + ' =」這種指定');
+    eat(';');
+    if (e.t !== 'call') fail('這一行沒有作用（不是呼叫指令）');
+    return [{ t: 'call', e }];
+  }
+  function stmt1() { const r = stmt(); return r.length === 1 && r[0].t === 'blk' ? r[0].body : r; }
+  function stmtList1() { const r = stmt(); return r.length === 1 && r[0].t === 'blk' ? r[0].body : r; }
+
+  /* ---- 整份程式 ---- */
+  const globals = [], fns = {};
+  while (peek().k !== 'eof') {
+    if (is(';')) { p++; continue; }
+    if (!isType()) fail('看不懂最外層的「' + peek().v + '」');
+    const ty = readType(); const n = peek().v; p++;
+    if (is('(')) {
+      p++; const params = [];
+      while (!is(')')) { readType(); if (is('&') || is('*')) fail('參考或指標參數積木沒有'); params.push(peek().v); p++; if (is('[')) fail('陣列參數積木沒有'); if (is(',')) p++; }
+      p++;
+      if (is(';')) { p++; continue; }   /* 函式原型 */
+      const body = stmt1();
+      fns[n] = { params, body, ret: ty.filter(w => w !== 'static').join(' ') };
+      continue;
+    }
+    p -= 1; p -= ty.length;
+    globals.push(...stmt());
+  }
+  if (!fns.setup || !fns.loop) fail('找不到 setup() 或 loop()');
+  for (const [n, f] of Object.entries(fns)) if (n !== 'setup' && n !== 'loop' && f.ret !== 'void') fail('自訂函式 ' + n + '() 有回傳值，積木沒有');
+
+  /* ---- AST → 積木 JSON ---- */
+  const vars = new Map();
+  const varId = n => { if (n === 'CamStatus' || n === 'CamData') fail('CamStatus 的這種用法積木沒有'); if (!vars.has(n)) vars.set(n, 'v_' + n.replace(/\W/g, '_')); return vars.get(n); };
+  let notes = new Set();
+  const NUMB = v => ({ type: 'math_number', fields: { NUM: v } });
+  const inp = (b) => b.type === 'math_number' ? { shadow: b } : { block: b };
+  const PSS_OK = new Set(['PSS_LY', 'PSS_LX', 'PSS_RY', 'PSS_RX']);
+  const PSB_OK = new Set(BTN_OPTS.map(o => o[1]));
+  function val(e, sub) {
+    if (e.t === 'var' && sub && sub.has(e.n)) return val(sub.get(e.n).e, sub.get(e.n).sub);
+    switch (e.t) {
+      case 'num': return NUMB(e.v);
+      case 'str': return { type: 'text', fields: { TEXT: e.v } };
+      case 'bool': return { type: 'logic_boolean', fields: { BOOL: e.v ? 'TRUE' : 'FALSE' } };
+      case 'var': return { type: 'variables_get', fields: { VAR: { id: varId(e.n) } } };
+      case 'not': return { type: 'logic_negate', inputs: { BOOL: inp(val(e.a, sub)) } };
+      case 'idx': if (e.n === 'CamData' && e.i.t === 'num' && e.i.v >= 0 && e.i.v <= 3) return { type: 'r4_vision_data', fields: { I: String(e.i.v) } }; fail('陣列 ' + e.n + '[ ] 積木沒有');
+      case 'bin': {
+        if (e.op === '%') fail('取餘數 % 積木沒有');
+        if (e.a.t === 'var' && e.a.n === 'CamStatus' && e.op === '>' && e.b.t === 'num' && e.b.v === 0) return { type: 'r4_vision_ok' };
+        const A = inp(val(e.a, sub)), B = inp(val(e.b, sub));
+        const ar = { '+': 'ADD', '-': 'MINUS', '*': 'MULTIPLY', '/': 'DIVIDE' }[e.op];
+        if (ar) return { type: 'math_arithmetic', fields: { OP: ar }, inputs: { A, B } };
+        const cp = { '==': 'EQ', '!=': 'NEQ', '<': 'LT', '<=': 'LTE', '>': 'GT', '>=': 'GTE' }[e.op];
+        if (cp) return { type: 'logic_compare', fields: { OP: cp }, inputs: { A, B } };
+        return { type: 'logic_operation', fields: { OP: e.op === '&&' ? 'AND' : 'OR' }, inputs: { A, B } };
+      }
+      case 'call': {
+        const f = e.f, a = e.args; let m;
+        if (f === 'millis') return { type: 'r4_millis' };
+        if (f === 'map' && a.length === 5) { const r = { type: 'r4_map', inputs: {} }; ['X', 'A', 'B', 'C', 'D'].forEach((k, j) => r.inputs[k] = inp(val(a[j], sub))); return r; }
+        if ((m = f.match(/^MiniR4\.I2C([1-4])\.MXLaser\.getDistance$/))) return { type: 'r4_laser_dist', fields: { P: m[1] } };
+        if ((m = f.match(/^MiniR4\.I2C([1-4])\.MXLineTracer\.getError$/))) return { type: 'r4_tracer_err', fields: { P: m[1] } };
+        if (f === 'MiniR4.PS2.Analog' && a[0] && a[0].t === 'var' && PSS_OK.has(a[0].n)) return { type: 'r4_ps2_analog', fields: { A: a[0].n } };
+        if (f === 'MiniR4.PS2.Button' && a[0] && a[0].t === 'var' && PSB_OK.has(a[0].n)) return { type: 'r4_ps2_button', fields: { B: a[0].n } };
+        if (f === 'MiniR4.Motion.getEuler' && a[0] && a[0].n === 'MiniR4Motion::AxisType::Yaw') return { type: 'r4_gyro_yaw' };
+        if (fns[f]) fail('自訂函式 ' + f + '() 放在運算式裡，積木沒有');
+        fail(f + '() 積木沒有');
+      }
+    }
+    fail('看不懂這個運算式');
+  }
+  function stmts(list, sub, depth) {
+    if (depth > 20) fail('自訂函式互相呼叫太多層');
+    const out = [];
+    for (let k = 0; k < list.length; k++) {
+      const st = list[k];
+      if (st.t === 'blk') { out.push(...stmts(st.body, sub, depth)); continue; }
+      if (st.t === 'decl') { continue; }
+      if (st.t === 'set') {
+        if (st.n === 'CamStatus' && st.e.t === 'call' && st.e.f === 'MiniR4.Vision.SmartCamReader') { out.push({ type: 'r4_vision_read' }); continue; }
+        if (sub && sub.has(st.n)) fail('函式裡改了參數 ' + st.n + '，展開成積木會出錯');
+        out.push({ type: 'variables_set', fields: { VAR: { id: varId(st.n) } }, inputs: { VALUE: inp(val(st.e, sub)) } }); continue;
+      }
+      if (st.t === 'chg') { if (sub && sub.has(st.n)) fail('函式裡改了參數 ' + st.n + '，展開成積木會出錯'); out.push({ type: 'math_change', fields: { VAR: { id: varId(st.n) } }, inputs: { DELTA: inp(val(st.e, sub)) } }); continue; }
+      if (st.t === 'if') {
+        const b = { type: 'controls_if', inputs: {} }; let n = 0, cur = st, els = null;
+        while (true) {
+          b.inputs['IF' + n] = { block: val(cur.c, sub) };
+          const d = stmts(cur.th, sub, depth); if (d) b.inputs['DO' + n] = { block: d };
+          n++;
+          if (cur.el && cur.el.length === 1 && cur.el[0].t === 'if') { cur = cur.el[0]; continue; }
+          els = cur.el; break;
+        }
+        if (n > 1 || els) b.extraState = { elseIfCount: n - 1, hasElse: !!els };
+        if (els) { const d = stmts(els, sub, depth); if (d) b.inputs.ELSE = { block: d }; }
+        out.push(b); continue;
+      }
+      if (st.t === 'while') { const b = { type: 'controls_whileUntil', fields: { MODE: 'WHILE' }, inputs: { BOOL: { block: val(st.c, sub) } } }; const d = stmts(st.body, sub, depth); if (d) b.inputs.DO = { block: d }; out.push(b); continue; }
+      if (st.t === 'repeat') { const b = { type: 'controls_repeat_ext', inputs: { TIMES: inp(val(st.n, sub)) } }; const d = stmts(st.body, sub, depth); if (d) b.inputs.DO = { block: d }; out.push(b); continue; }
+      if (st.t === 'call') {
+        const f = st.e.f, a = st.e.args; let m;
+        const A0 = () => inp(val(a[0], sub));
+        if (f === 'MiniR4.begin') {
+          let cell = '2'; const nx = list[k + 1], nx2 = list[k + 2];
+          const isCall = (x, name) => x && x.t === 'call' && x.e.f === name;
+          if (isCall(nx, 'MiniR4.PWR.setBattCell')) { const v = nx.e.args[0]; if (v && v.t === 'num' && (v.v === 2 || v.v === 3)) cell = String(v.v); k++; if (isCall(nx2, 'Serial.begin')) k++; }
+          else if (isCall(nx, 'Serial.begin')) k++;
+          out.push({ type: 'r4_init', fields: { CELL: cell } }); continue;
+        }
+        if (f === 'MiniR4.PWR.setBattCell' || f === 'Serial.begin') { notes.add(f + ' 併進「Mini R4 初始化」積木'); continue; }
+        if ((m = f.match(/^MiniR4\.M([1-4])\.setReverse$/))) { out.push({ type: 'r4_motor_reverse', fields: { M: m[1], REV: a[0] && a[0].t === 'bool' && a[0].v ? 'true' : 'false' } }); continue; }
+        if ((m = f.match(/^MiniR4\.M([1-4])\.setSpeed$/))) { out.push({ type: 'r4_motor_speed', fields: { M: m[1] }, inputs: { V: A0() } }); continue; }
+        if ((m = f.match(/^MiniR4\.M([1-4])\.setPower$/))) { out.push({ type: 'r4_motor_power', fields: { M: m[1] }, inputs: { V: A0() } }); continue; }
+        if ((m = f.match(/^MiniR4\.M([1-4])\.setBrake$/))) { out.push({ type: 'r4_motor_brake', fields: { M: m[1] } }); continue; }
+        if (f === 'delay') { out.push({ type: 'r4_delay', inputs: { MS: A0() } }); continue; }
+        if ((m = f.match(/^MiniR4\.I2C([1-4])\.MXLaser\.begin$/))) { out.push({ type: 'r4_laser_begin', fields: { P: m[1] } }); continue; }
+        if ((m = f.match(/^MiniR4\.I2C([1-4])\.MXLineTracer\.begin$/))) { out.push({ type: 'r4_tracer_begin', fields: { P: m[1] } }); continue; }
+        if (f === 'MiniR4.PS2.read_gamepad') { out.push({ type: 'r4_ps2_read' }); continue; }
+        if ((m = f.match(/^MiniR4\.RC([1-4])\.setAngle$/))) {
+          const v = a[0];
+          out.push({ type: 'r4_servo', fields: { P: m[1] }, inputs: { A: A0() } }); continue;
+        }
+        if (f === 'MiniR4.Motion.begin') { out.push({ type: 'r4_gyro_begin' }); continue; }
+        if (f === 'MiniR4.Motion.resetIMUValues') { out.push({ type: 'r4_gyro_reset' }); continue; }
+        if (f === 'MiniR4.Vision.Begin') { out.push({ type: 'r4_vision_begin' }); continue; }
+        if (f === 'Serial.println' || f === 'Serial.print') { out.push({ type: 'r4_serial', fields: { NL: f === 'Serial.print' ? 'print' : 'println' }, inputs: a[0] ? { V: inp(val(a[0], sub)) } : {} }); continue; }
+        if (fns[f] && f !== 'setup' && f !== 'loop') {
+          const fn = fns[f]; if (fn.params.length !== a.length) fail('呼叫 ' + f + '() 的參數個數不對');
+          const s2 = new Map(sub || []); fn.params.forEach((pn, j) => s2.set(pn, { e: a[j], sub }));
+          notes.add('自訂函式 ' + f + '() 已展開成積木');
+          const d = stmts(fn.body, s2, depth + 1); if (d) { out.push(d); out[out.length - 1].__chain = true; }
+          continue;
+        }
+        fail(f + '() 積木沒有');
+      }
+    }
+    /* 串成一條：前一塊的 next 接下一塊；展開的函式本身已是一串，接在尾端 */
+    let head = null, tail = null;
+    for (const b of out) {
+      const isChain = b.__chain; delete b.__chain;
+      if (!head) head = b; else tail.next = { block: b };
+      tail = b; while (isChain && tail.next) tail = tail.next.block;
+    }
+    return head;
+  }
+  /* 全域變數有初始值的，放在「設置」最前面 */
+  const initList = globals.filter(g => g.t === 'set');
+  const setupList = initList.concat(fns.setup.body);
+  if (initList.length) notes.add('全域變數的初始值放在「設置」最前面');
+  const SETUP = stmts(setupList, null, 0), LOOP = stmts(fns.loop.body, null, 0);
+  const prog = { type: 'r4_program', x: 20, y: 20, inputs: {} };
+  if (SETUP) prog.inputs.SETUP = { block: SETUP };
+  if (LOOP) prog.inputs.LOOP = { block: LOOP };
+  return { json: { blocks: { languageVersion: 0, blocks: [prog] }, variables: [...vars].map(([name, id]) => ({ name, id })) }, notes: [...notes] };
+}
+
 function initBlocks() {
   defineR4Blocks(); CPP = makeCpp();
   const dark = Blockly.Theme.defineTheme('r4dark', { base: Blockly.Themes.Classic,
     componentStyles: { workspaceBackgroundColour: '#0f172a', toolboxBackgroundColour: '#1e293b', toolboxForegroundColour: '#e2e8f0', flyoutBackgroundColour: '#334155', flyoutForegroundColour: '#e2e8f0', flyoutOpacity: 0.95, scrollbarColour: '#475569', insertionMarkerColour: '#fff', insertionMarkerOpacity: 0.3 } });
   blocklyWs = Blockly.inject('blocklyDiv', { toolbox: TOOLBOX, theme: dark, trashcan: false, sounds: false, /* 網頁只能用內嵌圖片，Blockly 外部圖示與音效會被擋，所以關掉；要刪積木就拖回左側清單 */ zoom: { controls: false, wheel: true, pinch: true, startScale: innerWidth < 1024 ? 0.75 : 0.85 }, move: { scrollbars: true, drag: true, wheel: false }, renderer: 'zelos' });
   let saved = null; try { saved = JSON.parse(localStorage.getItem(BLOCKS_KEY) || 'null'); } catch (e) { saved = null; }
-  try { Blockly.serialization.workspaces.load(saved || STARTER, blocklyWs); } catch (e) { Blockly.serialization.workspaces.load(STARTER, blocklyWs); }
+  wsLoad(saved || STARTER) || wsLoad(STARTER);
   blocklyWs.addChangeListener(e => {
     if (e.isUiEvent || blocklyWs.isDragging()) return;
     syncBlocks();
   });
 }
+/* [v0.12] 載入積木時暫停事件，才不會一載入就把剛載入的範例 C++ 蓋掉 */
+function wsLoad(json) {
+  Blockly.Events.disable();
+  try { blocklyWs.clear(); Blockly.serialization.workspaces.load(json, blocklyWs); return true; }
+  catch (e) { return false; }
+  finally { Blockly.Events.enable(); }
+}
+/* codeSource：'init'＝剛開網頁（積木區照舊載入上次存的積木）、'example'／'edit'＝程式是從範例或手打來的、'blocks'＝程式是積木產生的 */
+let codeSource = 'init', lastBlocksCode = null;
+function setBlocksNote(t, warn) { const n = document.getElementById('blocksNote'); n.textContent = t; n.classList.toggle('text-amber-300', !!warn); }
+const BLOCKS_NOTE_DEFAULT = '拖積木組程式，按「執行」就會跑。積木會自動轉成「編輯程式」裡同一份 C++，可以貼進 Arduino IDE 燒錄到實車。不要的積木拖回左邊清單就會刪掉。';
+function importCodeToBlocks() {
+  const src = document.getElementById('code').value;
+  if (codeSource === 'init') { syncBlocks(); return; }
+  if (codeSource === 'blocks' || src === lastBlocksCode) return;
+  try {
+    const r = cppToBlocks(src);
+    if (!wsLoad(r.json)) throw Object.assign(new Error('有積木放不進去'), { cpp2b: true });
+    cppNameMap = new Map(); lastBlocksCode = src;   /* 還沒動積木前，程式維持原本的寫法 */
+    setBlocksNote('已把目前的程式轉成積木。' + (r.notes.length ? '（' + r.notes.join('；') + '）' : '') + '動了積木，「編輯程式」就會換成積木產生的 C++。');
+  } catch (e) {
+    const why = e.cpp2b ? e.message : '轉換時出錯';
+    lastBlocksCode = src;
+    setBlocksNote('這份程式沒辦法轉成積木：' + why + '。下面是你原本的積木；「編輯程式」裡還是原本那份程式，可以直接「執行」。動了積木，程式就會換成積木版。', true);
+  }
+}
 function syncBlocks() {
   if (!blocklyWs) return;
   const code = blocksToCpp();
-  document.getElementById('code').value = code;
+  document.getElementById('code').value = code; codeSource = 'blocks'; lastBlocksCode = code; setBlocksNote(BLOCKS_NOTE_DEFAULT);
   try { localStorage.setItem(BLOCKS_KEY, JSON.stringify(Blockly.serialization.workspaces.save(blocklyWs))); } catch (e) { /* 無法儲存時略過 */ }
 }
 document.getElementById('blocksResetBtn').onclick = () => {
   if (!blocklyWs) return;
-  blocklyWs.clear(); Blockly.serialization.workspaces.load(STARTER, blocklyWs); syncBlocks();
+  wsLoad(STARTER); syncBlocks();
 };
 
 /* =====================================================================
@@ -2238,7 +2667,8 @@ document.getElementById('matchTag').onchange = e => { if (!match.on) { tagNow = 
 document.getElementById('sheetBtn').onclick = openSheet;
 document.getElementById('closeSheetBtn').onclick = () => { const m = document.getElementById('sheetModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
 
-loadExample(2);
+loadExample(EXAMPLES.findIndex(e => e.name.startsWith('走正方形'))); codeSource = 'init';
+document.getElementById('code').addEventListener('input', () => { codeSource = 'edit'; });
 resize();
 animate();
 </script>

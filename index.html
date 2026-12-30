@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MARC LOM 教學工具站</title>
+<meta name="author" content="何政學（新北市立中正國中）">
 <meta name="claude:search" content="MARC LOM 2027 機器人教學工具站：從安裝 Studio 2.0 與零件庫開始，到網頁版 3D 結構編輯器、R4 程式模擬器、規則導讀模擬器與實車校正程式，附版本紀錄與下載。深灰底、金橘點綴的課程入口網站。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
@@ -78,7 +79,7 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
     <p class="lead">先在 Studio 或網頁結構編輯器把車拼出來、讓手臂夾爪動起來，再到模擬器寫程式、跑比賽場地，最後用校正程式把實車數據帶回模擬器。</p>
     <div class="btns">
       <a class="btn pri" href="editor.html">打開結構編輯器 v0.9</a>
-      <a class="btn" href="r4-sim.html">R4 程式模擬器 v0.8</a>
+      <a class="btn" href="r4-sim.html">R4 程式模擬器 v0.12</a>
       <a class="btn" href="rules-sim.html">規則導讀 v2.1</a>
     </div>
   </div>
@@ -176,13 +177,15 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
     <a class="btn pri" href="rules-sim.html">打開規則導讀</a>
   </div>
   <div class="tool">
-    <div><h3>MATRIX Mini R4 程式模擬器<span class="ver">v0.8</span></h3>
+    <div><h3>MATRIX Mini R4 程式模擬器<span class="ver">v0.12</span></h3>
       <p>寫好的程式在 3D 場地上跑給你看，執行到哪一行就亮哪一行並附中文說明。</p>
       <ul class="feat">
         <li>積木模式（產生 MATRIXblock 格式的 C++）或直接貼 C++</li>
         <li>數字可以拖拉調整、單步執行</li>
         <li>比賽模式：2 分 30 秒計時、AprilTag 抽籤、自動扣分與評分表</li>
         <li>M-Vision、手臂與夾爪、方塊夾取與自動計分</li>
+        <li>陀螺儀與 PID 直走練習；左右馬達速度差會讓車跑歪，跟實車一樣要修正</li>
+        <li>改 C++ 後積木會跟著更新，兩種寫法可以對照</li>
       </ul></div>
     <a class="btn pri" href="r4-sim.html">打開程式模擬器</a>
   </div>
@@ -191,7 +194,7 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
 <section id="calib"><div class="wrap cols">
   <div>
     <h2>第 5 步：實車校正</h2>
-    <p class="sub">模擬器的車速、轉彎、陀螺儀現在都是暫定值。把這支程式燒進實車，量出真正的數字，模擬器才會跟實車一樣。</p>
+    <p class="sub">模擬器的車速、轉彎、左右馬達差異、陀螺儀漂移現在都是假設值。把這支程式燒進實車，量出真正的數字，模擬器才會跟實車一樣。</p>
     <ul class="feat">
       <li>陀螺儀靜止漂移</li>
       <li><code>setSpeed</code> 30 / 50 / 80 與 <code>setPower</code> 50 直走的距離和偏移</li>
@@ -202,8 +205,8 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
   </div>
   <div>
     <h3>量完之後</h3>
-    <p style="color:var(--mute)">把序列埠印出來的結果整段複製回來，就能回填進 R4 程式模擬器的車體參數，並加上陀螺儀。</p>
-    <div class="note">還在等實車數據的項目：輪距（暫定 150 mm）、三叉戟橫臂高度（暫定約 26 cm）、M-Vision 的 AprilTag 資料格式、陀螺儀。</div>
+    <p style="color:var(--mute)">把序列埠印出來的結果整段複製回來，就能回填進 R4 程式模擬器的車體參數與陀螺儀設定。</p>
+    <div class="note">還在等實車數據的項目：輪距（暫定 150 mm）、三叉戟橫臂高度（暫定約 26 cm）、M-Vision 的 AprilTag 資料格式、陀螺儀漂移與左右馬達差異（目前是假設值）。</div>
   </div>
 </div></section>
 
@@ -214,7 +217,7 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
     <div class="tl" id="tlEditor"></div>
   </div>
   <div>
-    <h2>R4 程式模擬器：v0.1 到 v0.8</h2>
+    <h2>R4 程式模擬器：v0.1 到 v0.12</h2>
     <p class="sub">規則導讀模擬器另有 v1.9 → v2.0（加寫程式練習按鈕）→ v2.1（修正機器人吊掛位置）。</p>
     <div class="tl" id="tlR4"></div>
   </div>
@@ -240,7 +243,7 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
   </div>
 </div></section>
 
-<footer><div class="wrap"><b>ZERO CREW</b>｜中正創客社　MARC LOM 2027 教學工具站・最後更新 2026-12-18</div></footer>
+<footer><div class="wrap"><p style="margin:0 0 6px;color:var(--mute)">開發：何政學（新北市立中正國中）　歡迎教學使用，請註明出處</p><b>ZERO CREW</b>｜中正創客社　MARC LOM 2027 教學工具站・最後更新 2026-12-30</div></footer>
 <div id="msg" role="status"></div>
 
 <script>
@@ -264,7 +267,10 @@ const r4=[
  ['v0.5','比賽模式：計時、AprilTag 抽籤、自動扣分、評分表'],
  ['v0.6','積木模式（Blockly）'],
  ['v0.7','M-Vision、手臂與夾爪、方塊夾取與自動計分'],
- ['v0.8','連到規則導讀、32 × 32 cm 比賽車尺寸']
+ ['v0.8','連到規則導讀、32 × 32 cm 比賽車尺寸'],
+ ['v0.10','左右馬達不一樣快會跑歪（假設值）、陀螺儀、撞牆提醒、陀螺儀 PID 直走範例'],
+ ['v0.11','提醒「模擬值不是實車數據」'],
+ ['v0.12','載入範例或改 C++ 後，積木區會跟著換成同一份程式']
 ];
 const esc=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const row=([v,t])=>`<div><b>${esc(v)}</b><span>${esc(t)}</span></div>`;
