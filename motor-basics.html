@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>馬達入門模擬器</title>
+<meta name="author" content="何政學（新北市立中正國中）">
+<meta name="claude:search" content="給國中生的 3D 馬達入門模擬器，分三個單元：SG90 伺服馬達轉到指定角度、TT 馬達用數字決定快慢與方向、兩顆 TT 馬達組成小車後用左右轉速差決定往哪裡走。拉動滑桿就能看馬達、訊號和對應的 Arduino 程式一起改變；也可以直接在網頁裡輸入程式、按執行，馬達會照著跑，寫錯時用中文說明第幾行。每個單元先一步步跟著做，再自己試，最後用停車場柵欄、雨刷、電風扇、迴轉壽司、送餐機器人、倒車入庫等日常情境當小測驗。深灰底、金橘點綴。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#24282E;--bg2:#2d3239;--deep:#1b1e23;--ink:#fff;--mute:#b4b9c1;--line:#434a54;--acc:#E8922E;--left:#7cc4f5}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);cursor:pointer;touch-action:manipulation}
+button:hover{border-color:#fff}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1b1e23;font-weight:700}
+button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{display:flex;align-items:center;gap:8px 20px;padding:8px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:19px;font-weight:900;margin:0;line-height:1.2}
+h1 small{font:500 13px "Space Grotesk",sans-serif;color:var(--mute);margin-left:4px}
+nav{display:flex;gap:4px;flex:1}
+nav button{background:none;border-color:transparent;color:var(--mute);border-radius:8px}
+nav button[aria-selected=true]{background:var(--deep);color:#fff;font-weight:700;border-color:var(--acc)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 430px}
+#stage{position:relative;min-height:0;background:#33393f;overflow:hidden;touch-action:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#gl:active{cursor:grabbing}
+#say{position:absolute;left:12px;top:12px;max-width:min(560px,calc(100% - 24px));pointer-events:none;background:rgba(27,30,35,.86);border-radius:8px;padding:8px 14px}
+#say b{display:block;font-size:clamp(20px,2.6vw,30px);line-height:1.2;font-weight:900}
+#say span{font-size:15px;color:#e6e8eb}
+#views{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#views button{background:rgba(27,30,35,.82);font-size:14px;min-height:44px}
+#wave{position:absolute;left:12px;bottom:12px;width:min(420px,56%);background:rgba(27,30,35,.86);border-radius:8px;padding:6px 10px}
+#wave canvas{width:100%;height:58px;display:block}
+#wave p{margin:0;font-size:13px;color:var(--mute);line-height:1.45}
+#panel{overflow-y:auto;padding:16px;border-left:1px solid var(--line)}
+section.unit>*,.ctl>*{margin:0 0 14px}
+h2{font-size:22px;font-weight:900;line-height:1.25;margin:0 0 6px;text-wrap:balance}
+h3{font-size:16px;font-weight:700;margin:22px 0 8px}
+p{margin:0 0 10px}.mute{color:var(--mute);font-size:14px}
+#code .row{margin-bottom:8px}.row{display:flex;flex-wrap:wrap;gap:6px}.row>button{flex:1 1 auto}
+.sl{display:block}
+.sl span{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+output{font:700 24px "Space Grotesk",sans-serif;color:var(--acc)}
+input[type=range]{width:100%;height:36px;accent-color:var(--acc);margin:0;touch-action:pan-y}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--deep);border-radius:8px;padding:10px 12px}
+.nums div{font-size:13px;color:var(--mute);line-height:1.35}
+.nums b{display:block;color:#fff;font:700 20px "Space Grotesk","Noto Sans TC",sans-serif}
+.res{background:var(--deep);border-radius:8px;padding:10px 12px;min-height:46px}
+ul.task{list-style:none;padding:0;margin:0}
+ul.task li{padding:7px 0 7px 32px;position:relative;border-top:1px solid var(--line);font-size:15px}
+ul.task li::before{content:"";position:absolute;left:4px;top:11px;width:16px;height:16px;border:2px solid #7A808A;border-radius:50%}
+ul.task b{display:block}ul.task span{display:block;color:var(--mute);font-size:14px;line-height:1.55}
+#toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:88%;background:var(--acc);color:#1b1e23;font-weight:700;font-size:18px;padding:12px 20px;border-radius:10px;pointer-events:none;z-index:2;text-align:center}
+ul.task li.ok::before{background:var(--acc);border-color:var(--acc)}
+ul.task li.ok::after{content:"";position:absolute;left:10px;top:14px;width:5px;height:9px;border:solid #1b1e23;border-width:0 2px 2px 0;transform:rotate(42deg)}
+#code{margin-top:18px}
+.stg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.stg button{border:0;border-radius:0;background:var(--deep);color:var(--mute);padding:6px 4px}.stg button+button{border-left:1px solid var(--line)}.stg button[aria-pressed=true]{background:var(--acc);color:#1b1e23;font-weight:700;box-shadow:none}
+#panel:not([data-stage=free]) .mode,#panel:not([data-stage=free]) .x,#panel:not([data-stage=free]) #copy,#panel:not([data-stage=free]) #codeNote,#panel:not([data-stage=free]) h2+p{display:none}
+.x>*{margin:0 0 14px}.x.row>*,button.x{margin:0}
+#coach{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+#coach small{color:var(--mute);font-size:13px}#coach .big{font-size:20px;font-weight:700;line-height:1.4;margin:2px 0 10px}#coach p{margin:0 0 10px}
+#coach .why{background:rgba(232,146,46,.18);border-radius:8px;padding:9px 12px}#coach .why b{color:#ffc582}
+#coach .task{margin:0 0 12px}#coach .hint{border:1px dashed #7A808A;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:15px}#coach .hint small{display:block}
+#coach pre{margin:4px 0;font:14px/1.6 ui-monospace,Consolas,monospace;overflow-x:auto}
+.hl{outline:3px solid var(--acc);outline-offset:4px;border-radius:8px}
+.chead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.chead h3{margin:0;flex:1 1 100%}
+pre i{font-style:normal;color:#8f97a3}pre mark{background:rgba(232,146,46,.2);color:#ffc582;border-radius:3px;padding:1px 0}
+#edBox{position:relative;background:var(--deep);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;margin-bottom:8px;--fs:15px;--lh:24px}
+#edBox:focus-within{border-color:var(--acc)}
+#gut{flex:none;width:36px;padding:10px 8px 10px 0;text-align:right;color:#8f97a3;font:var(--fs)/var(--lh) ui-monospace,Consolas,monospace;white-space:pre;user-select:none;border-right:1px solid var(--line);z-index:1}
+#src{flex:1;display:block;resize:none;border:0;outline:0;background:none;color:#fff;padding:10px 10px 14px;margin:0;font:var(--fs)/var(--lh) ui-monospace,Consolas,"Noto Sans TC",monospace;white-space:pre;overflow-x:auto;overflow-y:hidden;tab-size:2;position:relative;z-index:1}
+#bar{position:absolute;left:0;right:0;height:var(--lh);background:rgba(232,146,46,.28);display:none}#bar.err{background:rgba(226,72,60,.42)}
+#stat{background:var(--deep);border-left:0;border-radius:8px;padding:9px 12px;min-height:44px;margin-bottom:8px;font-size:15px}
+#stat.err{background:#5a2622}
+#ser{max-height:110px;overflow:auto;font:14px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;background:var(--deep);border-radius:8px;padding:8px 12px;margin-bottom:8px}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#runC{flex:1 1 130px}
+.tank{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}
+.tank div.col{background:var(--deep);border-radius:8px;padding:10px}
+.tank output{display:block;line-height:1.2}
+.vs{position:relative;height:190px;width:72px;margin:6px auto;border-radius:36px;background:#3a4049;touch-action:none;cursor:ns-resize}
+.vs::before{content:"";position:absolute;left:10px;right:10px;top:50%;border-top:2px dashed #7A808A}
+.vs i{position:absolute;left:6px;width:60px;height:60px;border-radius:50%;top:65px;background:var(--c);box-shadow:0 2px 8px #0006}
+#colL{--c:var(--left)}#colR{--c:var(--acc)}#colL output{color:var(--left)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pad button{padding:6px 4px}
+.steps{display:grid;gap:6px}
+.step{display:grid;grid-template-columns:24px repeat(3,minmax(0,1fr)) 44px;gap:6px;align-items:center;padding:4px 0 4px 6px;border-radius:8px}
+.step.on{background:rgba(232,146,46,.22)}
+.step input{width:100%;height:44px;font-size:16px;text-align:center;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:0 2px}
+.step label{font-size:13px;color:var(--mute)}
+.step button{padding:0}
+dialog{background:var(--bg2);color:#fff;border:1px solid var(--line);border-radius:12px;max-width:620px;width:calc(100% - 24px);padding:22px;max-height:90dvh;overflow:auto}
+dialog::backdrop{background:rgba(20,22,26,.72)}
+dialog ul{padding-left:1.2em;margin:0 0 12px}dialog li{margin-bottom:6px}
+footer a{color:var(--acc)}footer{font-size:13px;color:var(--mute);margin-top:26px;border-top:1px solid var(--line);padding-top:10px}
+@media(max-width:900px){
+ #edBox{--fs:16px;--lh:26px}
+ html,body{height:auto}header{padding:6px 10px;gap:4px 8px}h1{flex:1}nav{order:3;flex:1 0 100%}nav button{flex:1;padding:4px 2px;font-size:15px}
+ main{display:block}#stage{position:sticky;top:0;height:43dvh;z-index:3}#panel{border:0;overflow:visible;padding:14px}
+ #wave{left:8px;bottom:8px;width:54%;padding:4px 8px}#wave canvas{height:38px}#wave p{font-size:13px}
+ #views{right:8px;bottom:8px;max-width:42%}#views button{padding:4px 9px}.vs{height:160px}.vs i{top:50px}#say{left:8px;top:8px;padding:5px 10px}#say span{font-size:14px}
+}
+@media(max-width:900px) and (orientation:landscape){#stage{height:62dvh}}
+</style>
+</head>
+<body>
+<header>
+  <h1>馬達入門模擬器<small>v0.4</small></h1>
+  <nav role="tablist" aria-label="單元">
+    <button role="tab" data-u="sg90" id="t-sg90">SG90</button>
+    <button role="tab" data-u="tt" id="t-tt">TT 馬達</button>
+    <button role="tab" data-u="car" id="t-car">雙馬達小車</button>
+  </nav>
+  <button id="helpBtn" type="button">操作說明</button>
+</header>
+<main>
+  <div id="stage">
+    <canvas id="gl" aria-label="3D 馬達畫面，拖曳可以轉動視角"></canvas>
+    <div id="say" aria-live="polite"><b id="say1"></b><span id="say2"></span></div>
+    <div id="toast" role="status" hidden></div>
+    <div id="wave"><canvas id="wv" aria-hidden="true"></canvas><p id="wvt"></p></div>
+    <div id="views"><button type="button" id="inside" aria-pressed="false">看裡面</button><button type="button" id="follow" aria-pressed="false">跟在車後</button><button type="button" id="resetView">重設視角</button></div>
+  </div>
+  <div id="panel">
+
+    <section class="unit" id="u-sg90">
+      <div><h2>SG90：叫它轉到幾度，它就停在幾度</h2>
+      <p class="mute">裡面有電位器量角度，轉到了會自己停住。適合做手臂、夾爪、閘門。它只能轉大約 0° 到 180°，不能一直轉圈。</p></div>
+      <div class="stg" role="group" aria-label="學習階段"><button type="button" data-g="learn">跟著做</button><button type="button" data-g="free">自己試</button><button type="button" data-g="quiz" data-u2="sg90">小測驗</button></div>
+      <div class="mode"><button type="button" data-m="ui">用滑桿操作</button><button type="button" data-m="code">寫程式控制</button></div>
+      <div class="ctl">
+      <label class="sl"><span>目標角度 <output id="oAng">90°</output></span><input type="range" id="ang" min="0" max="180" value="90"></label>
+      <div class="row" id="angP"><button type="button" data-a="0">0°</button><button type="button" data-a="45">45°</button><button type="button" data-a="90">90°</button><button type="button" data-a="135">135°</button><button type="button" data-a="180">180°</button></div>
+      <div class="nums"><div>現在角度<b id="nAng">90°</b></div><div>還差<b id="nGap">0°</b></div><div>脈波寬度<b id="nPul">1.5 ms</b></div></div>
+      <div class="x"><h3>來回擺動：要等多久才夠？</h3>
+      <p class="mute">程式送出角度後不會等馬達轉完，馬上就做下一行。等太短，還沒轉到就被叫回去。</p>
+      <label class="sl"><span>每次等待 <output id="oWait">200 ms</output></span><input type="range" id="wait" min="50" max="800" step="10" value="200"></label>
+      <div class="row"><button type="button" class="pri" id="sweep">開始 0° 到 180° 來回</button><button type="button" id="slow" aria-pressed="false">慢動作</button></div>
+      <div class="res" id="sweepRes">按開始，看指針有沒有碰到 0° 和 180°。</div></div>
+      </div>
+    </section>
+
+    <section class="unit" id="u-tt" hidden>
+      <div><h2>TT 馬達：叫它多快、往哪邊，它就一直轉</h2>
+      <p class="mute">數字大小是快慢，正負號是方向，0 是停。它不知道自己轉了幾度，也不知道走了多遠，所以要用時間來控制。適合做輪子。</p></div>
+      <div class="stg" role="group" aria-label="學習階段"><button type="button" data-g="learn">跟著做</button><button type="button" data-g="free">自己試</button><button type="button" data-g="quiz" data-u2="tt">小測驗</button></div>
+      <div class="mode"><button type="button" data-m="ui">用滑桿操作</button><button type="button" data-m="code">寫程式控制</button></div>
+      <div class="ctl">
+      <label class="sl"><span>速度 <output id="oSpd">40</output></span><input type="range" id="spd" min="-100" max="100" value="40"></label>
+      <div class="row" id="spdP"><button type="button" data-s="-100">-100</button><button type="button" data-s="-50">-50</button><button type="button" data-s="0">停 0</button><button type="button" data-s="50">50</button><button type="button" data-s="100">100</button></div>
+      <div class="nums"><div>轉速<b id="nRpm">0</b>每分鐘幾圈</div><div>輪子速度<b id="nCm">0</b>公分／秒</div><div>走了<b id="nDist">0</b>公分</div></div>
+      <div class="x"><div class="row"><button type="button" id="ground" aria-pressed="true">輪子放在地上</button><button type="button" id="lowbat" aria-pressed="false">電快沒了</button><button type="button" id="zero">距離歸零</button></div>
+      <h3>走一段：速度 × 時間 = 距離</h3>
+      <label class="sl"><span>轉多久 <output id="oDur">2.0 秒</output></span><input type="range" id="dur" min="200" max="5000" step="100" value="2000"></label>
+      <div class="row"><button type="button" class="pri" id="runT">用上面的速度跑一次</button></div>
+      <div class="res" id="runRes">先猜猜看會走幾公分，再按跑一次。</div></div>
+      </div>
+    </section>
+
+    <section class="unit" id="u-car" hidden>
+      <div><h2>兩顆 TT 馬達：左右轉速差決定方向</h2>
+      <p class="mute">小車沒有方向盤。哪一邊比較慢，車子就往哪一邊彎；差越多，彎越急。</p></div>
+      <div class="stg" role="group" aria-label="學習階段"><button type="button" data-g="learn">跟著做</button><button type="button" data-g="free">自己試</button><button type="button" data-g="quiz" data-u2="car">小測驗</button></div>
+      <div class="mode"><button type="button" data-m="ui">用滑桿操作</button><button type="button" data-m="code">寫程式控制</button></div>
+      <div class="ctl">
+      <div class="row x"><button type="button" id="mFree" aria-pressed="true">自己開</button><button type="button" id="mStep" aria-pressed="false">排步驟</button></div>
+      <div id="free">
+        <div class="tank">
+          <div class="col" id="colL">左輪 M1<output id="oL">0</output><div class="vs" id="vL" role="slider" tabindex="0" aria-label="左輪速度" aria-orientation="vertical" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i></div></div>
+          <div class="col" id="colR">右輪 M2<output id="oR">0</output><div class="vs" id="vR" role="slider" tabindex="0" aria-label="右輪速度" aria-orientation="vertical" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i></div></div>
+        </div>
+        <p class="mute" style="margin-top:8px">往上推前進，往下拉後退，放手會停在那個數字。</p>
+        <div class="pad" id="pad"></div>
+      </div>
+      <div id="prog" hidden>
+        <p class="mute">一列是一個步驟：左輪速度、右輪速度、做多久（毫秒，1000 = 1 秒）。</p>
+        <div class="step" aria-hidden="true"><span></span><label>左 M1</label><label>右 M2</label><label>毫秒</label><span></span></div>
+        <div class="steps" id="steps"></div>
+        <h3>加一步</h3><div class="pad" id="addP"></div>
+        <div class="row" style="margin-top:12px"><button type="button" class="pri" id="runS">從起點執行</button><button type="button" id="clrS">清空步驟</button></div>
+      </div>
+      <div class="row" style="margin-top:14px"><button type="button" id="home">回到起點</button><button type="button" class="x" id="diff" aria-pressed="false">右馬達慢 5%</button></div>
+      </div>
+    </section>
+
+    <div id="coach" aria-live="polite"></div>
+    <div id="code">
+      <div class="chead"><h3 id="cT">Arduino 程式</h3><button type="button" id="bU" aria-pressed="true">舊板 UNO</button><button type="button" id="bR" aria-pressed="false">R4 板</button></div>
+      <div class="row"><button type="button" class="pri" id="runC">執行程式</button><button type="button" id="orig">換回範例</button><button type="button" id="copy">複製</button></div>
+      <div id="stat" aria-live="polite">直接在下面改數字或打程式，再按「執行程式」。</div>
+      <div id="edBox"><div id="bar"></div><div id="gut" aria-hidden="true"></div><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Arduino 程式，可以直接修改"></textarea></div>
+      <div class="row" id="snip" aria-label="在游標下一行加入"></div>
+      <pre id="ser" hidden></pre>
+      <p class="mute" id="codeNote"></p>
+    </div>
+    <footer><p><a href="index.html#basics">回 MARC LOM 教學工具站</a>　學完可以接著用 <a href="r4-sim.html">R4 程式模擬器</a> 或 <a href="mini-editor.html">舊板實車編輯器</a></p>開發：何政學（新北市立中正國中）<br>轉速、起步門檻和左右差異都是模擬值，實際數字以自己的車子量到的為準。</footer>
+  </div>
+</main>
+
+<dialog id="help" aria-labelledby="hT">
+  <h2 id="hT">先認識兩種馬達，再把它們變成車</h2>
+  <p>SG90 聽「角度」，TT 馬達聽「快慢和方向」。拉動滑桿，馬達、訊號和下面的程式會一起改變。</p>
+  <ul>
+    <li><b>三段學習：</b>每個單元先「跟著做」，再「自己試」，最後用日常情境「小測驗」。卡住可以按「給我提示」，提示會越來越詳細。</li>
+    <li><b>寫程式：</b>改數字或自己打，再按「執行程式」。正在跑的那一行會亮起來；寫錯會告訴你第幾行。</li>
+    <li><b>看：</b>拖曳畫面轉視角，滾輪或雙指縮放，連點兩下恢復。</li>
+    <li><b>鍵盤開車：</b>方向鍵前進、後退、左右自轉。W／S 只動左輪，I／K 只動右輪。空白鍵停車。</li>
+    <li><b>手機開車：</b>兩根拇指各推一個滑桿。</li>
+    <li><b>手把開車：</b>左搖桿是左輪，右搖桿是右輪。</li>
+  </ul>
+  <p class="mute">畫面中的轉速是模擬值，跟 R4 程式模擬器用同一組車子尺寸。第一次把程式燒進實車時，先把輪子架高。</p>
+  <button type="button" class="pri" id="go" style="width:100%">開始</button>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('motor101.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('motor101.' + k, JSON.stringify(v)); } catch {} } };
+
+/* ========== 可以調整的模擬參數 ========== */
+const P = {
+  servoDps: 600,      /* SG90 規格：4.8V 空載 0.1 秒轉 60 度 */
+  rpmMax: 110.5,      /* 與 R4 程式模擬器相同：空轉 130 RPM × 帶負載 0.85 */
+  wheelD: 6.5,        /* 輪徑 cm */
+  track: 15,          /* 輪距 cm（推估值，與 R4 程式模擬器相同） */
+  tau: 0.1,           /* 馬達加速反應時間 秒 */
+  deadAir: 10,        /* 假設：懸空時低於這個數字轉不動 */
+  deadGround: 20,     /* 假設：放在地上時低於這個數字推不動 */
+  lowBat: 0.75,       /* 假設：電快沒了時的轉速比例 */
+  diff: 0.95          /* 假設：右馬達慢 5% */
+};
+const CMPS = P.rpmMax / 60 * Math.PI * P.wheelD / 100;   /* 速度 1 等於每秒幾公分 */
+
+/* ========== 狀態 ========== */
+let unit = 'sg90', started = false, board = store.get('board', 'uno'), inside = false, followCam = false;
+const sv = { target: 90, ang: 90, sweep: false, goal: 180, wait: 200, t: 0, lo: 180, hi: 0, slow: false, reach: null, n: 0 };
+const tt = { cmd: 40, rpm: 0, rot: 0, dist: 0, ground: true, low: false, run: null, dur: 2000 };
+const START = { x: 0, z: 5, th: 0 };
+const car = { L: 40, R: 75, rl: 0, rr: 0, ...START, wl: 0, wr: 0, mode: 'free', diff: false, i: -1, t: 0, wall: false, turned: 0, coast: 0 };
+let steps = store.get('steps', null);
+if (!Array.isArray(steps) || !steps.length) steps = [{ l: 60, r: 60, ms: 2000 }, { l: -50, r: 50, ms: 630 }, { l: 60, r: 60, ms: 1000 }];
+
+/* 程式區：ui 是滑桿目前的數字（用來產生程式），draft 是學生改過的程式，run 是正在執行的程式 */
+const ui = { a: 90, sweep: false, s: 40, L: 40, R: 75, mode: 'free' }, gen = {}, last = {};
+let draft = store.get('draft', {}), run = null, pm = store.get('mode', 'ui') === 'code' ? 'code' : 'ui', edUsed = false;
+if (!draft || typeof draft !== 'object') draft = {};
+
+/* ========== 小任務 ========== */
+/* ========== 3D 場景 ========== */
+const cv = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x3b424a);
+const fog = new THREE.Fog(0x3b424a, 26, 75);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 300);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a909a, 1.0));
+const sun = new THREE.DirectionalLight(0xffffff, 1.35); sun.position.set(-7, 16, 9); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 50 }); scene.add(sun, sun.target);
+const lin = c => new THREE.Color(c).convertSRGBToLinear();   /* 顏色先轉線性，輸出才不會過亮 */
+const M = (c, o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05, ...o, color: lin(c) });
+const mesh = (g, m, x = 0, y = 0, z = 0, p) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; if (p) p.add(o); return o; };
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (r, h, n = 32) => new THREE.CylinderGeometry(r, r, h, n);
+function gearGeo(r, d, n) {
+  const s = new THREE.Shape(), h = r * 0.16;
+  for (let i = 0; i < n; i++) for (const [f, q] of [[0, r - h], [0.25, r - h], [0.35, r + h * 0.4], [0.65, r + h * 0.4], [0.75, r - h]]) {
+    const a = (i + f) / n * Math.PI * 2, x = Math.cos(a) * q, y = Math.sin(a) * q; i || f ? s.lineTo(x, y) : s.moveTo(x, y);
+  }
+  const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g;
+}
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }
+const FONT = '"Noto Sans TC","Microsoft JhengHei",sans-serif';
+function label(text, h, bg = '#1b1e23', fg = '#fff') {
+  const w = Math.ceil([...text].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 60 : 34), 44));
+  const t = canvasTex(w, 88, (g, W, H) => { g.fillStyle = bg; g.beginPath(); g.moveTo(20, 0); g.arcTo(W, 0, W, H, 20); g.arcTo(W, H, 0, H, 20); g.arcTo(0, H, 0, 0, 20); g.arcTo(0, 0, W, 0, 20); g.fill(); g.fillStyle = fg; g.font = '700 56px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2 + 3); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); s.scale.set(h * w / 88, h, 1); s.renderOrder = 9; return s;
+}
+const at = (o, x, y, z, p) => { o.position.set(x, y, z); p.add(o); return o; };
+const G = { sg90: new THREE.Group(), tt: new THREE.Group(), car: new THREE.Group() };
+for (const k in G) scene.add(G[k]);
+
+/* --- SG90（1 單位 = 1 公分，轉軸在原點上方） --- */
+const S = {};
+{
+  const g = G.sg90;
+  S.base = mesh(cyl(5.4, 0.3, 64), M(0x24282e), 0, -0.15, 0, g);
+  const shell = S.shell = M(0x2468c9, { transparent: true, roughness: 0.35 });
+  const bx = -0.55;
+  mesh(box(2.22, 2.27, 1.18), shell, bx, 1.135, 0, g);
+  mesh(box(3.2, 0.25, 1.18), shell, bx, 1.72, 0, g);
+  mesh(cyl(0.59, 0.4), shell, 0, 2.47, 0, g); mesh(cyl(0.27, 0.4), shell, -0.72, 2.47, 0, g);
+  const wh = M(0xf4f4f2);
+  mesh(cyl(0.23, 0.45), wh, 0, 2.85, 0, g);
+  /* 線：棕（負）、紅（正）、橘（訊號） */
+  [[0x6b4226, -0.16], [0xd23c32, 0], [0xf09a2a, 0.16]].forEach(([c, z]) => {
+    const p = new THREE.CatmullRomCurve3([[-1.6, 0.4, z], [-2.2, 0.35, z], [-3, 0.1, z * 1.6 + 0.5], [-4.6, 0.09, z * 2 + 1.8]].map(a => new THREE.Vector3(...a)));
+    mesh(new THREE.TubeGeometry(p, 24, 0.07, 8), M(c), 0, 0, 0, g);
+  });
+  /* 內部 */
+  const I = S.inn = new THREE.Group(); g.add(I);
+  const mm = mesh(cyl(0.42, 1.3), M(0xc7ccd2, { metalness: 0.6, roughness: 0.35 }), -1.1, 0.95, 0, I); mm.castShadow = false;
+  mesh(box(1.9, 0.12, 0.95), M(0x2f8a4c), bx, 0.14, 0, I);
+  mesh(cyl(0.38, 0.35), M(0x36a457), 0, 1.0, 0, I); mesh(cyl(0.07, 1.2), M(0xc7ccd2, { metalness: 0.6 }), 0, 1.6, 0, I);
+  S.gears = [[-1.1, 1.82, 0.16, 10, 27], [-0.68, 1.82, 0.34, 20, -9], [-0.68, 2.05, 0.2, 12, -9], [0, 2.05, 0.5, 30, 1]].map(([x, y, r, n, k]) => { const h = new THREE.Group(), m = mesh(gearGeo(r, 0.16, n), wh, 0, 0, 0, h); m.rotation.x = -Math.PI / 2; at(h, x, y, 0, I); return [h, k]; });
+  at(label('馬達', 0.34), -2.3, 1.2, 0.7, I); at(label('齒輪', 0.34), -1.7, 2.5, 0.7, I); at(label('電位器：量角度', 0.34, '#36a457'), 1.9, 1.0, 0.7, I); at(label('控制電路', 0.34), 0.2, 0.05, 1.3, I);
+  /* 量角器 */
+  const tex = canvasTex(1024, 1024, (c, W) => {
+    c.translate(W / 2, W / 2); c.fillStyle = 'rgba(255,255,255,.93)'; c.beginPath(); c.arc(0, 0, 500, Math.PI, 0); c.arc(0, 0, 330, 0, Math.PI, true); c.fill();
+    c.strokeStyle = c.fillStyle = '#24282E'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let a = 0; a <= 180; a += 5) { const q = a * Math.PI / 180, big = a % 45 === 0, l = big ? 60 : a % 15 === 0 ? 40 : 22; c.lineWidth = big ? 7 : 3; c.beginPath(); c.moveTo(Math.cos(q) * 332, -Math.sin(q) * 332); c.lineTo(Math.cos(q) * (332 + l), -Math.sin(q) * (332 + l)); c.stroke();
+      if (big) { c.save(); const q2 = a === 0 ? 0.1 : a === 180 ? Math.PI - 0.1 : q; c.translate(Math.cos(q2) * 442, -Math.sin(q2) * 442); c.font = '700 60px "Space Grotesk",sans-serif'; c.fillText(a, 0, 0); c.restore(); } }
+  });
+  const dial = S.dial = mesh(new THREE.PlaneGeometry(9.2, 9.2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide }), 0, 2.86, 0, g); dial.rotation.x = -Math.PI / 2; dial.castShadow = false;
+  const horn = S.horn = at(new THREE.Group(), 0, 3.12, 0, g);
+  mesh(cyl(0.36, 0.2), wh, 0, 0, 0, horn);
+  const hs = new THREE.Shape(); hs.moveTo(0, -0.32); hs.lineTo(1.7, -0.18); hs.absarc(1.7, 0, 0.18, -Math.PI / 2, Math.PI / 2); hs.lineTo(0, 0.32);
+  const hm = mesh(new THREE.ExtrudeGeometry(hs, { depth: 0.14, bevelEnabled: false }), wh, 0, -0.07, 0, horn); hm.rotation.x = -Math.PI / 2;
+  mesh(cyl(0.12, 0.08), M(0x7a808a, { metalness: 0.6 }), 0, 0.13, 0, horn);
+  mesh(box(1.7, 0.08, 0.1), M(0xe8922e), 2.55, 0, 0, horn);
+  const gh = S.ghost = at(new THREE.Group(), 0, 2.95, 0, g);
+  const cone = mesh(new THREE.ConeGeometry(0.2, 0.5, 20), M(0xe8922e), 4.85, 0, 0, gh); cone.rotation.z = Math.PI / 2;
+}
+
+/* --- TT 馬達（單元二與小車共用） --- */
+function buildTT(full) {
+  const g = new THREE.Group(), o = { g, gears: [] };
+  const sh = o.shell = M(0xf2c21a, { transparent: true, roughness: 0.45 });
+  mesh(box(4.1, 2.2, 1.8), sh, -0.95, 0, 0, g);
+  const can = mesh(cyl(1, 2.1), M(0xc7ccd2, { metalness: 0.55, roughness: 0.35 }), -4.05, 0, 0, g); can.rotation.z = Math.PI / 2; can.scale.z = 0.8;
+  const cap = mesh(cyl(0.98, 0.35), M(0x24282e), -5.25, 0, 0, g); cap.rotation.z = Math.PI / 2; cap.scale.z = 0.8;
+  const ax = mesh(cyl(0.27, 3.6), M(0xf6f6f4), 0, 0, 0.8, g); ax.rotation.x = Math.PI / 2;
+  const w = o.wheel = at(new THREE.Group(), 0, 0, 2.3, g);
+  const ty = o.tyre = M(0x1d1f23, { transparent: true, roughness: 0.85 }), rim = o.rim = M(0xf2c21a, { transparent: true });
+  const tr = new THREE.TorusGeometry(2.72, 0.53, 16, 56); const tm = mesh(tr, ty, 0, 0, 0, w); tm.scale.z = 2.3;
+  const rm = new THREE.TorusGeometry(2.2, 0.16, 10, 48); mesh(rm, rim, 0, 0, 0, w).scale.z = 5;
+  mesh(cyl(0.6, 1.5), rim, 0, 0, 0, w).rotation.x = Math.PI / 2;
+  for (let i = 0; i < 6; i++) { const s = mesh(box(1.8, 0.32, 0.5), i ? rim : M(0xffffff), 0, 0, 0, w), a = i * Math.PI / 3; s.position.set(Math.cos(a) * 1.35, Math.sin(a) * 1.35, 0.2); s.rotation.z = a; }
+  if (full) {
+    const I = o.inn = new THREE.Group(); g.add(I); const wh = M(0xf4f4f2), rd = M(0xe06a4a);
+    o.gears = [[-2.65, 0.3, 0.28, 10, 0.35, 12, rd], [-1.95, 0.3, 0.72, 26, 0.3, -5, wh], [-1.95, -0.05, 0.3, 11, 0.3, -5, wh], [-1.0, -0.05, 0.66, 24, 0.3, 2.4, wh], [-1.0, -0.4, 0.32, 12, 0.3, 2.4, wh], [0, -0.4, 0.72, 27, 0.3, -1, rd]].map(([x, z, r, n, d, k, m]) => [mesh(gearGeo(r, d, n), m, x, 0, z, I), k]);
+    at(label('馬達：轉很快', 0.62), -4.6, 1.9, 0, I); at(label('齒輪：變慢變有力', 0.62), -0.6, 2.1, 0, I);
+  }
+  return o;
+}
+const T = buildTT(true);
+{
+  const g = G.tt; g.add(T.g); T.g.position.y = 3.25;
+  mesh(box(1.2, 2.15, 1.6), M(0x5a616c), -1.8, 1.08, 0, g); mesh(box(5.6, 0.2, 2.4), M(0x5a616c), -2.4, 0.1, 0, g);
+  const tex = T.tex = canvasTex(1024, 128, (c, W, H) => { c.fillStyle = '#c9ced4'; c.fillRect(0, 0, W, H); c.fillStyle = c.strokeStyle = '#24282E'; for (let i = 0; i < 20; i++) { const x = i * W / 20; c.fillRect(x, 0, i % 10 ? 4 : 10, i % 5 ? 28 : 50); } c.font = '700 44px ' + FONT; c.textAlign = 'left'; c.fillText('10 cm', 20, 100); c.fillText('10 cm', 532, 100); });
+  tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(2, 1);
+  T.road = mesh(box(40, 0.1, 2.6), M(0xc8ccd0, { map: tex }), 0, -0.05, 2.9, g);
+  mesh(new THREE.PlaneGeometry(600, 600), M(0x3b424a, { roughness: 1 }), 0, -0.4, 0, g).rotation.x = -Math.PI / 2;
+  const ar = T.arrow = at(new THREE.Group(), 0, 7.4, 2.3, g), am = M(0xe8922e, { emissive: 0x3a1c04 });
+  T.shaft = mesh(box(1, 0.28, 0.28), am, 0, 0, 0, ar); T.head = mesh(new THREE.ConeGeometry(0.45, 0.9, 20), am, 0, 0, 0, ar); T.head.rotation.z = -Math.PI / 2;
+}
+
+/* --- 小車（1 單位 = 10 公分，車頭朝 -z） --- */
+const C = {};
+{
+  const g = G.car;
+  const tex = canvasTex(1200, 900, (c, W, H) => { c.fillStyle = '#d6dade'; c.fillRect(0, 0, W, H); for (let i = 0; i <= 24; i++) { c.fillStyle = '#9da6b0'; const t = 2; c.fillRect(i * 50 - t / 2, 0, t, H); if (i <= 18) c.fillRect(0, i * 50 - t / 2, W, t); } });
+  const fl = mesh(new THREE.PlaneGeometry(24, 18), M(0xb4b8bc, { map: tex, roughness: 0.95 }), 0, 0, 0, g); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
+  mesh(box(24.6, 0.3, 18.6), M(0x24282e), 0, -0.17, 0, g);
+  const ring = (x, z, r, c) => { const m = mesh(new THREE.RingGeometry(r - 0.16, r, 56), new THREE.MeshBasicMaterial({ color: lin(c) }), x, 0.012, z, g); m.rotation.x = -Math.PI / 2; m.castShadow = false; return m; };
+  ring(START.x, START.z, 1.5, 0x7a808a); C.goal = { x: -7, z: -4, r: 1.9 }; C.gr = [ring(C.goal.x, C.goal.z, C.goal.r, 0xe8922e), ring(C.goal.x, C.goal.z, 0.9, 0xe8922e)];
+  const b = C.body = new THREE.Group(); g.add(b); b.rotation.order = 'YXZ';
+  const ya = 0.325;
+  C.w = [-1, 1].map(s => { const m = buildTT(false); m.g.scale.set(0.1 * s, 0.1, 0.1);  /* 左右馬達互為鏡像 */ m.g.position.set(s * 0.5, ya, 0); m.g.rotation.y = s * Math.PI / 2; b.add(m.g); return m; });
+  const dk = M(0x2a2f36), gy = M(0x8b929c, { metalness: 0.4 });
+  mesh(box(0.8, 0.07, 1.7), gy, 0, 0.47, 0.35, b);
+  mesh(box(0.62, 0.16, 0.8), dk, 0, 0.59, 0.72, b); mesh(box(0.6, 0.07, 0.62), M(0x1f6f8f), 0, 0.56, -0.05, b);
+  mesh(new THREE.SphereGeometry(0.13, 20, 14), gy, 0, 0.13, 1.05, b); mesh(cyl(0.1, 0.25), dk, 0, 0.32, 1.05, b);
+  const nose = mesh(new THREE.ConeGeometry(0.26, 0.42, 3), M(0xe8922e), 0, 0.55, -0.72, b); nose.rotation.x = -Math.PI / 2; nose.scale.z = 0.4;
+  at(label('左', 0.42, '#7cc4f5', '#1b1e23'), -1.15, 0.95, 0.3, b); at(label('右', 0.42, '#E8922E', '#1b1e23'), 1.15, 0.95, 0.3, b);
+  C.arr = [[-1, 0x7cc4f5], [1, 0xe8922e]].map(([s, c]) => { const a = at(new THREE.Group(), s * 0.78, 0.8, 0, b), m = new THREE.MeshBasicMaterial({ color: lin(c) }); return { a, sh: mesh(box(0.1, 0.06, 1), m, 0, 0, 0, a), hd: mesh(new THREE.ConeGeometry(0.15, 0.32, 16), m, 0, 0, 0, a) }; });
+  /* 輪跡：固定大小的緩衝區，不在迴圈裡新增物件 */
+  C.N = 1600;
+  C.tr = [0x2f86c4, 0xc9701a].map(c => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(C.N * 6), 3)); const ix = []; for (let i = 0; i < C.N - 1; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } geo.setIndex(ix); geo.setDrawRange(0, 0); const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: lin(c), side: THREE.DoubleSide })); m.frustumCulled = false; g.add(m); return geo; });
+  C.n = 0;
+  const pts = []; for (let i = 0; i <= 96; i++) pts.push(new THREE.Vector3(Math.cos(i / 48 * Math.PI), 0, Math.sin(i / 48 * Math.PI)));
+  C.circ = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: lin(0x24282e), dashSize: 0.08, gapSize: 0.05 })); C.circ.computeLineDistances(); g.add(C.circ);
+  C.dot = mesh(cyl(0.12, 0.05), new THREE.MeshBasicMaterial({ color: lin(0x24282e) }), 0, 0.03, 0, g); C.ctag = at(label('轉彎中心', 0.42), 0, 0.5, 0, g);
+}
+function addTrail() {
+  const c = Math.cos(car.th), s = Math.sin(car.th);
+  if (C.n >= C.N) { for (const t of C.tr) t.attributes.position.array.copyWithin(0, 600); C.n -= 100; }
+  [-0.73, 0.73].forEach((o, k) => { const a = C.tr[k].attributes.position.array, i = C.n * 6; [o - 0.05, o + 0.05].forEach((q, j) => { a[i + j * 3] = car.x + q * c; a[i + j * 3 + 1] = 0.02; a[i + j * 3 + 2] = car.z - q * s; }); });
+  C.n++; for (const t of C.tr) { t.attributes.position.needsUpdate = true; t.setDrawRange(0, (C.n - 1) * 6); }
+}
+function clearTrail() { C.n = 0; for (const t of C.tr) t.setDrawRange(0, 0); C.lx = 99; }
+
+/* ========== 視角：拖曳、滾輪、雙指 ========== */
+const HOME = { sg90: { az: 0.25, el: 0.88, d: 15.5, t: [0, 1.7, -0.9] }, tt: { az: -0.55, el: 0.34, d: 22, t: [-1.2, 3.5, 1] }, car: { az: 0, el: 1.0, d: 25, t: [0, 0, 0.6] } };
+const view = {}; const resetView = u => { view[u] = { ...homeView(u) }; }; for (const u in HOME) view[u] = { ...HOME[u] };
+const ptr = new Map(); let pinch = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; });
+cv.addEventListener('pointermove', e => {
+  const p = ptr.get(e.pointerId); if (!p) return; const v = view[unit];
+  if (ptr.size === 1) { v.az -= (e.clientX - p[0]) * 0.007; v.el = clamp(v.el + (e.clientY - p[1]) * 0.006, 0.08, 1.52); }
+  ptr.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / d); pinch = d; }
+});
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { ptr.delete(e.pointerId); pinch = 0; });
+const zoom = k => { view[unit].d = clamp(view[unit].d * k, homeView(unit).d * 0.35, homeView(unit).d * 1.8); };
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
+cv.addEventListener('dblclick', () => resetView(unit));
+$('resetView').onclick = () => resetView(unit);
+const camT = new THREE.Vector3();
+function placeCam(dt) {
+  const v = view[unit], asp = camera.aspect; let fit = Math.max(1, (unit === 'car' ? 1.45 : 1.2) / asp), az = v.az, el = v.el, d = v.d * fit;
+  if (unit === 'car' && followCam) { az += car.th; el = clamp(el - 0.42, 0.1, 1.5); d = v.d * 0.42; camT.set(car.x - Math.sin(car.th) * 1.5, 0, car.z - Math.cos(car.th) * 1.5); }
+  else camT.set(...v.t);
+  camera.position.set(camT.x + Math.sin(az) * Math.cos(el) * d, camT.y + Math.sin(el) * d, camT.z + Math.cos(az) * Math.cos(el) * d); camera.lookAt(camT);
+}
+new ResizeObserver(() => { const w = $('stage').clientWidth, h = $('stage').clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); wvSize(); }).observe($('stage'));
+
+/* ========== 訊號圖 ========== */
+const wc = $('wv'), wx = wc.getContext('2d');
+function wvSize() { const r = Math.min(devicePixelRatio || 1, 2); wc.width = wc.clientWidth * r; wc.height = wc.clientHeight * r; wx.setTransform(r, 0, 0, r, 0, 0); drawWave(); }
+const pulseMs = a => 0.5 + a / 90;
+function drawWave() {
+  const W = wc.clientWidth, H = wc.clientHeight; if (!W || unit === 'car') return; wx.clearRect(0, 0, W, H); wx.lineWidth = 2; wx.strokeStyle = '#E8922E'; wx.beginPath();
+  if (unit === 'sg90') {
+    const per = 20, tot = 46, X = t => t / tot * W, p = pulseMs(sv.target), lo = H - 5, hi = 6; wx.moveTo(0, lo);
+    for (let i = 0; i < 3; i++) { const t = i * per + 1.5; wx.lineTo(X(t), lo); wx.lineTo(X(t), hi); wx.lineTo(X(t + p), hi); wx.lineTo(X(t + p), lo); } wx.lineTo(W, lo); wx.stroke();
+    $('wvt').textContent = `每 20 ms 送一次脈波，高電位 ${p.toFixed(2)} ms 就是 ${sv.target}°`;
+  } else {
+    const n = 5, d = Math.abs(tt.cmd) / 100, mid = H / 2, y = tt.cmd >= 0 ? 5 : H - 5; wx.moveTo(0, mid);
+    if (d) for (let i = 0; i < n; i++) { const a = i * W / n, b = a + W / n * d; wx.lineTo(a, mid); wx.lineTo(a, y); wx.lineTo(b, y); if (d < 1) wx.lineTo(b, mid); } wx.lineTo(W, d === 1 ? y : mid); wx.stroke();
+    wx.strokeStyle = '#7A808A'; wx.lineWidth = 1; wx.setLineDash([3, 4]); wx.beginPath(); wx.moveTo(0, mid); wx.lineTo(W, mid); wx.stroke(); wx.setLineDash([]);
+    $('wvt').textContent = tt.cmd ? `${tt.cmd > 0 ? '正向' : '反向'}通電 ${Math.abs(tt.cmd)}% 的時間，斷電 ${100 - Math.abs(tt.cmd)}%` : '沒有通電';
+  }
+}
+
+/* ========== 程式碼 ========== */
+function code() {
+  const U = board === 'uno', m = (n, v) => U ? `Mini.M${n}.set(<mark>${v}</mark>);` : `MiniR4.M${n}.setSpeed(<mark>${v}</mark>);`, rc = v => U ? `Mini.RC1.set(<mark>${v}</mark>);` : `MiniR4.RC1.setAngle(<mark>${v}</mark>);`;
+  const c = t => `<i>// ${t}</i>`, two = unit === 'car', spd = pm === 'code' ? ui.s || 50 : ui.s;
+  const head = U ? '#include &lt;Arduino.h&gt;\n#include &lt;MatrixMini.h&gt;\n\nvoid setup() {\n  Mini.begin(8.1, 0, 115200);\n' : '#include "MatrixMiniR4.h"\n\nvoid setup() {\n  MiniR4.begin();\n  MiniR4.PWR.setBattCell(2);\n' + (unit === 'sg90' ? '' : `  MiniR4.M1.setReverse(false);\n${two ? `  MiniR4.M2.setReverse(true);  ${c('右馬達裝反邊，要反過來')}\n` : ''}`);
+  let s, note;
+  if (unit === 'sg90') {
+    s = pm === 'code' ? `  ${rc(0)}  ${c('要轉到的角度')}\n  delay(<mark>500</mark>);  ${c('等它轉到')}\n  ${rc(90)}\n  delay(<mark>500</mark>);\n}\n\nvoid loop() {\n}` : ui.sweep ? `}\n\nvoid loop() {\n  ${rc(0)}\n  delay(<mark>${sv.wait}</mark>);  ${c('等它轉')}\n  ${rc(180)}\n  delay(<mark>${sv.wait}</mark>);\n}` : `  ${rc(ui.a)}  ${c('要轉到的角度')}\n  delay(400);  ${c('等它轉到')}\n}\n\nvoid loop() {\n}`;
+    note = 'SG90 插在 RC1。' + (U ? '實車編輯器 V6.2 裡，每次轉完也是等 400 ms。' : 'R4 程式模擬器用的也是 setAngle。');
+  } else if (unit === 'tt') {
+    s = `  delay(3000);  ${c('先等 3 秒，手離開輪子')}\n  ${m(1, spd)}  ${c(spd ? (spd > 0 ? '前進' : '後退') : '停')}\n  delay(<mark>${tt.dur}</mark>);  ${c('轉多久')}\n  ${m(1, 0)}  ${c('停')}\n}\n\nvoid loop() {\n}`;
+    note = 'TT 馬達插在 M1。沒有寫「停」的那一行，它就會一直轉。';
+  } else {
+    const st = (a, i) => `\n  ${c(`步驟 ${i + 1}：${dirName(a.l, a.r)}`)}\n  ${m(1, a.l)}  ${m(2, a.r)}\n  delay(<mark>${a.ms}</mark>);\n`;
+    s = `  delay(3000);  ${c('先等 3 秒，手離開車子')}\n` + (pm === 'code' || ui.mode === 'step' ? steps.map(st).join('') + `\n  ${m(1, 0)}  ${m(2, 0)}  ${c('停車')}\n}\n\nvoid loop() {\n}` : `}\n\nvoid loop() {\n  ${m(1, ui.L)}  ${c('左輪')}\n  ${m(2, ui.R)}  ${c('右輪')}\n}`);
+    note = '左馬達插 M1，右馬達插 M2。' + (U ? '兩輪都給正數卻原地打轉時，把其中一顆馬達的兩條線對調。' : '兩輪都給正數卻原地打轉時，檢查 setReverse。') + '這是入門寫法，用 delay 等待時不能急停；正式的車請用實車程式編輯器產生程式。';
+  }
+  if (stage() !== 'free' && pm === 'code') { const L = stage() === 'learn' ? LEARN[unit] : quiz(), ind = t => fmt(t).split('\n').map(l => l ? '  ' + l : l).join('\n') + (t ? '\n' : ''); s = ind(L.setup) + '}\n\nvoid loop() {\n' + ind(L.loop) + '}'; }
+  gen[key()] = (head + s).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  $('codeNote').textContent = note;
+  $('bU').setAttribute('aria-pressed', U); $('bR').setAttribute('aria-pressed', !U);
+  if (!run) showSrc();
+}
+/* 滑桿動了：記下數字，重新產生程式 */
+function sync() { ui.a = sv.target; ui.sweep = sv.sweep; ui.s = tt.cmd; if (car.mode === 'free') { ui.L = car.L; ui.R = car.R; } code(); }
+
+/* ========== 輸入程式與執行 ========== */
+/* ========== Arduino 小直譯器：只支援入門會用到的寫法 ==========
+   compile(原始碼) 檢查並回傳程式；start(程式, 硬體) 回傳可以一步步推進的執行狀態。
+   錯誤一律丟出 CodeErr，帶行號和中文說明。 */
+class CodeErr extends Error { constructor(line, msg) { super(msg); this.line = line; } }
+const TYPES = new Set(['int', 'long', 'short', 'byte', 'bool', 'boolean', 'float', 'double', 'char', 'unsigned', 'const', 'static', 'uint8_t', 'int16_t', 'uint16_t', 'int32_t', 'uint32_t']);
+const FUNCS = { delay: [1, 1], millis: [0, 0], map: [5, 5], constrain: [3, 3], abs: [1, 1], min: [2, 2], max: [2, 2], random: [1, 2] };
+const API = {};
+for (const n of [1, 2, 3, 4]) { API[`Mini.RC${n}.set`] = ['servo', n]; API[`MiniR4.RC${n}.setAngle`] = ['servo', n]; API[`MiniR4.M${n}.setSpeed`] = ['motor', n]; API[`MiniR4.M${n}.setPower`] = ['motor', n]; API[`MiniR4.M${n}.setReverse`] = ['reverse', n]; API[`MiniR4.M${n}.setBrake`] = ['brake', n]; }
+for (const n of [1, 2]) API[`Mini.M${n}.set`] = ['motor', n];
+for (const k of ['Mini.begin', 'MiniR4.begin', 'MiniR4.PWR.setBattCell', 'Serial.begin']) API[k] = ['nop'];
+for (const k of ['Serial.print', 'Serial.println']) API[k] = ['print'];
+const near = (w, list) => { let best = null, bd = 3; for (const c of list) { const a = w.toLowerCase(), b = c.toLowerCase(), d = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] !== b[j - 1])); p = t; } } if (d[b.length] < bd && d[b.length] < c.length / 2) { bd = d[b.length]; best = c; } } return best; };
+const hint = (w, list) => { const n = near(w, list); return n ? `，是不是要寫 ${n}？` : '。'; };
+
+function lex(src) {
+  const T = [], inc = new Set(), defs = []; let i = 0, line = 1;
+  const wide = '；，（）｛｝＝＋－＊／＜＞“”‘’。、：！　';
+  while (i < src.length) {
+    const c = src[i];
+    if (c === '\n') { line++; i++; continue; }
+    if (/[ \t\r\u00a0]/.test(c)) { i++; continue; }
+    if (c === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i++; continue; }
+    if (c === '/' && src[i + 1] === '*') { const e = src.indexOf('*/', i + 2); if (e < 0) throw new CodeErr(line, '/* 開始的註解沒有用 */ 結束。'); line += src.slice(i, e).split('\n').length - 1; i = e + 2; continue; }
+    if (c === '#') { let e = src.indexOf('\n', i); if (e < 0) e = src.length; const t = src.slice(i, e).replace(/\/\/.*/, '').trim(); let m;
+      if ((m = t.match(/^#\s*include\s*["<]\s*([\w.]+)\s*[">]$/))) inc.add(m[1]);
+      else if ((m = t.match(/^#\s*define\s+(\w+)\s+(-?[\d.]+)$/))) defs.push([m[1], m[2]]);
+      else throw new CodeErr(line, '這行 # 開頭的寫法看不懂。引用函式庫要寫 #include <MatrixMini.h>。');
+      i = e; continue; }
+    if (wide.includes(c)) throw new CodeErr(line, c === '　' ? '有全形空白，請切換成英文輸入再打。' : `「${c}」是全形符號，請切換成英文輸入再打一次。`);
+    let m = /^(?:\d+\.\d*|\.\d+|\d+)[fFuUlL]*/.exec(src.slice(i, i + 40));
+    if (m) { T.push({ k: 'n', v: parseFloat(m[0]), f: /[.fF]/.test(m[0]), line }); i += m[0].length; if (/[A-Za-z_]/.test(src[i] || '')) throw new CodeErr(line, `「${m[0]}${src[i]}」：數字後面不能直接接英文字母。`); continue; }
+    m = /^[A-Za-z_]\w*/.exec(src.slice(i, i + 80));
+    if (m) { T.push({ k: 'w', v: m[0], line }); i += m[0].length; continue; }
+    if (c === '"') { let e = i + 1; while (e < src.length && src[e] !== '"' && src[e] !== '\n') e += src[e] === '\\' ? 2 : 1; if (src[e] !== '"') throw new CodeErr(line, '文字少了後面的雙引號 "。'); T.push({ k: 's', v: src.slice(i + 1, e), line }); i = e + 1; continue; }
+    m = /^(?:\+\+|--|&&|\|\||[=!<>+\-*\/%]=|[-+*\/%<>=!?:;,.(){}])/.exec(src.slice(i, i + 2));
+    if (m) { T.push({ k: 'p', v: m[0], line }); i += m[0].length; continue; }
+    if (/[[\]]/.test(c)) throw new CodeErr(line, '這個模擬器還不支援陣列 [ ]。');
+    throw new CodeErr(line, `看不懂「${c}」這個符號。`);
+  }
+  return { T, inc, defs, last: line };
+}
+
+function compile(src) {
+  const { T, inc, defs, last } = lex(src); let p = 0;
+  const pk = (v, o = 0) => T[p + o] && T[p + o].k !== 's' && T[p + o].v === v, ln = () => T[p] ? T[p].line : last, prev = () => T[p - 1] ? T[p - 1].line : 1;
+  const eat = v => pk(v) ? T[p++] : null;
+  const need = (v, msg) => { if (pk(v)) return T[p++]; throw new CodeErr(v === ';' || v === ')' ? prev() : ln(), msg || `這裡應該要有 ${v}`); };
+  const semi = () => { if (T[p - 1] && T[p] && pk(')')) throw new CodeErr(ln(), '多了一個 )。'); need(';', '這行最後少了分號 ;'); };
+  const funcs = new Map(), calls = [], scopes = [new Map()], globals = [];
+  const known = n => scopes.some(s => s.has(n));
+  const allVars = () => scopes.flatMap(s => [...s.keys()]);
+  const declare = (n, line) => { const s = scopes[scopes.length - 1]; if (s.has(n)) throw new CodeErr(line, `${n} 已經宣告過了，第二次不用再寫型別。`); s.set(n, 1); };
+  let inFn = false, loops = 0;
+  const isType = () => T[p] && T[p].k === 'w' && TYPES.has(T[p].v);
+  function type() { let f = false, c = false, b = false, named = false; while (isType()) { const t = T[p++].v; if (t === 'float' || t === 'double') f = true; if (t === 'const') c = true; if (t === 'bool' || t === 'boolean') b = true; if (t !== 'const' && t !== 'static') named = true; } if (!named) throw new CodeErr(prev(), 'const 後面要寫型別，例如 const int。'); return { f, c, b }; }
+  function decl() { const line = ln(), t = type(), vs = []; do { const w = T[p]; if (!w || w.k !== 'w') throw new CodeErr(prev(), '型別後面要接變數的名字。'); p++; const init = eat('=') ? assign() : null; declare(w.v, w.line); vs.push([w.v, init]); } while (eat(',')); semi(); return { t: 'decl', ty: t, vs, line }; }
+  function block() { const line = ln(); need('{', '這裡少了左大括號 {'); scopes.push(new Map()); const b = []; while (!pk('}')) { if (p >= T.length) throw new CodeErr(last, `第 ${line} 行的 { 沒有對應的右大括號 }。`); b.push(stmt()); } p++; scopes.pop(); return { t: 'block', b, line }; }
+  function body() { loops++; const s = stmt(); loops--; return s; }
+  function stmt() {
+    const line = ln(); if (p >= T.length) throw new CodeErr(last, '程式突然結束了，後面少了東西。');
+    if (pk('{')) return block();
+    if (eat(';')) return { t: 'block', b: [], line };
+    if (isType()) return decl();
+    if (T[p].k === 'w') switch (T[p].v) {
+      case 'if': { p++; need('(', 'if 後面要接 ('); const c = expr(); need(')', 'if 的條件少了 )'); if (pk(';')) throw new CodeErr(prev(), 'if ( ) 後面不要加分號。'); const a = stmt(); const e = eat('else') ? stmt() : null; return { t: 'if', c, a, e, line }; }
+      case 'while': { p++; need('(', 'while 後面要接 ('); const c = expr(); need(')', 'while 的條件少了 )'); return { t: 'while', c, a: body(), line }; }
+      case 'for': { p++; need('(', 'for 後面要接 ('); scopes.push(new Map()); const i = eat(';') ? null : isType() ? decl() : (() => { const x = { t: 'expr', x: expr(), line }; semi(); return x; })(); const c = pk(';') ? null : expr(); need(';', 'for ( ) 裡面要用兩個分號隔開三個部分。'); const s = pk(')') ? null : expr(); need(')', 'for 的括號少了 )'); const a = body(); scopes.pop(); return { t: 'for', i, c, s, a, line }; }
+      case 'break': case 'continue': { const k = T[p++].v; if (!loops) throw new CodeErr(line, `${k} 只能用在 for 或 while 裡面。`); semi(); return { t: k, line }; }
+      case 'return': { p++; const x = pk(';') ? null : expr(); semi(); return { t: 'return', x, line }; }
+      case 'void': throw new CodeErr(line, '函式不能寫在另一個函式裡面，前面可能少了右大括號 }。');
+      case 'else': throw new CodeErr(line, '這個 else 找不到前面的 if。');
+    }
+    const x = expr(); semi(); return { t: 'expr', x, line };
+  }
+  const expr = () => assign();
+  function assign() { const l = tern(); const o = T[p]; if (o && o.k === 'p' && /^([-+*\/%]?=)$/.test(o.v)) { if (l.t !== 'var') throw new CodeErr(o.line, '等號左邊要是變數。'); p++; return { t: 'set', n: l.n, op: o.v, x: assign(), line: o.line }; } return l; }
+  function tern() { const c = bin(0); if (eat('?')) { const a = assign(); need(':', '? 後面少了 :'); return { t: 'tern', c, a, b: assign(), line: c.line }; } return c; }
+  const PR = [['||'], ['&&'], ['==', '!='], ['<', '>', '<=', '>='], ['+', '-'], ['*', '/', '%']];
+  function bin(i) { if (i === PR.length) return unary(); let l = bin(i + 1); while (T[p] && T[p].k === 'p' && PR[i].includes(T[p].v)) { const o = T[p++]; l = { t: 'bin', o: o.v, l, r: bin(i + 1), line: o.line }; } return l; }
+  function unary() { const o = T[p]; if (o && o.k === 'p' && ['-', '+', '!'].includes(o.v)) { p++; return { t: 'un', o: o.v, x: unary(), line: o.line }; }
+    if (o && o.k === 'p' && (o.v === '++' || o.v === '--')) { p++; const v = unary(); if (v.t !== 'var') throw new CodeErr(o.line, `${o.v} 要用在變數上。`); return { t: 'inc', n: v.n, d: o.v === '++' ? 1 : -1, pre: true, line: o.line }; }
+    const x = prim(), q = T[p]; if (q && q.k === 'p' && (q.v === '++' || q.v === '--')) { if (x.t !== 'var') throw new CodeErr(q.line, `${q.v} 要用在變數上。`); p++; return { t: 'inc', n: x.n, d: q.v === '++' ? 1 : -1, pre: false, line: q.line }; } return x; }
+  function prim() {
+    const t = T[p]; if (!t) throw new CodeErr(last, '程式突然結束了，後面少了東西。'); 
+    if (t.k === 'n') { p++; return { t: 'num', v: t.v, f: t.f, line: t.line }; }
+    if (t.k === 's') { p++; return { t: 'str', v: t.v, line: t.line }; }
+    if (eat('(')) { const x = expr(); need(')', '少了右括號 )'); return x; }
+    if (t.k !== 'w') throw new CodeErr(t.v === '}' || t.v === ';' ? prev() : t.line, t.v === ')' || t.v === ',' || t.v === ';' ? `「${t.v}」前面少了數字或內容。` : `這裡不應該出現「${t.v}」。`);
+    p++; if (t.v === 'true' || t.v === 'false') return { t: 'num', v: +(t.v === 'true'), line: t.line };
+    if (t.v === 'HIGH' || t.v === 'LOW') return { t: 'num', v: +(t.v === 'HIGH'), line: t.line };
+    let path = t.v; while (eat('.')) { const w = T[p]; if (!w || w.k !== 'w') throw new CodeErr(prev(), '小數點後面少了名字。'); path += '.' + w.v; p++; }
+    if (pk('(')) { p++; const a = []; if (!pk(')')) do a.push(assign()); while (eat(',')); need(')', `${path}( 後面少了右括號 )`); checkCall(path, a, t.line); return { t: 'call', f: path, a, line: t.line }; }
+    if (path.includes('.')) { if (Object.keys(API).includes(path)) throw new CodeErr(t.line, `${path} 後面少了括號和數字，例如 ${path}(50);`); throw new CodeErr(t.line, `不認識 ${path}` + hint(path, Object.keys(API))); }
+    if (!known(path)) throw new CodeErr(t.line, FUNCS[path] ? `${path} 後面少了括號，例如 ${path}(500);` : `不認識 ${path}` + (near(path, [...Object.keys(FUNCS), ...allVars()]) ? hint(path, [...Object.keys(FUNCS), ...allVars()]) : '。變數要先宣告，例如 int ' + path + ' = 0;'));
+    return { t: 'var', n: path, line: t.line };
+  }
+  function checkCall(f, a, line) {
+    if (API[f]) {
+      const lib = f.startsWith('MiniR4.') ? 'MatrixMiniR4.h' : f.startsWith('Mini.') ? 'MatrixMini.h' : null;
+      if (lib && !inc.has(lib)) throw new CodeErr(line, (inc.has('MatrixMini.h') || inc.has('MatrixMiniR4.h')) ? `${f} 是另一種板子的寫法。這份程式要用 ${lib === 'MatrixMini.h' ? 'MiniR4.' : 'Mini.'} 開頭的指令。` : `最上面少了 #include ${lib === 'MatrixMini.h' ? '<MatrixMini.h>' : '"MatrixMiniR4.h"'}`);
+      const k = API[f][0]; if (k !== 'nop' && k !== 'print' && a.length !== 1) throw new CodeErr(line, `${f} 的括號裡要放 1 個${k === 'servo' ? '角度' : k === 'motor' ? '速度' : '值'}。`); return;
+    }
+    if (f.includes('.')) throw new CodeErr(line, `不認識 ${f}` + hint(f, Object.keys(API)));
+    calls.push([f, a.length, line]);
+  }
+  for (const [n, v] of defs) { scopes[0].set(n, 1); globals.push({ t: 'decl', ty: { f: v.includes('.'), c: true }, vs: [[n, v.startsWith('-') ? { t: 'un', o: '-', x: { t: 'num', v: +v.slice(1), f: v.includes('.') } } : { t: 'num', v: +v, f: v.includes('.') }]], line: 1 }); }
+  while (p < T.length) {
+    const line = ln(); if (eat(';')) continue;
+    if (pk('}')) throw new CodeErr(line, '多了一個右大括號 }。');
+    let o = 0; while (T[p + o] && T[p + o].k === 'w' && (TYPES.has(T[p + o].v) || T[p + o].v === 'void')) o++;
+    if (!o) throw new CodeErr(line, T[p].k === 'w' && T[p + 1] && T[p + 1].v === '(' && /^(setup|loop)$/i.test(T[p].v) ? `${T[p].v} 前面要加 void。` : T[p].k === 'w' && near(T[p].v, ['void', 'int']) ? `不認識 ${T[p].v}` + hint(T[p].v, ['void', 'int']) : '這行要寫在 void setup() { } 或 void loop() { } 裡面。');
+    if (T[p + o] && T[p + o].k === 'w' && T[p + o + 1] && T[p + o + 1].v === '(') {
+      let ty = { f: false }; if (!eat('void')) ty = type(); const n = T[p++].v; p++; if (funcs.has(n)) throw new CodeErr(line, `${n} 寫了兩次，只能有一個。`);
+      const ps = []; scopes.push(new Map()); if (!pk(')') && !(pk('void') && p++)) do { if (!isType()) throw new CodeErr(ln(), '函式括號裡每個變數都要寫型別，例如 int a。'); const t2 = type(), w = T[p++]; if (!w || w.k !== 'w') throw new CodeErr(prev(), '這裡少了變數名字。'); declare(w.v, w.line); ps.push([w.v, t2]); } while (eat(',')); need(')', '函式的括號少了 )'); if (pk(';')) throw new CodeErr(line, `${n}() 後面不要加分號。`);
+      const f = { n, ps, ty, line }; funcs.set(n, f); f.b = block(); scopes.pop();
+    } else { if (pk('void')) throw new CodeErr(line, 'void 後面要寫函式，例如 void setup() {'); globals.push(decl()); }
+  }
+  for (const [f, n, line] of calls) { const u = funcs.get(f), b = FUNCS[f]; if (u ? u.ps.length !== n : b && (n < b[0] || n > b[1])) throw new CodeErr(line, `${f} 的括號裡要放 ${u ? u.ps.length : b[0]} 個值，現在有 ${n} 個。`); if (!u && !b) throw new CodeErr(line, `不認識 ${f}` + hint(f, [...Object.keys(FUNCS), ...funcs.keys()])); }
+  for (const n of ['setup', 'loop']) if (!funcs.has(n)) { const g = near(n, [...funcs.keys()]); throw new CodeErr(g ? funcs.get(g).line : last, `少了 void ${n}() { }` + (g ? `，是不是把 ${g} 打錯了？` : '，Arduino 程式一定要有 setup 和 loop。')); }
+  return { funcs, globals };
+}
+
+/* hw：{ call(種類, 編號, 值, 行), print(文字) }。推進方式：run.go() 執行到需要等待為止，run.wait 是還要等的毫秒數。 */
+function startProgram(prog, hw) {
+  const R = { time: 0, wait: 0, line: 0, done: false, err: null, idle: 0 };
+  const BR = Symbol(), CO = Symbol(); let depth = 0;
+  const G = new Map(); const find = (e, n) => { for (; e; e = e.up) if (e.m.has(n)) return e.m.get(n); };
+  const cast = (ty, v, line) => { if (typeof v.v === 'string') throw new CodeErr(line, '文字不能放進數字變數。'); return ty.b ? { v: +(v.v !== 0), f: false } : ty.f ? { v: v.v, f: true } : { v: Math.trunc(v.v), f: false }; };
+  const num = (v, line) => { if (typeof v.v !== 'number') throw new CodeErr(line, '這裡要放數字，不能放文字。'); return v; };
+  const calc = (o, a, b, line) => { num(a, line); num(b, line); const f = a.f || b.f, x = a.v, y = b.v; switch (o) { case '+': return { v: x + y, f }; case '-': return { v: x - y, f }; case '*': return { v: x * y, f }; case '/': case '%': if (!f && !y) throw new CodeErr(line, '不能除以 0。'); return o === '%' ? { v: x % y, f } : { v: f ? x / y : Math.trunc(x / y), f }; case '==': return { v: +(x === y) }; case '!=': return { v: +(x !== y) }; case '<': return { v: +(x < y) }; case '>': return { v: +(x > y) }; case '<=': return { v: +(x <= y) }; case '>=': return { v: +(x >= y) }; } };
+  const put = (e, n, v, line) => { const q = find(e, n); if (q.ty.c) throw new CodeErr(line, `${n} 是 const，不能改。`); return q.val = cast(q.ty, v, line); };
+  function* ev(x, e) {
+    switch (x.t) {
+      case 'num': return { v: x.v, f: !!x.f }; case 'str': return { v: x.v }; case 'var': return find(e, x.n).val;
+      case 'un': { const a = num(yield* ev(x.x, e), x.line); return x.o === '!' ? { v: +!a.v } : x.o === '-' ? { v: -a.v, f: a.f } : a; }
+      case 'bin': { if (x.o === '&&' || x.o === '||') { const a = (yield* ev(x.l, e)).v; if (x.o === '&&' ? !a : a) return { v: +!!a }; return { v: +!!(yield* ev(x.r, e)).v }; } const a = yield* ev(x.l, e), b = yield* ev(x.r, e); return calc(x.o, a, b, x.line); }
+      case 'tern': return (yield* ev(x.c, e)).v ? yield* ev(x.a, e) : yield* ev(x.b, e);
+      case 'set': { const v = yield* ev(x.x, e); return put(e, x.n, x.op === '=' ? v : calc(x.op[0], find(e, x.n).val, v, x.line), x.line); }
+      case 'inc': { const o = find(e, x.n).val, n = put(e, x.n, { v: o.v + x.d, f: o.f }, x.line); return x.pre ? n : o; }
+      case 'call': { const a = []; for (const q of x.a) a.push(yield* ev(q, e)); return yield* call(x.f, a, x.line); }
+    }
+  }
+  function* call(f, a, line) {
+    const u = prog.funcs.get(f);
+    if (u) { if (++depth > 40) throw new CodeErr(line, `${f} 一直呼叫自己，停不下來。`); const e = { m: new Map(), up: { m: G } }; u.ps.forEach(([n, ty], i) => e.m.set(n, { ty, val: cast(ty, a[i], line) })); const r = yield* ex(u.b, e); depth--; return r && r.ret ? cast(u.ty, r.ret, line) : { v: 0 }; }
+    const v = a.map(q => q.v);
+    if (API[f]) { const [k, n] = API[f]; if (k === 'print') hw.print(String(v[0] ?? '')); else if (k !== 'nop') hw.call(k, n, num(a[0], line).v, line); return { v: 1 }; }
+    a.forEach(q => num(q, line)); const fl = a.some(q => q.f);
+    switch (f) {
+      case 'delay': R.line = line; R.slept = v[0] > 0 || R.slept; if (v[0] < 0) throw new CodeErr(line, 'delay 的時間不能是負的。'); yield { ms: Math.trunc(v[0]), real: true }; return { v: 0 };
+      case 'millis': return { v: Math.floor(R.time) }; case 'abs': return { v: Math.abs(v[0]), f: fl }; case 'min': return { v: Math.min(...v), f: fl }; case 'max': return { v: Math.max(...v), f: fl };
+      case 'constrain': return { v: Math.max(v[1], Math.min(v[2], v[0])), f: fl }; case 'map': { const q = v.map(Math.trunc); if (q[2] === q[1]) throw new CodeErr(line, 'map 的前兩個範圍數字不能一樣。'); return { v: Math.trunc((q[0] - q[1]) * (q[4] - q[3]) / (q[2] - q[1])) + q[3] }; }
+      case 'random': { const lo = v.length > 1 ? v[0] : 0, hi = v[v.length - 1]; return { v: hi > lo ? lo + Math.floor(Math.random() * (hi - lo)) : lo }; }
+    }
+  }
+  function* ex(s, e) {
+    R.line = s.line; if (++R.idle >= 150) { R.idle = 0; yield { ms: 1 }; }   /* 沒有 delay 的迴圈也要讓時間前進，網頁才不會卡住 */
+    switch (s.t) {
+      case 'block': { const n = { m: new Map(), up: e }; for (const q of s.b) { const r = yield* ex(q, n); if (r) return r; } return; }
+      case 'decl': for (const [n, x] of s.vs) e.m.set(n, { ty: { ...s.ty }, val: x ? cast(s.ty, yield* ev(x, e), s.line) : { v: 0, f: s.ty.f } }); return;
+      case 'expr': yield* ev(s.x, e); return;
+      case 'if': if ((yield* ev(s.c, e)).v) return yield* ex(s.a, e); if (s.e) return yield* ex(s.e, e); return;
+      case 'while': case 'for': { const n = { m: new Map(), up: e }; if (s.i) yield* ex(s.i, n); while (!s.c || (yield* ev(s.c, n)).v) { const r = yield* ex(s.a, n); if (r === BR) break; if (r && r !== CO) return r; if (s.s) yield* ev(s.s, n); if (++R.idle >= 150) { R.idle = 0; yield { ms: 1 }; } } return; }
+      case 'break': return BR; case 'continue': return CO; case 'return': return { ret: s.x ? yield* ev(s.x, e) : { v: 0 } };
+    }
+  }
+  function* main() { const g = { m: G }; for (const d of prog.globals) yield* ex(d, g); yield* call('setup', [], 1); const l = prog.funcs.get('loop'); if (!l.b.b.length) return; for (;;) { R.looping = true; R.slept = false; yield* call('loop', [], 1); yield { ms: R.slept ? 0 : 1 }; } }
+  const it = main();
+  R.go = () => { while (!R.done && R.wait <= 1e-6) { try { const r = it.next(); if (r.done) R.done = true; else { R.wait = hw.wait ? hw.wait(r.value) : r.value.ms; R.idle = 0; R.real = r.value.real; } } catch (x) { if (!(x instanceof CodeErr)) throw x; R.done = true; R.err = x; } } };
+  R.pass = ms => { const q = Math.min(ms, R.wait); R.wait -= q; R.time += ms; };
+  return R;
+}
+
+const ed = $('src'), key = () => unit + board + (stage() === 'learn' ? 'L' : stage() === 'quiz' ? 'Q' + cur().q : '');
+const TIP = '直接在下面改數字或打程式，再按「執行程式」。', TIP2 = '這是你改過的程式，不會再跟著滑桿變。';
+function stat(t, err) { if ($('stat').textContent !== t) $('stat').textContent = t; $('stat').classList.toggle('err', !!err); $('stat').setAttribute('aria-live', run ? 'off' : 'polite'); }
+function bar(line, err) { const b = $('bar'); b.style.display = line ? 'block' : 'none'; if (line) b.style.top = `calc(10px + var(--lh) * ${line - 1})`; b.classList.toggle('err', !!err); }
+function fitEd() { const n = ed.value.split('\n').length; $('gut').textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n'); ed.style.height = `calc(var(--lh) * ${n} + 40px)`; }
+function showSrc() {
+  const k = key(), t = draft[k] ?? gen[k]; if (ed.value !== t) { ed.value = t; bar(0); } fitEd();
+  $('orig').textContent = draft[k] === undefined && last[k] !== undefined ? '拿回我改的' : '換回範例'; $('orig').disabled = draft[k] === undefined && last[k] === undefined;
+  if (!run && stage() === 'free') stat(draft[k] === undefined ? TIP : TIP2);
+}
+ed.addEventListener('input', () => { if (run) endCode(); const k = key(); draft[k] = ed.value; store.set('draft', draft); bar(0); showSrc(); });
+ed.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing || e.shiftKey) return; e.preventDefault(); const h = ed.value.slice(0, ed.selectionStart), l = h.slice(h.lastIndexOf('\n') + 1); typeIn('\n' + l.match(/^ */)[0] + (/\{\s*$/.test(l) ? '  ' : '')); });
+function typeIn(t) { ed.focus(); if (!document.execCommand('insertText', false, t)) { ed.setRangeText(t, ed.selectionStart, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); } }
+$('orig').onclick = () => { endCode(); const k = key(); if (draft[k] !== undefined) { last[k] = draft[k]; delete draft[k]; } else if (last[k] !== undefined) { draft[k] = last[k]; delete last[k]; } store.set('draft', draft); showSrc(); };
+/* 加一行：手機打字不方便時用 */
+function drawSnip() {
+  const U = board === 'uno', m = n => U ? `Mini.M${n}.set(50);` : `MiniR4.M${n}.setSpeed(50);`, z = n => m(n).replace('50', '0');
+  const L = unit === 'sg90' ? [['＋ 轉到角度', U ? 'Mini.RC1.set(90);' : 'MiniR4.RC1.setAngle(90);']] : unit === 'tt' ? [['＋ 轉動', m(1)], ['＋ 停', z(1)]] : [['＋ 左輪', m(1)], ['＋ 右輪', m(2)], ['＋ 停車', z(1) + '  ' + z(2)]];
+  L.push(['＋ 等待', 'delay(500);']); $('snip').innerHTML = L.map(([n, c]) => `<button type="button" data-c="${c}">${n}</button>`).join('');
+}
+$('snip').onclick = e => { const c = e.target.dataset.c; if (!c) return; const v = ed.value; let p = ed.selectionStart;
+  if (!edUsed) { const q = v.search(/\n\}\s*\n+void loop/); p = q < 0 ? v.length : q; }   /* 還沒點過程式：加在 setup 的最後面 */
+  let e2 = v.indexOf('\n', p); if (e2 < 0 || !edUsed) e2 = p; const l = v.slice(v.lastIndexOf('\n', e2 - 1) + 1, e2), ind = l.match(/^ */)[0] + (/\{\s*$/.test(l) ? '  ' : '');
+  ed.setSelectionRange(e2, e2); edUsed = true; typeIn('\n' + ind + c); };
+ed.addEventListener('focus', () => { edUsed = true; });
+
+let serial = '';
+const hw = {
+  print(t) { serial = (serial + t + '\n').slice(-1500); $('ser').hidden = false; $('ser').textContent = '序列埠輸出\n' + serial; $('ser').scrollTop = 1e5; },
+  /* 開頭那段「手離開車子」的等待，模擬時只等 0.5 秒 */
+  wait(w) { if (w.real && !hw.used && !run.time && w.ms > 500) { hw.cut = w.ms; return 500; } return w.ms; },
+  call(k, n, v, line) {
+    if (k !== 'reverse') hw.used = true;
+    if (k === 'servo') { if (unit !== 'sg90') return warn(line, `這個單元沒有接舵機，RC${n} 不會動。`); if (n !== 1) return warn(line, `SG90 接在 RC1，RC${n} 沒有接東西。`); if (v < 0 || v > 180) { warn(line, `角度只能 0 到 180，${v} 先當成 ${clamp(v, 0, 180)}。`); v = clamp(v, 0, 180); } servoTo(Math.round(v), line); return; }
+    if (unit === 'sg90') return warn(line, `這個單元沒有接 TT 馬達，M${n} 不會動。`);
+    if (n > (unit === 'tt' ? 1 : 2)) return warn(line, unit === 'tt' ? `這個單元只有 M1，M${n} 沒有接馬達。` : `小車只接了 M1 和 M2，M${n} 沒有接馬達。`);
+    if (k === 'reverse') { hw.rev[n] = !!v; } else { if (k === 'brake') v = 0; if (Math.abs(v) > 100) { warn(line, `速度只能 -100 到 100，${v} 先當成 ${clamp(v, -100, 100)}。`); v = clamp(v, -100, 100); } hw.v[n] = v; }
+    /* R4 板的右馬達裝反邊，要 setReverse(true) 才會跟左輪同方向；舊板靠接線處理 */
+    const s = q => hw.v[q] * (hw.rev[q] ? -1 : 1) * (board === 'r4' && unit === 'car' && q === 2 ? -1 : 1) || 0;
+    if (unit === 'tt') { tt.cmd = s(1); $('spd').value = tt.cmd; $('oSpd').textContent = tt.cmd; drawWave(); } else setLR(s(1), s(2));
+  }
+};
+function warn(line, t) { hw.warn = hw.warn || `第 ${line} 行：${t}`; }
+/* SG90：每換一次角度，就檢查上一個角度有沒有轉到，並說明給學生看 */
+function servoTo(v, line) {
+  if (v === sv.target && hw.t0 !== undefined) return;
+  if (hw.t0 !== undefined) {
+    const was = sv.target, got = Math.round(sv.ang), ms = Math.round(run.time - hw.t0), full = (was === 180 && hw.from <= 1) || (was === 0 && hw.from >= 179);
+    if (Math.abs(got - was) > 1) { hw.note = `第 ${hw.line} 行要轉到 ${was}°，但只等了 ${ms} ms，轉到 ${got}° 就被叫走了。`; hw.miss++; }
+    else if (full && ms <= 350) { hw.note = `等 ${ms} ms，剛好轉到 ${was}°。`; }
+    else if (full) hw.note = `等 ${ms} ms，有轉到 ${was}°，還可以再縮短。`;
+  }
+  hw.t0 = run.time; hw.from = sv.ang; hw.line = line; setAng(v);
+}
+function endCode(msg) {
+  if (!run) return; run = null; bar(0); $('runC').textContent = '執行程式'; if (unit === 'tt') setSpd0(0); if (unit === 'car') { setLR(0, 0, true); car.mode = ui.mode; } stat(msg || '停止了。');
+}
+function setSpd0(v) { tt.cmd = v; tt.off = false; $('spd').value = v; $('oSpd').textContent = v; drawWave(); }
+$('runC').onclick = () => {
+  if (run) { endCode('停止了，馬達斷電。'); return; }
+  let prog; try { prog = compile(ed.value); } catch (x) { if (!(x instanceof CodeErr)) throw x; stat(`第 ${x.line} 行：${x.message}`, true); bar(x.line, true); return; }
+  if (!/\b(set|setAngle|setSpeed|setPower)\s*\(/.test(ed.value)) hw.warn = '程式裡還沒有叫馬達動的指令。'; else hw.warn = '';
+  stopSweep(); endRun(); Object.assign(hw, { used: false, cut: 0, v: { 1: 0, 2: 0 }, rev: {}, t0: undefined, note: '' }); sv.n = 0; serial = ''; $('ser').hidden = true;
+  if (unit === 'tt') { setSpd0(0); tt.rpm = 0; tt.dist = 0; } if (unit === 'car') { stopProg(); car.mode = 'code'; car.touched = false; homeCar(); setLR(0, 0, true); }
+  W = {}; ev = {}; marks = ''; hw.miss = 0; resetProp(); if (stage() === 'quiz') { if (unit === 'sg90') { sv.ang = quiz().start; setAng(quiz().start); } drawCoach(); }
+  run = startProgram(prog, hw); $('runC').textContent = '停止';
+};
+/* 每個物理小步驟前呼叫：把該執行的程式跑到下一個等待為止，回傳這一步最多能走幾秒 */
+function codeStep(h) { if (!run) return h; run.go(); if (run.err) { const e = run.err; endCode(); stat(`第 ${e.line} 行：${e.message}`, true); bar(e.line, true); return h; } if (!run.done) h = Math.max(1e-4, Math.min(h, run.wait / 1000)); run.pass(h * 1000); if (stage() === 'quiz') quiz().watch(W, h); return h; }
+function codeUI() {
+  if (!run) return; const w = hw.warn ? hw.warn + ' ' : '', m = hw.note ? ' ' + hw.note : '';
+  if (!run.done) { bar(run.line); stat(w + (hw.cut && !hw.used ? `開頭的等待 ${hw.cut / 1000} 秒，模擬時縮短成 0.5 秒` : run.real && run.wait > 60 ? `第 ${run.line} 行：等待中，還有 ${(run.wait / 1000).toFixed(1)} 秒` : `執行中${run.looping ? '，loop 會一直重複' : ''}`) + m); return; }
+  bar(0); $('runC').textContent = '停止'; const still = unit === 'sg90' ? sv.ang === sv.target : unit === 'tt' ? tt.rpm === 0 : !car.rl && !car.rr, on = unit === 'tt' ? tt.cmd : unit === 'car' ? car.L || car.R : 0;
+  if (on) { stat(w + '程式跑完了，但沒有叫馬達停，所以它還在轉。'); return; } if (!still) return;
+  const d = Math.abs(tt.dist), t = unit === 'sg90' ? `程式跑完了，停在 ${sv.target}°。${m}` : unit === 'tt' ? `程式跑完了，${tt.dist < -0.5 ? '倒退' : '走'}了 ${d.toFixed(0)} 公分。` : stage() === 'free' && inGoal() ? '程式跑完了，車子停在圓圈裡！' : '程式跑完了。' + (hw.used ? '改改看數字，再執行一次。' : '');
+  ev.fin = true; const q = stage() === 'quiz' ? quiz() : null, miss = q && !W.pass ? q.need.find((_, i) => !q.ok(W)[i]) : ''; endCode(q ? (W.pass ? '過關！' : w + '跑完了，還差：' + miss + '。' + (unit === 'tt' ? `這次一共走了 ${d.toFixed(0)} 公分。` : m)) : w + t);
+}
+/* 操作滑桿或按鈕時，程式讓出控制權 */
+for (const c of document.querySelectorAll('.ctl')) for (const n of ['pointerdown', 'input', 'click', 'keydown']) c.addEventListener(n, e => { if (run && !(n === 'keydown' && e.key === 'Tab')) endCode('你動了滑桿，程式停止。'); }, true);
+/* ========== 三段學習：跟著做 → 自己試 → 小測驗 ==========
+   程式範例用 RC(角度)、M1(速度)、M2(速度) 寫，顯示時依板子換成真正的指令。 */
+const fmt = t => t.replace(/\bRC\(([^)]*)\)/g, board === 'uno' ? 'Mini.RC1.set($1)' : 'MiniR4.RC1.setAngle($1)').replace(/\bM([12])\(([^)]*)\)/g, board === 'uno' ? 'Mini.M$1.set($2)' : 'MiniR4.M$1.setSpeed($2)');
+const LEARN = {
+  sg90: { setup: 'RC(0);  // 要轉到的角度\ndelay(500);  // 等它轉到\nRC(90);\ndelay(500);', loop: '', steps: [
+    { m: 'ui', hl: '#angP', t: '按「0°」，看指針轉到哪裡。', ok: () => sv.target === 0 && sv.ang === 0, why: 'SG90 聽的是「角度」。你給 0，它就轉到 0 的位置停住。' },
+    { m: 'ui', hl: '#angP', t: '再按「180°」。', ok: () => sv.target === 180 && sv.ang === 180, why: '0° 到 180° 就是它能轉的全部範圍，不能一直轉圈。' },
+    { m: 'ui', hl: '#inside', t: '按畫面右下角的「看裡面」，找到綠色的電位器。', ok: () => inside, why: '電位器會量現在轉到幾度，所以它知道什麼時候該停。' },
+    { m: 'code', hl: '#runC', t: '換成用程式叫它轉。直接按「執行程式」，看它先到 0°，再到 90°。', ok: () => ev.fin, why: '程式由上往下，一行一行做。正在等待的那一行會亮起來。' },
+    { m: 'code', hl: '#edBox', t: '把 90 改成 150，再按「執行程式」。', ok: () => ev.fin && sv.target === 150, why: '括號裡的數字就是要轉到的角度。' },
+    { m: 'code', hl: '#edBox', t: '把第一個 delay(500) 改成 delay(100)，再執行一次。', ok: () => ev.fin && hw.miss > 0, why: '它還沒轉到 0° 就被叫去下一個角度了。delay 是在「等馬達轉」，1000 就是 1 秒。' }] },
+  tt: { setup: 'M1(50);  // 轉的速度\ndelay(2000);  // 轉多久\nM1(0);  // 停', loop: '', steps: [
+    { m: 'ui', hl: '#spdP', t: '按「100」，看輪子怎麼轉。', ok: () => tt.cmd === 100 && tt.rpm > 90, why: 'TT 馬達聽的是「速度」。給它數字，它就一直轉，不會自己停。' },
+    { m: 'ui', hl: '#spdP', t: '按「-50」，看看哪裡不一樣。', ok: () => tt.cmd === -50 && tt.rpm < -45, why: '負號是反方向。50 比 100 小，所以也比較慢。' },
+    { m: 'ui', hl: '#spdP', t: '按「停 0」。', ok: () => tt.cmd === 0 && tt.rpm === 0, why: '要它停，一定要給 0。這點和 SG90 不一樣。' },
+    { m: 'ui', hl: '#spd', t: '把速度滑桿慢慢拉到 10 左右，看輪子有沒有動。', ok: () => tt.cmd >= 5 && tt.cmd < 20, why: '有通電，但力氣不夠，推不動。實際要多大才動，每台車不一樣。' },
+    { m: 'code', hl: '#runC', t: '換成用程式。按「執行程式」，看它走了幾公分。', ok: () => ev.fin, why: '馬達不知道自己走多遠。程式是用「轉多久」來控制距離。' },
+    { m: 'code', hl: '#edBox', t: '把 delay(2000) 改成 delay(4000)，再執行一次。', ok: () => ev.fin && Math.abs(tt.dist) > 60, why: '時間變兩倍，距離大約也變兩倍。' }] },
+  car: { setup: '// 直走\nM1(60);  M2(60);\ndelay(2000);\n\n// 原地轉彎\nM1(-50);  M2(50);\ndelay(630);\n\n// 再直走\nM1(60);  M2(60);\ndelay(1000);\n\n// 停車\nM1(0);  M2(0);', loop: '', steps: [
+    { m: 'ui', hl: '#pad', t: '按「前進」，看左右兩邊的數字。', ok: () => car.L === 60 && car.R === 60 && car.rl > 50, why: '左右輪一樣快，車子就直走。' },
+    { m: 'ui', hl: '#pad', t: '按「左彎」，看哪一輪比較慢。', ok: () => car.L < car.R && car.L > 0 && Math.abs(car.th) > 0.5, why: '左輪慢、右輪快，車子就往左彎。哪邊慢，就往哪邊彎。' },
+    { m: 'ui', hl: '#pad', t: '按「左自轉」，看車子的中心有沒有移動。', ok: () => car.L < 0 && car.R > 0 && car.rl < -40 && car.rr > 40, why: '一輪往前、一輪往後，車子就在原地轉。' },
+    { m: 'code', hl: '#runC', t: '換成用程式開。按「執行程式」，看車子怎麼走。', ok: () => ev.fin, why: '直走、左轉、直走、停，每一段都是「左輪、右輪、做多久」。' },
+    { m: 'code', hl: '#edBox', t: '讓它改成右轉：把轉彎那段的 -50 和 50 對調，再執行一次。', ok: () => ev.fin && car.th < -1, why: '兩輪的方向對調，轉彎的方向就相反。' }] }
+};
+const stopped = () => Math.abs(car.rl) < 2 && Math.abs(car.rr) < 2, near2 = (x, z) => Math.hypot(car.x - x, car.z - z), headErr = d => { let e = (car.th * 180 / Math.PI - d) % 360; if (e > 180) e -= 360; if (e < -180) e += 360; return Math.abs(e); };
+/* 每一題：watch 在執行中累積資料到 W，ok 回傳每個條件有沒有做到 */
+const QUIZ = {
+  sg90: [
+    { name: '停車場柵欄', prop: 'gate', start: 0, story: '有車要離開停車場。平常柵欄放下（0°），車來了要抬起來，等車子通過，再放下。',
+      need: ['柵欄抬到 90°', '抬著等 2 秒，讓車子通過', '車子過了，放回 0°'], setup: '// 1. 柵欄抬到 90 度\n\n// 2. 等 2 秒\n\n// 3. 放回 0 度\n', loop: '',
+      watch(w, h) { if (sv.ang >= 85 && sv.ang <= 100) { w.up = 1; w.t = (w.t || 0) + h; if (w.t >= 1.7) w.hold = 1; } else w.t = 0; if (w.hold && sv.target <= 3 && sv.ang <= 3) w.down = 1; }, ok: w => [w.up, w.hold, w.down],
+      hints: ['一共要叫柵欄動兩次：一次抬起，一次放下。兩次的中間要等。', '轉到某個角度用 RC(90);，等 2 秒用 delay(2000);', 'RC(90);\ndelay(＿＿＿＿);\nRC(＿＿);\ndelay(500);'], why: '捷運閘門、停車場柵欄都是這樣：轉到角度、等待、再轉回來。' },
+    { name: '下雨了，開雨刷', prop: 'wiper', start: 30, story: '下雨時，雨刷要在 30° 和 150° 之間一直來回刷，每次都要刷到底。',
+      need: ['刷到 150°', '刷回 30°', '一直重複，來回 3 次以上'], setup: '', loop: '// 這裡面會一直重複\n// 刷到 150 度，等它刷到\n\n// 刷回 30 度，等它刷到\n',
+      watch(w) { const a = sv.ang; if (Math.abs(a - 150) <= 2 && sv.target >= 148 && w.at !== 1) { w.at = 1; w.a = 1; w.n = (w.n || 0) + 1; } if (Math.abs(a - 30) <= 2 && sv.target <= 32 && w.at === 1) { w.at = 0; w.b = 1; w.n++; } if (w.n >= 6) w.c = 1; }, ok: w => [w.a, w.b, w.c],
+      hints: ['要一直重複的動作，寫在 void loop() 的大括號裡面。', '從 30° 到 150° 要轉 120°，大約 200 毫秒。每次轉完都要用 delay 等它。', 'RC(150);\ndelay(＿＿＿);\nRC(＿＿);\ndelay(＿＿＿);'], why: 'setup 只做一次，loop 會一直重複。雨刷這種不停的動作就放在 loop。' }],
+  tt: [
+    { name: '電風扇定時', prop: 'fan', ground: false, story: '睡覺前開電風扇：先吹 3 秒強風，再吹 3 秒弱風，最後自動關掉。',
+      need: ['強風（速度 100）吹 3 秒', '弱風（速度 40）吹 3 秒', '最後關掉'], setup: '// 1. 強風 100，吹 3 秒\n\n// 2. 弱風 40，吹 3 秒\n\n// 3. 關掉\n', loop: '',
+      watch(w, h) { const c = Math.abs(tt.cmd); if (c >= 95) { w.h = (w.h || 0) + h; if (w.h >= 2.8) w.a = 1; } if (w.a && c >= 30 && c <= 50) { w.l = (w.l || 0) + h; if (w.l >= 2.8) w.b = 1; } if (w.b && !tt.cmd && Math.abs(tt.rpm) < 1) w.c = 1; }, ok: w => [w.a, w.b, w.c],
+      hints: ['風的強弱就是馬達的速度，吹多久就是 delay。', '開強風用 M1(100);，等 3 秒用 delay(3000);，關掉用 M1(0);', 'M1(100);\ndelay(3000);\nM1(＿＿);\ndelay(＿＿＿＿);\nM1(＿);'], why: '電風扇的定時和強弱，就是「速度」和「時間」的組合。' },
+    { name: '迴轉壽司', prop: 'sushi', ground: true, story: '輸送帶要把第一盤壽司送到客人面前，停下來讓客人拿，再送下一盤。每盤的間隔是 20 公分。',
+      need: ['走 20 公分，停在客人面前（差 2 公分內）', '停 2 秒讓客人拿', '再走 20 公分，送來下一盤'], setup: '// 1. 走 20 公分\n\n// 2. 停 2 秒\n\n// 3. 再走 20 公分\n\n// 4. 停\n', loop: '',
+      watch(w, h) { const d = Math.abs(tt.dist), mv = Math.abs(tt.rpm) > 1; if (!mv && !w.a && Math.abs(d - 20) <= 2.2) { w.a = 1; w.p = d; } if (w.a && !w.b) { if (!mv) { w.t = (w.t || 0) + h; if (w.t >= 1.5) w.b = 1; } else if (Math.abs(d - w.p) > 1) w.early = 1; } if (w.b && !mv && !w.early && Math.abs(d - w.p - 20) <= 2.2) w.c = 1; }, ok: w => [w.a, w.b && !w.early, w.c],
+      hints: ['馬達不知道走了多遠，要先算出 20 公分需要轉多久。', '速度 40 每秒大約走 15 公分。20 ÷ 15 大約是 1.3 秒，也就是 1300 毫秒。', 'M1(40);\ndelay(＿＿＿＿);\nM1(0);\ndelay(2000);\nM1(40);\ndelay(＿＿＿＿);\nM1(0);'], why: '時間 = 距離 ÷ 速度。工廠和超市的輸送帶也要這樣算。' }],
+  car: [
+    { name: '送餐機器人', prop: 'deliver', story: '餐廳的機器人要從廚房直走 100 公分，把餐點送到 3 號桌，等客人拿完，再倒退回廚房。',
+      need: ['停在 3 號桌的橘色圓圈裡', '停 2 秒讓客人拿', '倒退回廚房停好'], setup: '// 1. 前進 100 公分\n\n// 2. 停 2 秒\n\n// 3. 後退 100 公分\n\n// 4. 停車\n', loop: '',
+      watch(w, h) { if (stopped() && near2(0, -5) < 1.5) { w.a = 1; w.t = (w.t || 0) + h; if (w.t >= 1.5) w.b = 1; } if (w.b && stopped() && near2(START.x, START.z) < 1.5) w.c = 1; }, ok: w => [w.a, w.b, w.c],
+      hints: ['左右輪一樣快就會直走。兩輪都給負數就是後退。', '速度 60 每秒大約走 22 公分。100 ÷ 22 大約是 4.5 秒，也就是 4500 毫秒。', 'M1(60);  M2(60);\ndelay(＿＿＿＿);\nM1(0);  M2(0);\ndelay(2000);\nM1(＿＿);  M2(＿＿);\ndelay(＿＿＿＿);\nM1(0);  M2(0);'], why: '餐廳的送餐機器人也是兩個驅動輪，不同的是它還有感測器會看路。' },
+    { name: '倒車入庫', prop: 'garage', story: '車庫在右前方。先直走 80 公分到車庫旁邊，原地左轉讓車尾對準車庫，再倒車進去。',
+      need: ['車尾朝向車庫裡面', '整台車停進車庫'], setup: '// 1. 前進 80 公分\n\n// 2. 原地左轉 90 度\n\n// 3. 後退進車庫，大約 60 公分\n\n// 4. 停車\n', loop: '',
+      watch(w) { w.a = headErr(90) < 20; w.b = stopped() && Math.abs(car.x - 6.2) < 1.3 && Math.abs(car.z + 3) < 0.8; }, ok: w => [w.a, w.b],
+      hints: ['分成三段：前進、原地左轉、後退。每一段都是「左輪、右輪、等多久」。', '速度 60 每秒大約走 22 公分。原地左轉 90 度是左輪 -50、右輪 50，轉 630 毫秒。', 'M1(60);  M2(60);\ndelay(＿＿＿＿);\nM1(-50);  M2(50);\ndelay(630);\nM1(＿＿);  M2(＿＿);\ndelay(＿＿＿＿);\nM1(0);  M2(0);'], why: '先轉好方向再倒車，和大人停車的想法一樣。' }]
+};
+const NEXT = { sg90: ['tt', 'TT 馬達'], tt: ['car', '雙馬達小車'] };
+const passed = new Set(store.get('quiz', []));
+const st = { sg90: { s: 'learn', i: 0, q: 0 }, tt: { s: 'learn', i: 0, q: 0 }, car: { s: 'learn', i: 0, q: 0 } };
+{ const o = store.get('stage', {}); for (const u in st) if (o && o[u]) { const a = o[u]; if (['learn', 'free', 'quiz'].includes(a.s)) st[u].s = a.s; st[u].i = clamp(a.i | 0, 0, LEARN[u].steps.length - 1); st[u].q = clamp(a.q | 0, 0, QUIZ[u].length - 1); } }
+let ev = {}, W = {}, okNow = false, hints = 0, marks = '', pmFree = pm;
+const cur = () => st[unit], stage = () => cur().s, quiz = () => QUIZ[unit][cur().q], qid = () => unit + cur().q;
+function setGround(v) { if (tt.ground !== v) $('ground').onclick(); }
+
+function drawCoach() {
+  const c = cur(), box = $('coach'), learn = c.s === 'learn'; box.hidden = c.s === 'free'; $('panel').dataset.stage = c.s;
+  for (const b of document.querySelectorAll('[data-g]')) { b.setAttribute('aria-pressed', b.dataset.g === c.s); if (b.dataset.g === 'quiz') { const u = b.dataset.u2, n = QUIZ[u].filter((_, i) => passed.has(u + i)).length; b.textContent = `小測驗 ${n}/${QUIZ[u].length}`; } }
+  document.querySelectorAll('.hl').forEach(e => e.classList.remove('hl'));
+  if (learn) {
+    const S = LEARN[unit].steps, s = S[c.i], end = c.i === S.length - 1;
+    box.innerHTML = `<small>第 ${c.i + 1} 步，共 ${S.length} 步</small><p class="big">${s.t}</p>${okNow ? `<p class="why"><b>做到了。</b>${s.why}</p>` : ''}<div class="row">${c.i ? '<button type="button" data-x="back">上一步</button>' : ''}<button type="button" data-x="next"${okNow ? ' class="pri"' : ''}>${end ? '去小測驗' : okNow ? '下一步' : '先跳過'}</button></div>`;
+    if (!okNow) $('u-' + unit).querySelector(s.hl)?.classList.add('hl'); if (!okNow && s.hl === '#inside') $('inside').classList.add('hl');
+  } else if (c.s === 'quiz') {
+    const q = quiz(), r = q.ok(W), won = passed.has(qid()), end = c.q === QUIZ[unit].length - 1, n = NEXT[unit];
+    box.innerHTML = `<small>第 ${c.q + 1} 題，共 ${QUIZ[unit].length} 題${won ? '，已過關' : ''}</small><p class="big">${q.name}</p><p>${q.story}</p><ul class="task">${q.need.map((t, i) => `<li class="${r[i] ? 'ok' : ''}">${t}</li>`).join('')}</ul>`
+      + (W.pass ? `<p class="why"><b>過關！</b>${q.why}</p>` : '')
+      + q.hints.slice(0, hints).map((h, i) => `<div class="hint"><small>提示 ${i + 1}</small>${i === 2 ? `<pre>${fmt(h)}</pre><span class="mute">把 ＿ 換成你算的數字。</span>` : fmt(h)}</div>`).join('')
+      + `<div class="row">${hints < 3 ? `<button type="button" data-x="hint">${hints ? '還是卡住，再給一個提示' : '給我提示'}（${hints}/3）</button>` : ''}${c.q ? '<button type="button" data-x="back">上一題</button>' : ''}${!end ? `<button type="button" data-x="next"${W.pass ? ' class="pri"' : ''}>下一題</button>` : n ? `<button type="button" data-x="unit"${W.pass ? ' class="pri"' : ''}>下一個單元：${n[1]}</button>` : ''}</div>`;
+  }
+}
+$('coach').onclick = e => {
+  const x = e.target.dataset.x, c = cur(); if (!x) return;
+  if (x === 'hint') { hints++; drawCoach(); return; }
+  if (x === 'unit') { $('t-' + NEXT[unit][0]).click(); return; }
+  const learn = c.s === 'learn', k = learn ? 'i' : 'q', n = learn ? LEARN[unit].steps.length : QUIZ[unit].length, v = c[k] + (x === 'next' ? 1 : -1);
+  if (v >= n) { c.i = 0; c.s = 'quiz'; enterStage(true); } else { c[k] = Math.max(0, v); enterStage(!learn); } $('panel').scrollTop = 0;
+};
+for (const b of document.querySelectorAll('[data-g]')) b.onclick = () => { if (cur().s === b.dataset.g) return; cur().s = b.dataset.g; enterStage(true); };
+
+/* 進入某一步或某一題。fresh = 馬達也回到起始狀態 */
+function enterStage(fresh) {
+  endCode(); stopSweep(); endRun(); const c = cur(), learn = c.s === 'learn', q = c.s === 'quiz' ? quiz() : null, m = learn ? LEARN[unit].steps[c.i].m : q ? 'code' : pmFree;
+  store.set('stage', st); ev = {}; W = {}; okNow = false; hints = 0; marks = ''; edUsed = false; bar(0); hw.warn = hw.note = ''; $('ser').hidden = true;
+  setProp(q ? q.prop : null); if (unit === 'tt') setGround(q ? q.ground : true);
+  if (learn && LEARN[unit].steps[c.i].hl === '#inside' && inside) setInside(false); if (q && inside) setInside(false);
+  if (unit === 'car' && c.s !== 'free' && ui.mode !== 'free') carMode('free');
+  if (fresh || m === 'code') { if (unit === 'tt') { setSpd0(0); tt.dist = 0; } if (unit === 'car') { stopProg(); homeCar(); setLR(0, 0, true); } if (q && unit === 'sg90') { sv.ang = q.start; setAng(q.start); } }
+  setMode(m); code(); drawSnip(); drawCoach(); if (q) stat('照註解的順序把指令寫進去，再按「執行程式」。'); else if (learn && m === 'code') stat('按「執行程式」，看馬達照著做。');
+}
+/* 每一格畫面檢查一次有沒有做到 */
+function coachTick() {
+  if (!started) return; const c = cur();
+  if (c.s === 'learn') { if (!okNow && LEARN[unit].steps[c.i].ok()) { okNow = true; drawCoach(); } }
+  else if (c.s === 'quiz' && run) { const r = quiz().ok(W).map(Boolean), k = r.join(); if (r.every(Boolean) && !W.pass) { W.pass = true; passed.add(qid()); store.set('quiz', [...passed]); toast('過關：' + quiz().name); } if (k !== marks || W.pass !== W.shown) { marks = k; W.shown = W.pass; drawCoach(); } }
+}
+function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { $('toast').hidden = true; }, 3500); }
+
+/* ========== 小測驗的情境道具 ========== */
+const PR = {}; let propNow = null;
+{
+  const grp = p => { const g = new THREE.Group(); g.visible = false; p.add(g); return g; }, dk = M(0x2a2f36), wh = M(0xf4f4f2), rd = M(0xd23c32), or = M(0xe8922e), floor = (g, y) => { const f = mesh(new THREE.PlaneGeometry(80, 80), M(0x59616c, { roughness: 1 }), 0, y, 0, g); f.rotation.x = -Math.PI / 2; };
+  /* 柵欄：跟著 SG90 的擺臂轉 */
+  { const g = PR.gate = grp(scene), a = PR.gateArm = grp(S.horn), y = -2.7; floor(g, y);
+    for (let i = 0; i < 8; i++) mesh(box(0.9, 0.3, 0.34), i % 2 ? wh : rd, 1.3 + i * 0.9, 0.2, 0, a);
+    mesh(box(2.6, 2.7, 2.2), dk, -0.55, y + 1.35, 1.1, g); mesh(box(5, 0.02, 60), M(0x3d444d), 6, y + 0.02, 0, g); for (let i = -6; i < 7; i++) mesh(box(0.16, 0.03, 1.6), wh, 8.2, y + 0.03, i * 3, g);
+    const c = PR.toy = new THREE.Group(); g.add(c); mesh(box(2.5, 0.8, 4.4), M(0x2f86c4), 0, 0.8, 0, c); mesh(box(2.1, 0.75, 2.2), M(0xbfe0f2), 0, 1.55, -0.3, c); for (const x of [-1.2, 1.2]) for (const z of [-1.4, 1.4]) { const w = mesh(cyl(0.45, 0.3, 20), M(0x1d1f23), x, 0.45, z, c); w.rotation.z = Math.PI / 2; } for (const x of [-0.8, 0.8]) mesh(box(0.4, 0.2, 0.06), M(0xfff1b8, { emissive: 0x665522 }), x, 0.9, 2.21, c); c.position.set(6, y, -1.5); }
+  /* 雨刷 */
+  { const g = PR.wiper = grp(scene), a = PR.wiperArm = grp(S.horn); const gl = mesh(box(12, 6.6, 0.1), M(0x9cc4dc, { transparent: true, opacity: 0.55 }), 0, 2.6, 2.75, g); gl.castShadow = false;
+    mesh(box(13, 0.4, 0.5), dk, 0, 6, 2.7, g); for (const x of [-6.2, 6.2]) mesh(box(0.4, 6.8, 0.5), dk, x, 2.6, 2.7, g); mesh(box(13, 1.6, 3.4), M(0x2f86c4), 0, -1.4, 1.8, g); mesh(box(4.2, 0.1, 0.24), M(0x14161a), 3.1, 0.1, 0, a);
+    for (const [d, x, y] of [[30, 5.1, 3], [150, -5.1, 3]]) at(label(d + '°', 0.7), x, y, 3.4, g);
+    PR.drops = []; for (let i = 0; i < 44; i++) { const d = 28 + (i * 0.618 % 1) * 124, r = 1.7 + ((i * 0.27 + i * i * 0.071) % 1) * 3.4, q = d * Math.PI / 180, m = mesh(new THREE.SphereGeometry(0.11, 10, 8), M(0x2f86c4), Math.cos(q) * r, Math.sin(q) * r, 2.86, g); m.castShadow = false; m.userData = { d, t: 9 }; PR.drops.push(m); } }
+  /* 電風扇 */
+  { const g = PR.fan = grp(T.g); g.position.z = 2.3; const b = PR.blades = new THREE.Group(); g.add(b); for (let i = 0; i < 4; i++) { const q = new THREE.Group(); q.rotation.z = i * Math.PI / 2; const m = mesh(box(2.3, 1.25, 0.08), i ? M(0x7cc4f5) : or, 1.55, 0, 0, q); m.rotation.x = 0.5; b.add(q); } mesh(cyl(0.5, 0.7), wh, 0, 0, 0, b).rotation.x = Math.PI / 2;
+    for (const [r, z] of [[3.1, 0], [3.1, 0.7], [1.9, 0.8], [0.7, 0.85]]) mesh(new THREE.TorusGeometry(r, 0.06, 8, 48), wh, 0, 0, z, g); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, m = mesh(box(3.1, 0.05, 0.05), wh, Math.cos(a) * 1.55, Math.sin(a) * 1.55, 0.8, g); m.rotation.z = a; } }
+  /* 迴轉壽司 */
+  { const g = PR.sushi = grp(scene), tex = PR.slat = canvasTex(256, 64, (c, W2, H) => { c.fillStyle = '#6d7681'; c.fillRect(0, 0, W2, H); c.fillStyle = '#565e69'; for (let i = 0; i < 4; i++) c.fillRect(i * 64, 0, 6, H); }); tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(10, 1);
+    mesh(box(40, 0.1, 3.8), M(0xffffff, { map: tex }), 0, -0.05, 6.2, g); mesh(box(40, 0.5, 0.2), M(0xb9824f), 0, 0.05, 8.2, g);
+    PR.plates = [0, 1, 2].map(() => { const p = new THREE.Group(); g.add(p); mesh(cyl(1.35, 0.16), wh, 0, 0.1, 0, p); mesh(new THREE.TorusGeometry(1.25, 0.09, 8, 36), or, 0, 0.18, 0, p).rotation.x = Math.PI / 2; for (const x of [-0.45, 0.45]) { mesh(box(0.65, 0.4, 1.3), wh, x, 0.4, 0, p); mesh(box(0.7, 0.2, 1.4), M(0xf07a4a), x, 0.68, 0, p); } return p; });
+    const r = mesh(new THREE.RingGeometry(1.6, 1.8, 40), new THREE.MeshBasicMaterial({ color: lin(0xe8922e) }), -10, 0.03, 6.2, g); r.rotation.x = -Math.PI / 2;
+    const h = new THREE.Group(); g.add(h); h.position.set(-10, 0, 10.6); mesh(cyl(1, 2.2), M(0x2f86c4), 0, 0.1, 0, h); mesh(new THREE.SphereGeometry(0.85, 24, 18), M(0xf0c8a0), 0, 2, 0, h); mesh(new THREE.SphereGeometry(0.9, 24, 12, 0, 7, 0, 1.3), dk, 0, 2.08, 0, h); at(label('客人', 0.9), 0, 3.7, 0, h); }
+  /* 送餐、車庫（在小車場地上） */
+  { const g = PR.deliver = grp(G.car), r = mesh(new THREE.RingGeometry(1.5, 1.68, 48), new THREE.MeshBasicMaterial({ color: lin(0xe8922e) }), 0, 0.014, -5, g); r.rotation.x = -Math.PI / 2;
+    mesh(cyl(1, 0.12), M(0xb9824f), 2.9, 0.9, -5, g); mesh(cyl(0.12, 0.9), dk, 2.9, 0.45, -5, g); mesh(cyl(0.4, 0.06), wh, 2.9, 1, -5, g); for (const z of [-6.4, -3.6]) mesh(box(0.7, 0.5, 0.6), M(0x7a4f2e), 2.9, 0.25, z, g); at(label('3 號桌', 0.6), 2.9, 1.9, -5, g);
+    mesh(box(4, 1, 0.8), M(0x9aa2ad), -3.8, 0.5, 6.4, g); mesh(box(4.1, 0.1, 0.9), wh, -3.8, 1.05, 6.4, g); at(label('廚房', 0.6), -3.8, 1.8, 6.4, g); }
+  { const g = PR.garage = grp(G.car), w = M(0x8a5a3a); mesh(box(0.2, 1.1, 3.4), w, 8.3, 0.55, -3, g); for (const z of [-4.6, -1.4]) mesh(box(3.7, 1.1, 0.2), w, 6.5, 0.55, z, g); const f = mesh(new THREE.PlaneGeometry(3.6, 3), M(0x5b636e), 6.5, 0.011, -3, g); f.rotation.x = -Math.PI / 2; at(label('車庫', 0.6), 7.4, 1.9, -3, g); }
+}
+const PVIEW = { gate: { az: 0.42, el: 0.26, d: 25, t: [2.6, 2, 1] }, wiper: { az: 0.12, el: 0.14, d: 19, t: [0, 2.2, 2] }, fan: { az: -0.32, el: 0.2, d: 19, t: [-0.8, 3.3, 1] }, sushi: { az: 0.0, el: 0.55, d: 32, t: [-1.5, 1.8, 4.5] } };
+const homeView = u => (u === unit && PVIEW[propNow]) || HOME[u];
+function setProp(p) {
+  const ch = p !== propNow; propNow = p; const v = p === 'gate' || p === 'wiper';
+  for (const k of ['gate', 'wiper', 'fan', 'sushi', 'deliver', 'garage']) PR[k].visible = p === k; PR.gateArm.visible = p === 'gate'; PR.wiperArm.visible = p === 'wiper';
+  G.sg90.rotation.x = v ? Math.PI / 2 : 0; S.base.visible = !v; S.dial.visible = p !== 'wiper'; S.ghost.visible = p !== 'wiper'; T.wheel.visible = T.road.visible = p !== 'fan'; T.arrow.position.set(p === 'sushi' ? 3 : 0, 7.4, 2.3);
+  for (const r of C.gr) r.visible = !p && stage() === 'free'; if (ch) resetView(unit); resetProp();
+}
+function resetProp() { PR.toyZ = -1.5; PR.hit = false; for (const d of PR.drops) d.userData.t = 9; }
+function propTick(dt) {
+  if (propNow === 'gate') { const z = PR.toyZ, under = z > 0.6 && z < 5.8; if (under && sv.ang < 35 && !PR.hit) PR.hit = true; if ((sv.ang > 65 || z >= 5.8) && z < 40 && !PR.hit) PR.toyZ += 4.6 * dt; PR.toy.position.z = PR.toyZ; if (PR.hit) say('柵欄打到車子了', '車子還沒過完就放下，要再等久一點'); else if (z > 5.8 && sv.ang < 5) say('車子通過了', '柵欄也放下了'); }
+  else if (propNow === 'wiper') for (const d of PR.drops) { d.userData.t += dt; if (Math.abs(d.userData.d - sv.ang) < 6 && sv.target !== sv.ang) d.userData.t = 0; d.visible = d.userData.t > 1.4; }
+  else if (propNow === 'fan') { PR.blades.rotation.z = T.wheel.rotation.z; T.arrow.visible = false; const c = Math.abs(tt.cmd); say(!c ? '電風扇關著' : c >= 70 ? '強風' : '弱風', !c ? '速度 0 就是關掉' : `速度 ${c}`); }
+  else if (propNow === 'sushi') { PR.slat.offset.x = (tt.dist / 4) % 1; PR.plates.forEach((p, i) => { p.position.set(10 - tt.dist + i * 20, 0, 6.2); p.visible = Math.abs(p.position.x) < 19; }); }
+}
+function setMode(m) { pm = m; if (stage() === 'free') { pmFree = m; store.set('mode', m); } for (const b of document.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed', b.dataset.m === m); for (const c of document.querySelectorAll('.ctl')) c.hidden = m === 'code'; const u = $('u-' + unit), box = $('code'); u.insertBefore($('coach'), u.querySelector('.ctl')); if (m === 'code') u.appendChild(box); else $('panel').insertBefore(box, document.querySelector('footer')); box.hidden = m === 'ui' && stage() !== 'free'; if (unit === 'car') { car.drawn = false; setLR(car.L, car.R, true); } fitEd(); }
+for (const b of document.querySelectorAll('[data-m]')) b.onclick = () => { if (b.dataset.m === pm) return; endCode(); if (b.dataset.m === 'code') { stopSweep(); endRun(); if (unit === 'tt') setSpd0(0); if (unit === 'car') { stopProg(); setLR(0, 0, true); } } setMode(b.dataset.m); code(); };
+for (const [id, b] of [['bU', 'uno'], ['bR', 'r4']]) $(id).onclick = () => { endCode(); board = b; store.set('board', b); bar(0); code(); drawSnip(); };
+$('copy').onclick = async () => { const b = $('copy'); try { await navigator.clipboard.writeText(ed.value); b.textContent = '已複製'; } catch { ed.focus(); ed.select(); b.textContent = '已選取，按 Ctrl+C'; } setTimeout(() => b.textContent = '複製', 1800); };
+
+/* ========== 單元一：SG90 ========== */
+function setAng(a) { sv.target = a; $('ang').value = a; $('oAng').textContent = a + '°'; drawWave(); }
+function stopSweep() { if (!sv.sweep) return; sv.sweep = false; $('sweep').textContent = '開始 0° 到 180° 來回'; }
+$('ang').oninput = e => { stopSweep(); setAng(+e.target.value); sync(); };
+$('angP').onclick = e => { const a = e.target.dataset.a; if (a) { stopSweep(); setAng(+a); sync(); } };
+$('wait').oninput = e => { sv.wait = +e.target.value; $('oWait').textContent = sv.wait + ' ms'; sv.n = 0; sync(); };
+$('sweep').onclick = () => { if (sv.sweep) stopSweep(); else { sv.sweep = true; sv.t = 0; sv.n = 0; sv.goal = 0; setAng(0); $('sweep').textContent = '停止來回'; } sync(); };
+$('slow').onclick = () => { sv.slow = !sv.slow; $('slow').setAttribute('aria-pressed', sv.slow); };
+function sweepSay(w) {
+  const ok = sv.lo <= 1 && sv.hi >= 179;
+  $('sweepRes').textContent = ok ? `等 ${w} ms：0° 和 180° 都有到。` + (w > 350 ? '還可以再縮短嗎？' : '') : `等 ${w} ms：只在 ${sv.lo}° 到 ${sv.hi}° 之間擺，沒有到底。`;
+}
+function stepServo(dt) {
+  if (sv.slow) dt *= 0.2;
+  let left = dt;
+  while (left > 0) {
+    const h = codeStep(Math.min(left, 0.005)); left -= h;
+    const d = sv.target - sv.ang, st = P.servoDps * h; sv.ang += Math.abs(d) <= st ? d : Math.sign(d) * st;
+    if (sv.sweep && (sv.t += h * 1000) >= sv.wait) {
+      sv.t = 0; sv.n++; const got = Math.round(sv.ang); if (sv.goal) sv.hi = got; else sv.lo = got;
+      if (sv.n >= 4) sweepSay(sv.wait);
+      sv.goal = sv.goal ? 0 : 180; setAng(sv.goal);
+    }
+  }
+  const r = sv.ang * Math.PI / 180; S.horn.rotation.y = r; S.ghost.rotation.y = sv.target * Math.PI / 180; S.gears.forEach(([g, k]) => g.rotation.y = r * k);
+  const gap = Math.round(Math.abs(sv.target - sv.ang)); $('nAng').textContent = Math.round(sv.ang) + '°'; $('nGap').textContent = gap + '°'; $('nPul').textContent = pulseMs(sv.target).toFixed(2) + ' ms';
+  say(gap ? `正在轉向 ${sv.target}°` : `停在 ${sv.target}°`, propNow === 'gate' && !run ? '0° 是放下，90° 是抬起' : propNow === 'wiper' && !run ? '在 30° 和 150° 之間來回' : sv.sweep ? '程式一直在 0° 和 180° 之間切換' : run && gap ? '程式正在控制它' : gap ? '橘色箭頭是目標' : '到了就自己停住，不用叫它停');
+}
+
+/* ========== 單元二：TT 馬達 ========== */
+const eff = (v, dead) => Math.abs(v) < dead ? 0 : v;
+function setSpd(v) { tt.cmd = v; $('spd').value = v; $('oSpd').textContent = v; drawWave(); sync(); }
+$('spd').oninput = e => { endRun(); setSpd(+e.target.value); };
+$('spdP').onclick = e => { const s = e.target.dataset.s; if (s !== undefined) { endRun(); setSpd(+s); } };
+$('dur').oninput = e => { tt.dur = +e.target.value; $('oDur').textContent = (tt.dur / 1000).toFixed(1) + ' 秒'; sync(); };
+$('ground').onclick = () => { tt.ground = !tt.ground; $('ground').setAttribute('aria-pressed', tt.ground); $('ground').textContent = tt.ground ? '輪子放在地上' : '輪子懸空'; tt.touched = true; };
+$('lowbat').onclick = () => { tt.low = !tt.low; $('lowbat').setAttribute('aria-pressed', tt.low); };
+$('zero').onclick = () => { tt.dist = 0; };
+function endRun() { tt.run = null; tt.off = false; }
+$('runT').onclick = () => { if (!tt.cmd) { $('runRes').textContent = '速度是 0，先把上面的速度調大。'; return; } tt.run = { t: 0, T: tt.dur / 1000 }; tt.off = false; tt.rpm = 0; tt.dist = 0; $('runRes').textContent = '跑…'; };
+function stepTT(dt) {
+  let left = dt; const dead = tt.ground ? P.deadGround : P.deadAir;
+  while (left > 1e-6) {
+    let h = Math.min(left, 0.01); const r = tt.run; if (r && !tt.off) h = Math.min(h, Math.max(1e-4, r.T - r.t)); h = codeStep(h); left -= h;
+    if (r) { r.t += h; if (r.t >= r.T - 1e-6) tt.off = true; }
+    const want = tt.off ? 0 : eff(tt.cmd, dead) / 100 * P.rpmMax * (tt.low ? P.lowBat : 1);
+    tt.rpm += (want - tt.rpm) * (1 - Math.exp(-h / P.tau)); if (Math.abs(tt.rpm) < 0.05 && !want) tt.rpm = 0;
+    tt.rot += tt.rpm * 6 * h; tt.dist += tt.rpm / 60 * Math.PI * P.wheelD * h;
+  }
+  if (tt.run && tt.off && tt.rpm === 0 && !tt.run.end) { tt.run.end = true; const d = Math.abs(tt.dist); $('runRes').textContent = `速度 ${tt.cmd}，轉 ${tt.run.T.toFixed(1)} 秒，${tt.cmd < 0 ? '倒退' : '前進'}了 ${d.toFixed(0)} 公分${tt.low ? '（電快沒了）。同樣的程式，走得比較短。' : tt.ground ? '。' : '（懸空，車子其實沒有動）。'}`; }
+  const abs = Math.abs(tt.rpm);
+  const a = -tt.rot * Math.PI / 180; T.wheel.rotation.z = a; T.gears.forEach(([g, k]) => g.rotation.z = -a * k);
+  T.road.position.y = tt.ground ? -0.05 : -0.35; T.tex.offset.x = (tt.dist / 20) % 1;
+  const L = abs / P.rpmMax * 4.2, s = Math.sign(tt.rpm) || 1; T.arrow.visible = abs > 2; T.arrow.scale.x = s; T.shaft.scale.x = Math.max(0.01, L); T.shaft.position.x = L / 2; T.head.position.x = L + 0.4;
+  $('nRpm').textContent = Math.round(tt.rpm); $('nCm').textContent = (tt.rpm / 60 * Math.PI * P.wheelD).toFixed(1); $('nDist').textContent = Math.round(tt.dist);
+  const c = tt.cmd, stuck = c && Math.abs(c) < dead;
+  if (tt.off) say('時間到，停', '是程式叫它停，它自己不知道走了多遠');
+  else say(!c ? '停' : stuck ? `${c}：有通電，但推不動` : c > 0 ? '前進' : '後退', !c ? '數字 0 就是停' : stuck ? '力氣不夠，數字再大一點' : Math.abs(c) >= 70 ? '數字大，轉得快' : '數字越接近 0，轉得越慢');
+}
+
+/* ========== 單元三：小車 ========== */
+const PRE = [['左彎', 35, 75], ['前進', 60, 60], ['右彎', 75, 35], ['左自轉', -50, 50], ['停', 0, 0], ['右自轉', 50, -50], ['左輪不動', 0, 60], ['後退', -60, -60], ['右輪不動', 60, 0]];
+$('pad').innerHTML = PRE.map(([n, l, r]) => `<button type="button" data-l="${l}" data-r="${r}"${n === '停' ? ' class="pri"' : ''}>${n}</button>`).join('');
+$('addP').innerHTML = PRE.map(([n, l, r]) => `<button type="button" data-l="${l}" data-r="${r}" data-ms="${n.includes('自轉') ? 630 : 1000}">${n}</button>`).join('');
+function dirName(l, r) { l = eff(l, P.deadGround); r = eff(r, P.deadGround); if (!l && !r) return '停'; if (l === r) return l > 0 ? '直走' : '直直後退'; if (l === -r) return l < r ? '原地左轉' : '原地右轉'; const back = l + r < 0, left = back ? l > r : l < r; return (back ? '後退' : '前進') + (left ? '左彎' : '右彎'); }
+const KN = { L: $('vL'), R: $('vR') };
+function setLR(l, r, quiet) {
+  l = clamp(Math.round(l), -100, 100); r = clamp(Math.round(r), -100, 100); if (l === car.L && r === car.R && car.drawn) return; car.L = l; car.R = r; car.drawn = true;
+  for (const [k, v] of [['L', l], ['R', r]]) { const e = KN[k]; e.firstElementChild.style.top = (100 - v) / 200 * (e.offsetHeight - 60) + 'px'; e.setAttribute('aria-valuenow', v); $('o' + k).textContent = v; }
+  if (unit === 'car' && car.mode === 'free' && !quiet && !run) sync();
+}
+function dragV(k) {
+  const e = KN[k]; let id = null;
+  const mv = ev => { const b = e.getBoundingClientRect(); let v = 100 - (ev.clientY - b.top - 30) / (b.height - 60) * 200; if (Math.abs(v) < 7) v = 0; v = clamp(v, -100, 100); car.touched = true; setLR(k === 'L' ? v : car.L, k === 'R' ? v : car.R); };
+  e.addEventListener('pointerdown', ev => { id = ev.pointerId; e.setPointerCapture(id); mv(ev); });
+  e.addEventListener('pointermove', ev => { if (ev.pointerId === id) mv(ev); });
+  for (const n of ['pointerup', 'pointercancel']) e.addEventListener(n, () => { id = null; });
+  e.addEventListener('keydown', ev => { const d = { ArrowUp: 5, ArrowDown: -5, PageUp: 20, PageDown: -20 }[ev.key]; if (d === undefined) return; ev.preventDefault(); ev.stopPropagation(); car.touched = true; setLR(car.L + (k === 'L' ? d : 0), car.R + (k === 'R' ? d : 0)); });
+}
+dragV('L'); dragV('R');
+$('pad').onclick = e => { const d = e.target.dataset; if (d.l !== undefined) { car.touched = true; setLR(+d.l, +d.r); } };
+function homeCar() { Object.assign(car, START, { rl: 0, rr: 0, turned: 0, wall: false, i: -1, coast: 0, hold: 0 }); clearTrail(); }
+$('home').onclick = () => { const was = car.i >= 0; homeCar(); if (car.mode === 'free') setLR(0, 0, true); if (was) runUI(); };
+$('diff').onclick = () => { car.diff = !car.diff; $('diff').setAttribute('aria-pressed', car.diff); };
+function carMode(m) { car.mode = m; car.i = -1; $('free').hidden = m !== 'free'; $('prog').hidden = m !== 'step'; $('mFree').setAttribute('aria-pressed', m === 'free'); $('mStep').setAttribute('aria-pressed', m === 'step'); homeCar(); ui.mode = m; car.drawn = false; setLR(0, 0, true); runUI(); code(); }
+$('mFree').onclick = () => carMode('free'); $('mStep').onclick = () => carMode('step');
+function drawSteps() { $('steps').innerHTML = steps.map((s, i) => `<div class="step" data-i="${i}"><b>${i + 1}</b><input type="number" inputmode="text" data-k="l" value="${+s.l}" min="-100" max="100" aria-label="第 ${i + 1} 步左輪"><input type="number" inputmode="text" data-k="r" value="${+s.r}" min="-100" max="100" aria-label="第 ${i + 1} 步右輪"><input type="number" inputmode="numeric" data-k="ms" value="${+s.ms}" min="0" max="10000" step="10" aria-label="第 ${i + 1} 步毫秒"><button type="button" aria-label="刪除第 ${i + 1} 步">刪</button></div>`).join('') || '<p class="mute">還沒有步驟，從下面加一步。</p>'; store.set('steps', steps); }
+function stopProg() { if (car.i >= 0) { car.i = -1; runUI(); } }
+$('steps').addEventListener('change', e => { const i = e.target.closest('.step')?.dataset.i, k = e.target.dataset.k; if (!k) return; stopProg(); steps[i][k] = k === 'ms' ? clamp(Math.round(+e.target.value) || 0, 0, 10000) : clamp(Math.round(+e.target.value) || 0, -100, 100); drawSteps(); sync(); });
+$('steps').addEventListener('click', e => { if (e.target.tagName !== 'BUTTON') return; stopProg(); steps.splice(+e.target.closest('.step').dataset.i, 1); drawSteps(); sync(); });
+$('addP').onclick = e => { const d = e.target.dataset; if (d.l === undefined || steps.length >= 30) return; stopProg(); steps.push({ l: +d.l, r: +d.r, ms: +d.ms }); drawSteps(); sync(); };
+$('clrS').onclick = () => { stopProg(); steps = []; drawSteps(); sync(); };
+$('runS').onclick = () => { if (car.i >= 0) { stopProg(); return; } if (!steps.length) return; homeCar(); car.i = 0; car.t = 0; car.ran = true; runUI(); };
+function runUI() { $('runS').textContent = car.i >= 0 ? '停止' : '從起點執行'; document.querySelectorAll('#steps .step').forEach((e, i) => e.classList.toggle('on', i === car.i)); }
+
+const keys = new Set(); let keyDrive = false, padDrive = false;
+addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || !started || unit !== 'car' || car.mode !== 'free') return; if (/^(Arrow(Up|Down|Left|Right)|Key[WSIK]|Space)$/.test(e.code)) { if (e.code === 'Space' && e.target.tagName === 'BUTTON') return; e.preventDefault(); if (e.code === 'Space') { keys.clear(); setLR(0, 0); } else keys.add(e.code); car.touched = true; } });
+addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+function readInput() {
+  if (car.mode !== 'free') return;
+  const k = c => keys.has(c);
+  if (keys.size) { keyDrive = true; let l = 0, r = 0; if (k('ArrowUp')) { l += 60; r += 60; } if (k('ArrowDown')) { l -= 60; r -= 60; } const g = Math.sign(l), a = g ? 25 * g : 50, b = g ? 15 * g : 50; if (k('ArrowLeft')) { l -= a; r += b; } if (k('ArrowRight')) { r -= a; l += b; } if (k('KeyW')) l = 60; if (k('KeyS')) l = -60; if (k('KeyI')) r = 60; if (k('KeyK')) r = -60; setLR(l, r); }
+  else if (keyDrive) { keyDrive = false; setLR(0, 0); }
+  let gp = null; try { gp = [...(navigator.getGamepads?.() || [])].find(Boolean); } catch {}
+  if (gp && gp.axes.length >= 4) { const f = v => Math.abs(v) < 0.12 ? 0 : -v * 100, l = f(gp.axes[1]), r = f(gp.axes[3]); if (l || r) { padDrive = true; car.touched = true; setLR(l, r); } else if (padDrive) { padDrive = false; setLR(0, 0); } }
+}
+const inGoal = () => Math.hypot(car.x - C.goal.x, car.z - C.goal.z) < C.goal.r - 0.5;
+function stepCar(dt) {
+  readInput(); let left = dt;
+  while (left > 1e-6) {
+    let h = Math.min(left, 0.01);
+    if (car.mode === 'step') { if (car.i >= 0) { while (car.i < steps.length && car.t >= steps[car.i].ms / 1000 - 1e-6) { car.t = 0; car.i++; runUI(); } if (car.i >= steps.length) { car.i = -1; runUI(); setLR(0, 0); } else { const s = steps[car.i]; h = Math.min(h, s.ms / 1000 - car.t); car.t += h; setLR(s.l, s.r); } } else setLR(0, 0); }
+    h = codeStep(h); left -= h;
+    const wl = eff(car.L, P.deadGround) / 100 * P.rpmMax, wr = eff(car.R, P.deadGround) / 100 * P.rpmMax * (car.diff ? P.diff : 1), k = 1 - Math.exp(-h / P.tau);
+    car.rl += (wl - car.rl) * k; car.rr += (wr - car.rr) * k; if (!wl && Math.abs(car.rl) < 0.05) car.rl = 0; if (!wr && Math.abs(car.rr) < 0.05) car.rr = 0;
+    const q = Math.PI * P.wheelD / 60, vl = car.rl * q, vr = car.rr * q, v = (vl + vr) / 2, w = (vr - vl) / P.track;   /* w 為正 = 往左轉（由上往下看逆時針） */
+    car.th += w * h; const nx = car.x - Math.sin(car.th) * v / 10 * h, nz = car.z - Math.cos(car.th) * v / 10 * h;
+    car.x = clamp(nx, -11, 11); car.z = clamp(nz, -8, 8); car.wall = car.x !== nx || car.z !== nz;
+    car.wl += car.rl * 6 * h; car.wr += car.rr * 6 * h;
+  }
+  if (Math.hypot(car.x - (C.lx ?? 99), car.z - (C.lz ?? 99)) > 0.12 || Math.abs(car.th - (C.lt ?? 0)) > 0.06) { C.lx = car.x; C.lz = car.z; C.lt = car.th; addTrail(); }
+  const b = C.body; b.position.set(car.x, 0, car.z); b.rotation.y = car.th;
+  C.w[0].wheel.rotation.z = -car.wl * Math.PI / 180; C.w[1].wheel.rotation.z = -car.wr * Math.PI / 180;
+  [car.rl, car.rr].forEach((r, i) => { const A = C.arr[i], L = Math.abs(r) / P.rpmMax * 1.9; A.a.visible = Math.abs(r) > 2; A.a.scale.z = r < 0 ? -1 : 1; A.sh.scale.z = Math.max(0.01, L); A.sh.position.z = -L / 2; A.hd.position.z = -L - 0.14; A.hd.rotation.x = -Math.PI / 2; });
+  /* 轉彎中心與半徑 */
+  const l = eff(car.L, P.deadGround), r = eff(car.R, P.deadGround) * (car.diff ? P.diff : 1), R = l === r ? Infinity : (l + r) / (r - l) * P.track / 2, show = isFinite(R) && Math.abs(R) < 130 && !car.wall && car.L === (car.pl ?? car.L) && Math.abs(car.rl - l / 100 * P.rpmMax) < 4 && Math.abs(car.rr - r / 100 * P.rpmMax) < 4;
+  car.pl = car.L; C.circ.visible = C.dot.visible = C.ctag.visible = show;
+  if (show) { const u = R / 10, x = car.x - Math.cos(car.th) * u, z = car.z + Math.sin(car.th) * u; C.circ.position.set(x, 0.03, z); C.circ.scale.set(Math.abs(u) || 0.01, 1, Math.abs(u) || 0.01); C.dot.position.set(x, 0.03, z); C.ctag.position.set(x, Math.abs(u) < 1.2 ? 1.5 : 0.5, z); }
+  const n = dirName(car.L, car.R), a = Math.abs(l), c = Math.abs(r), weak = (car.L && !l) || (car.R && !r); let why;
+  if (car.wall) why = '到場地邊了，換個方向或按回到起點';
+  else if (weak) why = `小於 ${P.deadGround} 的輪子推不動`;
+  else if (!l && !r) why = '兩輪都是 0';
+  else if (car.diff && car.L === car.R) why = '數字一樣，但右馬達比較慢，車子偏右';
+  else if (l === r) why = '左右一樣快';
+  else if (l === -r) why = '左右一樣快、方向相反，中心不動';
+  else if (!l || !r) why = `${l ? '右' : '左'}輪不動，車子繞著它轉`;
+  else why = `${a < c ? '左' : '右'}輪比較慢，${l * r < 0 ? '而且方向相反，' : ''}車子往${a < c ? '左' : '右'}邊彎，半徑約 ${Math.abs(R).toFixed(0)} 公分`;
+  say(n, why);
+}
+
+/* ========== 共用 ========== */
+let s1 = '', s2 = '';
+let w1 = '', w2 = '';
+function say(a, b) { w1 = a; w2 = b; }
+function flushSay() { if (w1 !== s1) $('say1').textContent = s1 = w1; if (w2 !== s2) $('say2').textContent = s2 = w2; }
+function setInside(v) { inside = v; $('inside').setAttribute('aria-pressed', v); S.inn.visible = T.inn.visible = v; S.shell.opacity = v ? 0.2 : 1; T.shell.opacity = v ? 0.25 : 1; T.tyre.opacity = T.rim.opacity = v ? 0.15 : 1; for (const m of [S.shell, T.shell, T.tyre, T.rim]) m.depthWrite = !v; }
+$('inside').onclick = () => setInside(!inside);
+$('follow').onclick = () => { followCam = !followCam; $('follow').setAttribute('aria-pressed', followCam); };
+function go(u) {
+  if (!G[u]) u = 'sg90'; endCode(); stopSweep(); endRun(); setProp(null); unit = u; keys.clear();
+  for (const k in G) { G[k].visible = k === u; $('u-' + k).hidden = k !== u; $('t-' + k).setAttribute('aria-selected', k === u); }
+  scene.fog = u === 'tt' ? fog : null; $('wave').hidden = u === 'car'; $('inside').hidden = u === 'car'; $('follow').hidden = u !== 'car';
+  if (u === 'car') { sun.shadow.camera.left = -17; sun.shadow.camera.right = 17; sun.shadow.camera.top = 14; sun.shadow.camera.bottom = -14; } else { sun.shadow.camera.left = sun.shadow.camera.bottom = -9; sun.shadow.camera.right = sun.shadow.camera.top = 9; }
+  sun.shadow.camera.updateProjectionMatrix(); car.drawn = false; $('panel').scrollTop = 0; enterStage(true); wvSize();
+}
+for (const b of document.querySelectorAll('[data-u]')) b.onclick = () => { go(b.dataset.u); try { history.replaceState(null, '', '#' + unit); } catch {} scrollTo(0, 0); };
+addEventListener('hashchange', () => go(location.hash.slice(1)));
+const dlg = $('help');
+$('helpBtn').onclick = () => { started = false; dlg.showModal(); };
+$('go').onclick = () => dlg.close(); dlg.addEventListener('close', () => { started = true; store.set('seen', 1); });
+
+drawSteps(); setInside(false); go(location.hash.slice(1) || 'sg90');
+if (store.get('seen', 0)) started = true; else dlg.showModal();
+const clock = new THREE.Clock();
+function tick(dt) { if (!started) dt = 0; if (unit === 'sg90') stepServo(dt); else if (unit === 'tt') stepTT(dt); else stepCar(dt); coachTick(); codeUI(); propTick(dt); flushSay(); }
+function animate() { requestAnimationFrame(animate); const dt = Math.min(clock.getDelta(), 0.1); tick(dt); placeCam(dt); renderer.render(scene, camera); }
+animate();
+window.motorSim = { compile, code: () => run, sv, tt, car, steps: () => steps, tick, passed, st, setLR, W: () => W };   /* 給測試用 */
+}
+</script>
+</body>
+</html>

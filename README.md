@@ -9,6 +9,7 @@ MARC LOM 2027「海底核心爭奪戰」的機器人教學工具，全部是網�
 | 檔案 | 工具 | 用途 |
 |---|---|---|
 | `index.html` | 首頁 | 學習路線、Studio 2.0 安裝步驟、各工具教學、版本紀錄 |
+| `motor-basics.html` | 馬達入門模擬器 v0.4 | SG90、TT 馬達、雙馬達小車三個單元，可以直接寫程式執行，附日常情境小測驗 |
 | `editor.html` | 結構編輯器 v0.9 | 3D 拼車：孔位吸附、轉軸（手臂、夾爪、輪子會動）、碰撞檢查，讀寫 LDraw `.ldr`、匯出零件清單 CSV |
 | `rules-sim.html` | 規則導讀與探勘規劃模擬器 v2.1 | 3D 比賽場地、任務與計分說明、雙車路線示範 |
 | `r4-sim.html` | MATRIX Mini R4 程式模擬器 v0.12 | 積木或 C++ 寫程式，逐行亮起附中文說明，含比賽計時計分模式、陀螺儀 PID 練習 |
@@ -32,7 +33,7 @@ MARC LOM 2027「海底核心爭奪戰」的機器人教學工具，全部是網�
 
 ## 更新方式
 
-1. 新版工具做好後，用同樣的檔名（`editor.html`、`r4-sim.html`、`rules-sim.html`、`mini-editor.html`、`index.html`）蓋掉舊檔。
+1. 新版工具做好後，用同樣的檔名（`editor.html`、`r4-sim.html`、`rules-sim.html`、`mini-editor.html`、`motor-basics.html`、`index.html`）蓋掉舊檔。
 2. 上傳（commit）到這個 repo 的 main 分支，GitHub Pages 約一兩分鐘後就會更新。
 3. 如果瀏覽器還是舊版，按 Ctrl + F5 強制重新整理。
 
