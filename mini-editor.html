@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix Mini 語法編輯器 V6.2</title>
+    <meta name="author" content="何政學（新北市立中正國中）">
+    <style>
+        :root { 
+            --main-blue: #007bff; 
+            --servo-green: #28a745; 
+            --stop-red: #dc3545;
+            --motor-blue: #2196F3;
+            --servo-orange: #FF9800;
+        }
+        body { 
+            font-family: "Microsoft JhengHei", sans-serif; 
+            padding: 15px; 
+            background: #eceff1; 
+            font-size: 13px; 
+            margin: 0;
+        }
+        .main-layout { 
+            display: flex; 
+            gap: 15px; 
+            max-width: 1800px; 
+            margin: 0 auto; 
+        }
+        .controller-box { 
+            flex: 2.5; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
+            height: 92vh; 
+            overflow-y: auto; 
+        }
+        .section-title { 
+            border-left: 5px solid var(--main-blue); 
+            padding-left: 10px; 
+            margin: 10px 0; 
+            font-weight: bold; 
+            background: #f0f2f5; 
+            padding: 6px; 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn-grid { 
+            display: grid; 
+            grid-template-columns: repeat(2, 1fr); 
+            gap: 10px; 
+        }
+        .btn-group { 
+            background: #f8f9fa; 
+            padding: 10px; 
+            border-radius: 8px; 
+            border: 1px solid #dee2e6; 
+        }
+        
+        /* 說明卡樣式 */
+        .info-card { 
+            background: #fff3cd; 
+            border: 1px solid #ffeeba; 
+            padding: 10px; 
+            border-radius: 8px; 
+            margin-bottom: 15px; 
+        }
+        .info-item { 
+            margin-bottom: 5px; 
+            font-weight: bold; 
+        }
+        
+        select, input { 
+            padding: 6px 8px; 
+            border-radius: 4px; 
+            border: 1px solid #ccc; 
+            font-size: 13px;
+            min-width: 60px;
+        }
+        input[type="number"] {
+            min-width: 70px;
+            text-align: center;
+            font-weight: bold;
+        }
+        button { 
+            padding: 6px 12px; 
+            cursor: pointer; 
+            color: white; 
+            border: none; 
+            border-radius: 4px; 
+            margin: 2px;
+            transition: all 0.3s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .btn-m { background: var(--main-blue); }
+        .btn-s { background: var(--servo-green); }
+        
+        .output-box { 
+            flex: 1.2; 
+            display: flex; 
+            flex-direction: column; 
+            height: 92vh; 
+        }
+        
+        /* 視覺化預覽區 */
+        .preview-box {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 2px solid #e0e0e0;
+            height: 220px;
+            position: relative;
+            overflow: hidden;
+        }
+        .car-svg {
+            width: 100%;
+            height: 100%;
+        }
+        .car-body {
+            fill: #333;
+            stroke: #000;
+            stroke-width: 2;
+        }
+        .car-wheel {
+            fill: #555;
+        }
+        
+        /* 步驟列表改進 */
+        .step-list { 
+            background: #fff; 
+            padding: 10px; 
+            border-radius: 10px; 
+            height: 200px; 
+            overflow-y: auto; 
+            border: 1px solid #ccc; 
+            margin-bottom: 10px; 
+        }
+        .step-item { 
+            display: flex; 
+            justify-content: space-between; 
+            padding: 8px; 
+            border-bottom: 1px solid #eee; 
+            align-items: center;
+            cursor: move;
+            transition: background 0.2s;
+            border-left: 3px solid transparent;
+        }
+        .step-item:hover {
+            background: #f5f5f5;
+        }
+        .step-item.dragging {
+            opacity: 0.5;
+            background: #e3f2fd;
+        }
+        .step-item.motor-step {
+            border-left-color: var(--motor-blue);
+        }
+        .step-item.servo-step {
+            border-left-color: var(--servo-orange);
+        }
+        .step-item.simulating {
+            background: #fff3e0;
+            border: 2px solid #ff9800;
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(255, 152, 0, 0.4);
+        }
+        .step-item.executed {
+            background: #e8f5e9;
+            opacity: 0.7;
+        }
+        .step-actions {
+            display: flex;
+            gap: 3px;
+        }
+        .step-actions button {
+            padding: 2px 6px;
+            font-size: 10px;
+        }
+        
+        /* 程式碼區改進 */
+        .code-area { 
+            background: #282c34; 
+            color: #abb2bf; 
+            padding: 15px; 
+            border-radius: 10px; 
+            font-family: 'Consolas', 'Monaco', monospace; 
+            flex-grow: 1; 
+            white-space: pre; 
+            overflow: auto; 
+            font-size: 11px; 
+            border: 2px solid #444;
+            line-height: 1.6;
+            counter-reset: line;
+        }
+        .code-line {
+            counter-increment: line;
+            position: relative;
+            padding-left: 40px;
+        }
+        .code-line::before {
+            content: counter(line);
+            position: absolute;
+            left: 0;
+            width: 30px;
+            text-align: right;
+            color: #5c6370;
+            user-select: none;
+        }
+        .code-keyword { color: #c678dd; }
+        .code-function { color: #61dafb; }
+        .code-number { color: #d19a66; }
+        .code-comment { color: #5c6370; font-style: italic; }
+        
+        .mapping-group { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            margin-bottom: 5px; 
+            background: #fff; 
+            padding: 8px; 
+            border-radius: 4px; 
+            border: 1px solid #eee;
+            gap: 8px;
+        }
+        .mapping-group select {
+            flex: 1;
+            min-width: 80px;
+        }
+        .mapping-group input[type="number"] {
+            width: 80px;
+            flex-shrink: 0;
+        }
+        
+        /* 時間統計 */
+        .time-info {
+            background: #e3f2fd;
+            padding: 8px;
+            border-radius: 6px;
+            text-align: center;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #1976d2;
+        }
+        
+        /* 範例腳本 */
+        .example-selector {
+            margin: 10px 0;
+            padding: 10px;
+            background: #f0f7ff;
+            border-radius: 6px;
+        }
+        
+        /* 滑桿樣式 */
+        input[type="range"] {
+            width: 100%;
+            margin: 5px 0;
+        }
+        
+        /* 提示框 */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 200px;
+            background-color: #555;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 5px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -100px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 11px;
+        }
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        /* 響應式 */
+        @media (max-width: 1200px) {
+            .main-layout {
+                flex-direction: column;
+            }
+            .controller-box, .output-box {
+                height: auto;
+            }
+        }
+        /* 產生程式碼後，右欄不再把左欄和步驟清單擠扁 */
+        .output-box { min-width: 0; overflow-y: auto; }
+        .output-box > * { flex-shrink: 0; }
+        .output-box > .code-area { flex: 1 0 240px; }
+    </style>
+</head>
+<body>
+
+    <a href="index.html#code" style="color:#0056b3; font-size:14px;">← 回 MARC LOM 教學工具站</a>
+    <h2 style="text-align:center; margin-bottom:10px;">🤖 Matrix Mini 語法編輯器 V6.2（舊板 UNO 用）</h2>
+
+    <div class="main-layout">
+        <div class="controller-box">
+            
+            <div class="info-card">
+                <div class="info-item">📌 重要按鍵功能:</div>
+                <div style="color:var(--main-blue)">■ 方塊鍵 (SQUARE):啟動「30秒自動腳本」</div>
+                <div style="color:var(--stop-red)">● 圓圈鍵 (CIRCLE):緊急停止 (切斷馬達動力，自動腳本執行中也有效)</div>
+            </div>
+
+            <div style="background: #e8f5e9; border: 1px solid #4caf50; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 12px;">
+                <div style="font-weight: bold; color: #2e7d32; margin-bottom: 5px;">🎉 V6.2 版本更新</div>
+                <div style="color: #1b5e20;">
+                    🛑 <strong>修正:</strong> 自動腳本執行中按 ○ 會馬上停車並結束腳本 (V6.1 要等整段跑完)<br>
+                    ✨ <strong>新增:</strong> 模擬執行模式 (播放/暫停/停止/單步執行)<br>
+                    ✨ <strong>新增:</strong> 即時程式碼預覽 (滑鼠移到步驟查看對應代碼)<br>
+                    ⚡ <strong>新增:</strong> 肩膀按鈕支援相對角度調整 (±模式)<br>
+                    🎨 <strong>改進:</strong> 輸入框響應式設計,數字更清晰易讀<br>
+                    🔧 <strong>改進:</strong> 舵機角度自動追蹤與智慧計算
+                </div>
+            </div>
+
+            <div class="section-title">1. 十字鍵自定義 (微調模式)</div>
+            <div class="btn-grid">
+                <div class="btn-group">
+                    <strong>垂直向 (↑/↓)</strong>
+                    <div class="mapping-group">
+                        ↑上: <select id="m_up"><option value="DRIVE">前進</option><option value="RC1">RC1</option><option value="RC2">RC2</option></select> 
+                        <input type="number" id="v_up" value="100" min="-100" max="100">
+                    </div>
+                    <div class="mapping-group">
+                        ↓下: <select id="m_down"><option value="DRIVE">後退</option><option value="RC1">RC1</option><option value="RC2">RC2</option></select> 
+                        <input type="number" id="v_down" value="-100" min="-100" max="100">
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <strong>水平向 (←/→)</strong>
+                    <div class="mapping-group">
+                        ←左: <select id="m_left"><option value="DRIVE">左轉</option><option value="RC1">RC1</option><option value="RC2">RC2</option></select> 
+                        <input type="number" id="v_left" value="70" min="-100" max="100">
+                    </div>
+                    <div class="mapping-group">
+                        →右: <select id="m_right"><option value="DRIVE">右轉</option><option value="RC1">RC1</option><option value="RC2">RC2</option></select> 
+                        <input type="number" id="v_right" value="70" min="-100" max="100">
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-title">2. 肩膀與輔助按鈕 (L1/L2/R1/R2/△/╳)</div>
+            <div class="btn-grid">
+                <div class="btn-group">
+                    <strong>肩膀鍵 (L1/L2/R1/R2)</strong>
+                    <div class="mapping-group">
+                        L1: <select id="m_l1"><option value="RC2">RC2</option><option value="RC1">RC1</option><option value="RC3">RC3</option><option value="RC4">RC4</option></select>
+                        <select id="mode_l1" onchange="toggleAngleMode('l1')">
+                            <option value="absolute">絕對角度</option>
+                            <option value="relative">相對±</option>
+                        </select>
+                        <input type="number" id="v_l1" value="180" min="0" max="180">
+                        <span id="unit_l1">°</span>
+                    </div>
+                    <div class="mapping-group">
+                        L2: <select id="m_l2"><option value="RC2">RC2</option><option value="RC1">RC1</option><option value="RC3">RC3</option><option value="RC4">RC4</option></select>
+                        <select id="mode_l2" onchange="toggleAngleMode('l2')">
+                            <option value="absolute">絕對角度</option>
+                            <option value="relative">相對±</option>
+                        </select>
+                        <input type="number" id="v_l2" value="0" min="0" max="180">
+                        <span id="unit_l2">°</span>
+                    </div>
+                    <div class="mapping-group">
+                        R1: <select id="m_r1"><option value="RC1">RC1</option><option value="RC2">RC2</option><option value="RC3">RC3</option><option value="RC4">RC4</option></select>
+                        <select id="mode_r1" onchange="toggleAngleMode('r1')">
+                            <option value="absolute">絕對角度</option>
+                            <option value="relative">相對±</option>
+                        </select>
+                        <input type="number" id="v_r1" value="180" min="0" max="180">
+                        <span id="unit_r1">°</span>
+                    </div>
+                    <div class="mapping-group">
+                        R2: <select id="m_r2"><option value="RC1">RC1</option><option value="RC2">RC2</option><option value="RC3">RC3</option><option value="RC4">RC4</option></select>
+                        <select id="mode_r2" onchange="toggleAngleMode('r2')">
+                            <option value="absolute">絕對角度</option>
+                            <option value="relative">相對±</option>
+                        </select>
+                        <input type="number" id="v_r2" value="45" min="0" max="180">
+                        <span id="unit_r2">°</span>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <strong>輔助幾何鍵 (△/╳)</strong>
+                    <div class="mapping-group">
+                        △三角: <select id="m_tr"><option value="RC3">RC3</option><option value="RC4">RC4</option><option value="RC1">RC1</option><option value="RC2">RC2</option></select>
+                        <select id="mode_tr" onchange="toggleAngleMode('tr')">
+                            <option value="absolute">絕對角度</option>
+                            <option value="relative">相對±</option>
+                        </select>
+                        <input type="number" id="v_tr" value="180" min="0" max="180">
+                        <span id="unit_tr">°</span>
+                    </div>
+                    <div class="mapping-group">
+                        ╳交叉: <select id="m_cr"><option value="RC3">RC3</option><option value="RC4">RC4</option><option value="RC1">RC1</option><option value="RC2">RC2</option></select>
+                        <select id="mode_cr" onchange="toggleAngleMode('cr')">
+                            <option value="absolute">絕對角度</option>
+                            <option value="relative">相對±</option>
+                        </select>
+                        <input type="number" id="v_cr" value="0" min="0" max="180">
+                        <span id="unit_cr">°</span>
+                    </div>
+                </div>
+            </div>
+            <div style="margin-top:8px; padding:8px; background:#e3f2fd; border-radius:6px; font-size:11px;">
+                💡 <strong>提示:</strong> 選擇「相對±」模式時,按鍵會以當前角度為基準進行調整
+                (例如: 當前90°, 設定+15會變成105°)
+            </div>
+
+            <div class="section-title">
+                3. 30秒自動探索模式腳本
+                <div class="example-selector" style="flex:1; margin-left:10px;">
+                    <select id="exampleScript" onchange="loadExample()" style="width:150px;">
+                        <option value="">📋 載入範例...</option>
+                        <option value="square">正方形路徑</option>
+                        <option value="zigzag">Z字形探索</option>
+                        <option value="scan">掃描模式</option>
+                        <option value="dance">舞蹈動作</option>
+                    </select>
+                </div>
+            </div>
+            <div class="btn-group" style="background:#eefbff; width:95%">
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <div>
+                        左M1 <input type="number" id="auto_m1" value="100" min="-100" max="100">
+                    </div>
+                    <div>
+                        右M2 <input type="number" id="auto_m2" value="100" min="-100" max="100">
+                    </div>
+                    <div style="flex:1;">
+                        延時 <input type="number" id="auto_ms" value="1000" min="0" max="10000" step="100">ms
+                        <input type="range" id="auto_ms_slider" min="0" max="5000" value="1000" step="100" 
+                               oninput="document.getElementById('auto_ms').value=this.value">
+                    </div>
+                </div>
+                <div style="margin-top:10px;">
+                    <button class="btn-m" onclick="addM('前進')">前進</button>
+                    <button class="btn-m" style="background:#555" onclick="addM('後退',-100,-100)">後退</button>
+                    <button class="btn-m" style="filter:hue-rotate(90deg)" onclick="addM('左自轉',-70,70)">左自轉</button>
+                    <button class="btn-m" style="filter:hue-rotate(90deg)" onclick="addM('右自轉',70,-70)">右自轉</button>
+                    <button class="btn-m" style="background:#9c27b0" onclick="addM('停止',0,0,500)">停止</button>
+                </div>
+                <div style="margin-top:10px; border-top:1px solid #ccc; padding-top:10px;">
+                    <strong>🔧 舵機控制 (絕對角度)</strong>
+                    <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
+                        舵機: <select id="auto_rc">
+                            <option>RC1</option><option>RC2</option><option>RC3</option><option>RC4</option>
+                        </select>
+                        角度: <input type="number" id="auto_angle" value="90" min="0" max="180">
+                        <input type="range" id="auto_angle_slider" min="0" max="180" value="90" 
+                               oninput="document.getElementById('auto_angle').value=this.value" style="width:100px;">
+                        <button class="btn-s" onclick="addS()">設定角度</button>
+                    </div>
+                </div>
+                <div style="margin-top:10px; border-top:1px solid #ccc; padding-top:10px; background:#fff3e0; padding:10px; border-radius:6px;">
+                    <strong>⚡ 舵機控制 (相對角度調整)</strong>
+                    <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap;">
+                        <div>
+                            舵機: <select id="relative_rc">
+                                <option>RC1</option><option>RC2</option><option>RC3</option><option>RC4</option>
+                            </select>
+                        </div>
+                        <div>
+                            調整: <input type="number" id="relative_delta" value="15" min="-180" max="180" style="width:70px;">度
+                        </div>
+                        <button class="btn-s" style="background:#ff9800;" onclick="addRelativeS()">相對調整</button>
+                        <span style="color:#666; font-size:11px;">(從當前位置±角度)</span>
+                    </div>
+                    <div style="margin-top:8px; font-size:11px; color:#555;">
+                        💡 當前位置: 
+                        RC1=<span id="current_rc1">90</span>° 
+                        RC2=<span id="current_rc2">90</span>° 
+                        RC3=<span id="current_rc3">90</span>° 
+                        RC4=<span id="current_rc4">90</span>°
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="output-box">
+            <div class="section-title">🎬 視覺化預覽</div>
+            <div class="preview-box">
+                <svg class="car-svg" id="carPreview" viewBox="0 0 200 200">
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                            <polygon points="0 0, 10 3.5, 0 7" fill="#ff5722" />
+                        </marker>
+                    </defs>
+                    <!-- 軌跡線 -->
+                    <path id="trajectory" d="" stroke="#2196F3" stroke-width="2" fill="none" opacity="0.5"/>
+                    <!-- 小車 -->
+                    <g id="car" transform="translate(100, 100)">
+                        <rect x="-20" y="-30" width="40" height="60" class="car-body" rx="5"/>
+                        <circle cx="-15" cy="-20" r="5" class="car-wheel"/>
+                        <circle cx="15" cy="-20" r="5" class="car-wheel"/>
+                        <circle cx="-15" cy="20" r="5" class="car-wheel"/>
+                        <circle cx="15" cy="20" r="5" class="car-wheel"/>
+                        <!-- 方向指示 -->
+                        <line x1="0" y1="-30" x2="0" y2="-45" stroke="#ff5722" stroke-width="3" marker-end="url(#arrowhead)"/>
+                    </g>
+                    <!-- 中心點 -->
+                    <circle cx="100" cy="100" r="2" fill="#999"/>
+                </svg>
+                <!-- 模擬控制列 -->
+                <div style="position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; background: rgba(255,255,255,0.9); padding: 8px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">
+                    <button style="background:#4caf50; padding:8px 15px;" onclick="playSimulation()" id="playBtn">▶️ 播放</button>
+                    <button style="background:#ff9800; padding:8px 15px;" onclick="pauseSimulation()" id="pauseBtn" disabled>⏸️ 暫停</button>
+                    <button style="background:#f44336; padding:8px 15px;" onclick="stopSimulation()" id="stopBtn" disabled>⏹️ 停止</button>
+                    <button style="background:#2196F3; padding:8px 15px;" onclick="stepSimulation()" id="stepBtn">⏭️ 單步</button>
+                    <span style="padding: 8px; font-weight: bold; color: #333;" id="simStatus">準備就緒</span>
+                </div>
+            </div>
+            
+            <!-- 即時程式碼預覽 -->
+            <div style="background: #fff; padding: 10px; border-radius: 8px; margin-bottom: 10px; border: 2px solid #2196F3;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <strong style="color: #2196F3;">💻 即時程式碼預覽</strong>
+                    <span style="font-size: 11px; color: #666;">滑鼠移到步驟上查看對應程式碼</span>
+                </div>
+                <div id="liveCodePreview" style="background: #282c34; color: #61dafb; padding: 10px; border-radius: 6px; font-family: 'Consolas', monospace; font-size: 11px; min-height: 60px; white-space: pre-wrap;">
+// 將滑鼠移到步驟上,這裡會顯示對應的 Arduino 程式碼
+                </div>
+            </div>
+            
+            <div class="time-info">
+                ⏱️ 總步驟: <span id="totalSteps">0</span> | 
+                預估時間: <span id="totalTime">0.0</span>秒 |
+                <span id="currentStepInfo" style="color: #ff9800;"></span>
+            </div>
+            
+            <div class="section-title">📝 自動化腳本清單 (可拖曳排序)</div>
+            <div id="stepList" class="step-list"></div>
+            
+            <div style="display:flex; gap:5px; margin-bottom:10px;">
+                <button style="background:#666; flex:1" onclick="clearScript()">🗑️ 清空</button>
+                <button style="background:#4caf50; flex:1" onclick="saveToLocal()">💾 儲存</button>
+                <button style="background:#2196F3; flex:1" onclick="loadFromLocal()">📂 載入</button>
+                <button style="background:#ff9800; flex:1" onclick="exportScript()">📤 匯出</button>
+                <button style="background:#9c27b0; flex:1" onclick="importScript()">📥 匯入</button>
+            </div>
+            
+            <button style="background:#000; width:100%; font-weight:bold; padding:10px; font-size:14px;" 
+                    onclick="generateCode()">
+                ⚡ 產生完整程式碼 (CTRL+A 全選貼到 Arduino IDE)
+            </button>
+
+            <div id="codeOutput" class="code-area">// 按下「產生完整程式碼」按鈕來生成 Arduino 代碼</div>
+        </div>
+    </div>
+
+    <!-- 隱藏的檔案輸入 -->
+    <input type="file" id="fileInput" accept=".json" style="display:none" onchange="handleFileImport(event)">
+
+    <script>
+        let script = [];
+        let draggedIndex = null;
+        let carPosition = { x: 100, y: 100, angle: 0 };
+        let trajectoryPoints = [];
+        let currentAngles = { RC1: 90, RC2: 90, RC3: 90, RC4: 90 }; // 追蹤當前舵機角度
+        
+        // 模擬執行相關變數
+        let simulationRunning = false;
+        let simulationPaused = false;
+        let simulationCurrentStep = 0;
+        let simulationTimer = null;
+
+        // 更新當前角度顯示
+        function updateCurrentAngles() {
+            document.getElementById('current_rc1').textContent = currentAngles.RC1;
+            document.getElementById('current_rc2').textContent = currentAngles.RC2;
+            document.getElementById('current_rc3').textContent = currentAngles.RC3;
+            document.getElementById('current_rc4').textContent = currentAngles.RC4;
+        }
+
+        // 切換角度模式 (絕對/相對)
+        function toggleAngleMode(buttonId) {
+            const mode = document.getElementById('mode_' + buttonId).value;
+            const input = document.getElementById('v_' + buttonId);
+            const unit = document.getElementById('unit_' + buttonId);
+            
+            if (mode === 'relative') {
+                input.min = -180;
+                input.max = 180;
+                input.value = 5;
+                unit.textContent = '°(±)';
+                input.style.background = '#fff3e0';
+            } else {
+                input.min = 0;
+                input.max = 180;
+                input.value = 90;
+                unit.textContent = '°';
+                input.style.background = '';
+            }
+        }
+
+        // 參數驗證函數
+        function clamp(value, min, max) {
+            return Math.max(min, Math.min(max, value));
+        }
+
+        function addM(label, s1_o, s2_o, ms_o) {
+            let m1 = s1_o !== undefined ? clamp(parseInt(s1_o), -100, 100) : clamp(parseInt(document.getElementById('auto_m1').value), -100, 100);
+            let m2 = s2_o !== undefined ? clamp(parseInt(s2_o), -100, 100) : clamp(parseInt(document.getElementById('auto_m2').value), -100, 100);
+            let ms = ms_o !== undefined ? Math.max(0, parseInt(ms_o)) : Math.max(0, parseInt(document.getElementById('auto_ms').value));
+            script.push({ type: 'M', label: label, m1, m2, ms });
+            updateUI();
+            updatePreview();
+        }
+
+        function addS() {
+            let rc = document.getElementById('auto_rc').value;
+            let ang = clamp(parseInt(document.getElementById('auto_angle').value), 0, 180);
+            currentAngles[rc] = ang; // 更新當前角度
+            script.push({ type: 'S', label: `${rc}至${ang}°`, rc, ang, isRelative: false });
+            updateUI();
+            updateCurrentAngles();
+        }
+
+        // 新增: 相對角度調整
+        function addRelativeS() {
+            let rc = document.getElementById('relative_rc').value;
+            let delta = parseInt(document.getElementById('relative_delta').value);
+            let currentAngle = currentAngles[rc];
+            let newAngle = clamp(currentAngle + delta, 0, 180);
+            
+            let label = delta > 0 ? `${rc}↑+${delta}°(至${newAngle}°)` : `${rc}↓${delta}°(至${newAngle}°)`;
+            currentAngles[rc] = newAngle; // 更新當前角度
+            script.push({ type: 'S', label: label, rc, ang: newAngle, isRelative: true, delta: delta });
+            updateUI();
+            updateCurrentAngles();
+        }
+
+        function updateUI() {
+            const list = document.getElementById('stepList');
+            list.innerHTML = script.map((s, i) => {
+                let stepClass = s.type === 'M' ? 'motor-step' : 'servo-step';
+                let icon = s.type === 'M' ? '🚗' : '🔧';
+                return `
+                <div class="step-item ${stepClass}" draggable="true" 
+                     ondragstart="dragStart(${i})" 
+                     ondragover="dragOver(event)" 
+                     ondrop="drop(${i})"
+                     onmouseenter="highlightCode(${i})"
+                     onmouseleave="unhighlightCode()">
+                    <span>${icon} ${i+1}. ${s.label} ${s.ms ? '('+s.ms+'ms)' : ''}</span>
+                    <div class="step-actions">
+                        <button style="background:#2196F3;" onclick="duplicateStep(${i})" title="複製">📋</button>
+                        <button style="background:#ff9800;" onclick="editStep(${i})" title="編輯">✏️</button>
+                        <button style="background:red;" onclick="deleteStep(${i})" title="刪除">❌</button>
+                    </div>
+                </div>`;
+            }).join('');
+            
+            updateTimeInfo();
+        }
+
+        function updateTimeInfo() {
+            document.getElementById('totalSteps').textContent = script.length;
+            const totalMs = script.reduce((sum, s) => sum + (parseInt(s.ms) || 400), 0);
+            document.getElementById('totalTime').textContent = (totalMs / 1000).toFixed(1);
+        }
+
+        function deleteStep(index) {
+            script.splice(index, 1);
+            recalculateAngles();
+            updateUI();
+            updatePreview();
+        }
+
+        function duplicateStep(index) {
+            const step = JSON.parse(JSON.stringify(script[index]));
+            script.splice(index + 1, 0, step);
+            updateUI();
+            updatePreview();
+        }
+
+        function editStep(index) {
+            const step = script[index];
+            if (step.type === 'M') {
+                const newM1 = prompt(`編輯 ${step.label} - 左馬達 M1 (-100~100):`, step.m1);
+                const newM2 = prompt(`編輯 ${step.label} - 右馬達 M2 (-100~100):`, step.m2);
+                const newMs = prompt(`編輯 ${step.label} - 延時 (ms):`, step.ms);
+                if (newM1 !== null && newM2 !== null && newMs !== null) {
+                    step.m1 = clamp(parseInt(newM1), -100, 100);
+                    step.m2 = clamp(parseInt(newM2), -100, 100);
+                    step.ms = Math.max(0, parseInt(newMs));
+                    updateUI();
+                    updatePreview();
+                }
+            } else {
+                const newAngle = prompt(`編輯 ${step.rc} 角度 (0~180):`, step.ang);
+                if (newAngle !== null) {
+                    step.ang = clamp(parseInt(newAngle), 0, 180);
+                    step.label = step.isRelative && step.delta ? 
+                        `${step.rc}${step.delta > 0 ? '↑+' : '↓'}${step.delta}°(至${step.ang}°)` : 
+                        `${step.rc}至${step.ang}°`;
+                    recalculateAngles();
+                    updateUI();
+                }
+            }
+        }
+
+        function clearScript() {
+            if (confirm('確定要清空所有步驟嗎?')) {
+                stopSimulation(); // 停止模擬
+                script = [];
+                currentAngles = { RC1: 90, RC2: 90, RC3: 90, RC4: 90 };
+                updateUI();
+                updatePreview();
+                updateCurrentAngles();
+            }
+        }
+
+        // 拖曳功能
+        function dragStart(index) {
+            draggedIndex = index;
+            event.target.classList.add('dragging');
+        }
+
+        function dragOver(event) {
+            event.preventDefault();
+        }
+
+        function drop(dropIndex) {
+            event.preventDefault();
+            if (draggedIndex !== null && draggedIndex !== dropIndex) {
+                const draggedItem = script[draggedIndex];
+                script.splice(draggedIndex, 1);
+                script.splice(dropIndex, 0, draggedItem);
+                recalculateAngles();
+                updateUI();
+                updatePreview();
+            }
+            document.querySelectorAll('.step-item').forEach(el => el.classList.remove('dragging'));
+            draggedIndex = null;
+        }
+
+        // 視覺化預覽
+        function updatePreview() {
+            let x = 100, y = 100, angle = 0;
+            trajectoryPoints = [{x, y}];
+            
+            script.forEach(s => {
+                if (s.type === 'M') {
+                    const avgSpeed = (s.m1 + s.m2) / 2;
+                    const turnRate = (s.m2 - s.m1) / 2;
+                    const distance = Math.abs(avgSpeed) * s.ms / 100;
+                    
+                    angle += turnRate * s.ms / 500;
+                    x += Math.sin(angle * Math.PI / 180) * distance / 10;
+                    y -= Math.cos(angle * Math.PI / 180) * distance / 10;
+                    
+                    x = clamp(x, 10, 190);
+                    y = clamp(y, 10, 190);
+                    
+                    trajectoryPoints.push({x, y});
+                }
+            });
+            
+            // 更新軌跡
+            const pathD = trajectoryPoints.map((p, i) => 
+                i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`
+            ).join(' ');
+            document.getElementById('trajectory').setAttribute('d', pathD);
+            
+            // 更新小車位置
+            const car = document.getElementById('car');
+            car.setAttribute('transform', `translate(${x}, ${y}) rotate(${angle})`);
+        }
+
+        // 程式碼高亮 - 即時預覽
+        function highlightCode(index) {
+            const step = script[index];
+            let codePreview = '';
+            
+            if (step.type === 'M') {
+                codePreview = `// 步驟 ${index + 1}: ${step.label}
+Mini.M1.set(${step.m1});  // 左馬達速度
+Mini.M2.set(${step.m2});  // 右馬達速度
+if (!waitOrStop(${step.ms})) return;  // 等 ${step.ms} 毫秒，按 ○ 就停車離開
+Mini.M1.set(0);           // 停止左馬達
+Mini.M2.set(0);           // 停止右馬達`;
+            } else {
+                codePreview = `// 步驟 ${index + 1}: ${step.label}
+current_${step.rc} = ${step.ang};  // 更新追蹤角度
+Mini.${step.rc}.set(${step.ang});  // 設定舵機到 ${step.ang} 度
+if (!waitOrStop(400)) return;      // 等舵機到位，按 ○ 就離開`;
+            }
+            
+            document.getElementById('liveCodePreview').textContent = codePreview;
+        }
+
+        function unhighlightCode() {
+            document.getElementById('liveCodePreview').textContent = '// 將滑鼠移到步驟上,這裡會顯示對應的 Arduino 程式碼';
+        }
+
+        // 儲存與載入
+        function saveToLocal() { 
+            const saveData = {
+                script: script,
+                currentAngles: currentAngles,
+                version: '6.1'
+            };
+            localStorage.setItem('matrix_mini_v6_1', JSON.stringify(saveData)); 
+            alert("✅ 儲存成功!"); 
+        }
+
+        function loadFromLocal() { 
+            // 優先載入 v6.1,如果沒有則嘗試載入 v6.0
+            let saved = localStorage.getItem('matrix_mini_v6_1');
+            if (!saved) {
+                saved = localStorage.getItem('matrix_mini_v6');
+            }
+            
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    // 兼容舊版格式
+                    if (Array.isArray(data)) {
+                        script = data;
+                        recalculateAngles();
+                    } else {
+                        script = data.script || [];
+                        currentAngles = data.currentAngles || { RC1: 90, RC2: 90, RC3: 90, RC4: 90 };
+                    }
+                    updateUI();
+                    updatePreview();
+                    updateCurrentAngles();
+                    alert("✅ 載入成功!");
+                } catch (e) {
+                    alert("❌ 載入失敗!");
+                }
+            } else {
+                alert("❌ 沒有找到儲存的腳本");
+            }
+        }
+
+        // 重新計算當前角度(從腳本中)
+        function recalculateAngles() {
+            currentAngles = { RC1: 90, RC2: 90, RC3: 90, RC4: 90 };
+            script.forEach(s => {
+                if (s.type === 'S') {
+                    currentAngles[s.rc] = s.ang;
+                }
+            });
+            updateCurrentAngles();
+        }
+
+        // 匯出與匯入
+        function exportScript() {
+            const dataStr = JSON.stringify(script, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `matrix_mini_script_${Date.now()}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+            alert("✅ 腳本已匯出!");
+        }
+
+        function importScript() {
+            document.getElementById('fileInput').click();
+        }
+
+        function handleFileImport(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        // 兼容舊版和新版格式
+                        if (Array.isArray(data)) {
+                            script = data;
+                            recalculateAngles();
+                        } else {
+                            script = data.script || data;
+                            currentAngles = data.currentAngles || { RC1: 90, RC2: 90, RC3: 90, RC4: 90 };
+                            if (!data.currentAngles) recalculateAngles();
+                        }
+                        updateUI();
+                        updatePreview();
+                        updateCurrentAngles();
+                        alert("✅ 腳本已匯入!");
+                    } catch (error) {
+                        alert("❌ 檔案格式錯誤!");
+                    }
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        // 範例腳本
+        function loadExample() {
+            const example = document.getElementById('exampleScript').value;
+            if (!example) return;
+            
+            if (script.length > 0 && !confirm('載入範例將清空現有腳本,確定繼續?')) {
+                document.getElementById('exampleScript').value = '';
+                return;
+            }
+            
+            script = [];
+            currentAngles = { RC1: 90, RC2: 90, RC3: 90, RC4: 90 };
+            
+            switch(example) {
+                case 'square':
+                    // 正方形路徑
+                    for(let i = 0; i < 4; i++) {
+                        addM('前進', 100, 100, 1000);
+                        addM('右轉', 70, -70, 500);
+                    }
+                    break;
+                case 'zigzag':
+                    // Z字形探索
+                    for(let i = 0; i < 3; i++) {
+                        addM('前進', 100, 100, 800);
+                        addM(i % 2 === 0 ? '右轉' : '左轉', i % 2 === 0 ? 70 : -70, i % 2 === 0 ? -70 : 70, 400);
+                        addM('前進', 100, 100, 600);
+                        addM(i % 2 === 0 ? '左轉' : '右轉', i % 2 === 0 ? -70 : 70, i % 2 === 0 ? 70 : -70, 400);
+                    }
+                    break;
+                case 'scan':
+                    // 掃描模式
+                    addM('前進', 100, 100, 1000);
+                    // 設定 RC1 到 0 度
+                    document.getElementById('auto_rc').value = 'RC1';
+                    document.getElementById('auto_angle').value = 0;
+                    addS();
+                    addM('停止', 0, 0, 500);
+                    // 設定 RC1 到 180 度
+                    document.getElementById('auto_angle').value = 180;
+                    addS();
+                    addM('前進', 100, 100, 1000);
+                    break;
+                case 'dance':
+                    // 舞蹈動作
+                    addM('左自轉', -70, 70, 500);
+                    addM('右自轉', 70, -70, 500);
+                    addM('前進', 100, 100, 500);
+                    addM('後退', -100, -100, 500);
+                    addM('左自轉', -70, 70, 1000);
+                    break;
+            }
+            
+            document.getElementById('exampleScript').value = '';
+            alert("✅ 範例腳本已載入!");
+        }
+
+        // 同步滑桿
+        document.getElementById('auto_ms').addEventListener('input', function() {
+            document.getElementById('auto_ms_slider').value = this.value;
+        });
+        document.getElementById('auto_angle').addEventListener('input', function() {
+            document.getElementById('auto_angle_slider').value = this.value;
+        });
+
+        // ==========================================
+        // 模擬執行功能
+        // ==========================================
+        
+        function playSimulation() {
+            if (script.length === 0) {
+                alert('⚠️ 請先加入步驟!');
+                return;
+            }
+            
+            simulationRunning = true;
+            simulationPaused = false;
+            simulationCurrentStep = 0;
+            
+            // 重置小車位置和角度
+            carPosition = { x: 100, y: 100, angle: 0 };
+            trajectoryPoints = [{x: 100, y: 100}];
+            
+            // 更新按鈕狀態
+            document.getElementById('playBtn').disabled = true;
+            document.getElementById('pauseBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = false;
+            document.getElementById('stepBtn').disabled = true;
+            
+            // 清除所有步驟的高亮
+            document.querySelectorAll('.step-item').forEach(el => {
+                el.classList.remove('simulating', 'executed');
+            });
+            
+            executeNextStep();
+        }
+        
+        function pauseSimulation() {
+            simulationPaused = true;
+            if (simulationTimer) {
+                clearTimeout(simulationTimer);
+                simulationTimer = null;
+            }
+            document.getElementById('pauseBtn').disabled = true;
+            document.getElementById('playBtn').disabled = false;
+            document.getElementById('playBtn').textContent = '▶️ 繼續';
+            document.getElementById('simStatus').textContent = '已暫停';
+        }
+        
+        function stopSimulation() {
+            simulationRunning = false;
+            simulationPaused = false;
+            simulationCurrentStep = 0;
+            
+            if (simulationTimer) {
+                clearTimeout(simulationTimer);
+                simulationTimer = null;
+            }
+            
+            // 重置按鈕狀態
+            document.getElementById('playBtn').disabled = false;
+            document.getElementById('playBtn').textContent = '▶️ 播放';
+            document.getElementById('pauseBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('stepBtn').disabled = false;
+            document.getElementById('simStatus').textContent = '已停止';
+            document.getElementById('currentStepInfo').textContent = '';
+            
+            // 清除所有步驟的高亮
+            document.querySelectorAll('.step-item').forEach(el => {
+                el.classList.remove('simulating', 'executed');
+            });
+            
+            // 重置小車位置
+            carPosition = { x: 100, y: 100, angle: 0 };
+            updateCarPosition();
+        }
+        
+        function stepSimulation() {
+            if (script.length === 0) {
+                alert('⚠️ 請先加入步驟!');
+                return;
+            }
+            
+            if (!simulationRunning) {
+                simulationRunning = true;
+                simulationCurrentStep = 0;
+                carPosition = { x: 100, y: 100, angle: 0 };
+                trajectoryPoints = [{x: 100, y: 100}];
+                document.querySelectorAll('.step-item').forEach(el => {
+                    el.classList.remove('simulating', 'executed');
+                });
+            }
+            
+            if (simulationCurrentStep < script.length) {
+                executeStep(simulationCurrentStep);
+                simulationCurrentStep++;
+                
+                if (simulationCurrentStep >= script.length) {
+                    document.getElementById('simStatus').textContent = '執行完畢';
+                    document.getElementById('currentStepInfo').textContent = '';
+                    simulationRunning = false;
+                }
+            }
+        }
+        
+        function executeNextStep() {
+            if (!simulationRunning || simulationPaused) return;
+            
+            if (simulationCurrentStep >= script.length) {
+                // 執行完畢
+                stopSimulation();
+                document.getElementById('simStatus').textContent = '✅ 執行完畢';
+                return;
+            }
+            
+            const step = script[simulationCurrentStep];
+            executeStep(simulationCurrentStep);
+            
+            // 計算延時
+            const delay = step.type === 'M' ? parseInt(step.ms) : 400;
+            
+            simulationCurrentStep++;
+            
+            // 繼續執行下一步
+            simulationTimer = setTimeout(() => {
+                executeNextStep();
+            }, delay);
+        }
+        
+        function executeStep(index) {
+            const step = script[index];
+            
+            // 更新狀態顯示
+            document.getElementById('simStatus').textContent = `執行中 ${index + 1}/${script.length}`;
+            document.getElementById('currentStepInfo').textContent = `正在執行: ${step.label}`;
+            
+            // 高亮當前步驟
+            document.querySelectorAll('.step-item').forEach((el, i) => {
+                el.classList.remove('simulating');
+                if (i < index) {
+                    el.classList.add('executed');
+                } else if (i === index) {
+                    el.classList.add('simulating');
+                    // 滾動到當前步驟
+                    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            });
+            
+            // 顯示程式碼
+            highlightCode(index);
+            
+            // 執行動作 - 更新視覺化
+            if (step.type === 'M') {
+                const avgSpeed = (step.m1 + step.m2) / 2;
+                const turnRate = (step.m2 - step.m1) / 2;
+                const distance = Math.abs(avgSpeed) * step.ms / 100;
+                
+                carPosition.angle += turnRate * step.ms / 500;
+                carPosition.x += Math.sin(carPosition.angle * Math.PI / 180) * distance / 10;
+                carPosition.y -= Math.cos(carPosition.angle * Math.PI / 180) * distance / 10;
+                
+                carPosition.x = clamp(carPosition.x, 10, 190);
+                carPosition.y = clamp(carPosition.y, 10, 190);
+                
+                trajectoryPoints.push({x: carPosition.x, y: carPosition.y});
+                
+                // 更新軌跡
+                const pathD = trajectoryPoints.map((p, i) => 
+                    i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`
+                ).join(' ');
+                document.getElementById('trajectory').setAttribute('d', pathD);
+            }
+            
+            updateCarPosition();
+        }
+        
+        function updateCarPosition() {
+            const car = document.getElementById('car');
+            car.setAttribute('transform', `translate(${carPosition.x}, ${carPosition.y}) rotate(${carPosition.angle})`);
+        }
+
+        // 同步滑桿
+        document.getElementById('auto_ms').addEventListener('input', function() {
+            document.getElementById('auto_ms_slider').value = this.value;
+        });
+        document.getElementById('auto_angle').addEventListener('input', function() {
+            document.getElementById('auto_angle_slider').value = this.value;
+        });
+
+        window.onload = function() {
+            loadFromLocal();
+            updateCurrentAngles();
+        };
+
+        function getMapCode(id, btn, prefix="if") {
+            let mode = document.getElementById('m_'+id).value;
+            let val = document.getElementById('v_'+id).value;
+            let angleMode = document.getElementById('mode_'+id) ? document.getElementById('mode_'+id).value : 'absolute';
+            
+            if(mode === "DRIVE") {
+                if(id === "up") return `${prefix} (Mini.PS2.UP) { Mini.M1.set(${val}); Mini.M2.set(${val}); }`;
+                if(id === "down") return `${prefix} (Mini.PS2.DOWN) { Mini.M1.set(${val}); Mini.M2.set(${val}); }`;
+                if(id === "left") return `${prefix} (Mini.PS2.LEFT) { Mini.M1.set(-${val}); Mini.M2.set(${val}); }`;
+                if(id === "right") return `${prefix} (Mini.PS2.RIGHT) { Mini.M1.set(${val}); Mini.M2.set(-${val}); }`;
+            }
+            
+            // 舵機控制 - 支援相對角度
+            if (angleMode === 'relative') {
+                return `${prefix} (Mini.PS2.${btn}) { current_${mode} = constrain(current_${mode} + ${val}, 0, 180); Mini.${mode}.set(current_${mode}); }`;
+            } else {
+                return `${prefix} (Mini.PS2.${btn}) { current_${mode} = ${val}; Mini.${mode}.set(${val}); }`;
+            }
+        }
+
+        function generateCode() {
+            let actionCode = "";
+            script.forEach((s, i) => {
+                if(s.type === 'M') {
+                    actionCode += `  // 步驟 ${i+1}: ${s.label}\n`;
+                    actionCode += `  Mini.M1.set(${s.m1}); Mini.M2.set(${s.m2});\n`;
+                    actionCode += `  if (!waitOrStop(${s.ms})) return;\n`;
+                    actionCode += `  Mini.M1.set(0); Mini.M2.set(0);\n\n`;
+                } else {
+                    actionCode += `  // 步驟 ${i+1}: ${s.label}\n`;
+                    actionCode += `  current_${s.rc} = ${s.ang};\n`;
+                    actionCode += `  Mini.${s.rc}.set(${s.ang});\n`;
+                    actionCode += `  if (!waitOrStop(400)) return;\n\n`;
+                }
+            });
+
+            let code = `#include <Arduino.h>
+#include <MatrixMini.h>
+
+// ==========================================
+// Matrix Mini 語法編輯器 V6.2 自動生成
+// 生成時間: ${new Date().toLocaleString('zh-TW')}
+// ==========================================
+
+// 舵機當前角度追蹤 (用於相對角度調整)
+int current_RC1 = 90;
+int current_RC2 = 90;
+int current_RC3 = 90;
+int current_RC4 = 90;
+
+// 停車：兩顆馬達都歸零
+void stopCar() {
+  Mini.M1.set(0);
+  Mini.M2.set(0);
+}
+
+// 等待 ms 毫秒，用來取代 delay()。
+// 等待時會一直讀手把，按下圓圈鍵就停車並回傳 false。
+bool waitOrStop(unsigned long ms) {
+  unsigned long startTime = millis();
+  while (millis() - startTime < ms) {
+    Mini.PS2.polling();
+    if (Mini.PS2.CIRCLE) {
+      stopCar();
+      return false;
+    }
+    unsigned long used = millis() - startTime;
+    if (used < ms) delay(min(20UL, ms - used));
+  }
+  return true;
+}
+
+// 自動腳本：一步一步往下做，waitOrStop() 回傳 false 就整個離開
+void autoScript() {
+${actionCode}  stopCar();
+}
+
+void setup() {
+  Mini.begin(8.1, 0, 115200);
+  Mini.PS2.begin();
+  Mini.M1.set(0); 
+  Mini.M2.set(0);
+  
+  // 初始化舵機到中間位置
+  Mini.RC1.set(current_RC1);
+  Mini.RC2.set(current_RC2);
+  Mini.RC3.set(current_RC3);
+  Mini.RC4.set(current_RC4);
+}
+
+void loop() {
+  Mini.PS2.polling();
+
+  // ==========================================
+  // 1. 十字鍵與搖桿行走控制
+  // ==========================================
+  ${getMapCode('up','UP')}
+  ${getMapCode('down','DOWN','else if')}
+  ${getMapCode('left','LEFT','else if')}
+  ${getMapCode('right','RIGHT','else if')}
+  else {
+    // 搖桿控制
+    int moveL = map(Mini.PS2.LY, 0, 255, 100, -100);
+    int moveR = map(Mini.PS2.RY, 0, 255, 100, -100);
+    if (abs(moveL) < 15) moveL = 0; 
+    if (abs(moveR) < 15) moveR = 0;
+    Mini.M1.set(moveR); 
+    Mini.M2.set(moveL);
+  }
+
+  // ==========================================
+  // 2. 自動化腳本 (方塊鍵啟動)
+  // ==========================================
+  if (Mini.PS2.SQUARE && !Mini.PS2.CIRCLE) {
+    autoScript();
+  }
+
+  // ==========================================
+  // 3. 舵機配置
+  // ==========================================
+  ${getMapCode('r1','R1')}
+  ${getMapCode('r2','R2','else if')}
+  
+  ${getMapCode('l1','L1')}
+  ${getMapCode('l2','L2','else if')}
+  
+  ${getMapCode('tr','TRIANGLE')}
+  ${getMapCode('cr','CROSS','else if')}
+
+  // ==========================================
+  // 4. 緊急停止 (圓圈鍵)
+  // ==========================================
+  if (Mini.PS2.CIRCLE) { 
+    Mini.M1.set(0); 
+    Mini.M2.set(0); 
+  }
+
+  delay(20);
+}`;
+            
+            document.getElementById('codeOutput').textContent = code;
+            alert("✅ 程式碼已生成! 請用 CTRL+A 全選後複製到 Arduino IDE");
+        }
+    </script>
+</body>
+</html>

@@ -70,7 +70,7 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
 <body>
 <nav class="top"><div class="wrap">
   <b>MARC LOM 教學工具站</b>
-  <a href="#path">學習路線</a><a href="#studio">安裝 Studio</a><a href="#editor">結構編輯器</a><a href="#sims">模擬器</a><a href="#calib">實車校正</a><a href="#history">版本紀錄</a><a href="#share">離線使用</a>
+  <a href="#path">學習路線</a><a href="#studio">安裝 Studio</a><a href="#editor">結構編輯器</a><a href="#sims">模擬器</a><a href="#code">實車程式</a><a href="#calib">實車校正</a><a href="#history">版本紀錄</a><a href="#share">離線使用</a>
 </div></nav>
 
 <header class="hero"><div class="wrap">
@@ -191,6 +191,26 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
   </div>
 </div></section>
 
+<section id="code"><div class="wrap">
+  <h2>實車程式編輯器</h2>
+  <p class="sub">用按鈕排好手把按鍵和自動腳本，網頁會產生完整的 Arduino 程式，貼到 Arduino IDE 就能燒進車子。先看車上是哪一種控制板，兩種板子的程式不能互換。</p>
+  <div class="tool">
+    <div><h3>舊板：Matrix Mini（UNO）<span class="ver">V6.2</span></h3>
+      <p>需要先在 Arduino IDE 安裝 MatrixMini 函式庫。</p>
+      <ul class="feat">
+        <li>□ 開始自動腳本；○ 緊急停止，腳本執行中也有效</li>
+        <li>十字鍵、肩鍵、△、╳ 可以自己設定要控制哪顆舵機</li>
+        <li>自動腳本可以拖曳排序、播放預覽，步驟可以儲存、匯出、匯入</li>
+      </ul></div>
+    <a class="btn pri" href="mini-editor.html">打開舊板編輯器</a>
+  </div>
+  <div class="tool">
+    <div><h3>R4 板：Matrix Mini R4<span class="ver">測試中</span></h3>
+      <p>正在實車測試，完成後會放在這裡。現在可以先用 <a href="r4-sim.html">R4 程式模擬器</a>練習，它產生的 C++ 也是給 R4 板用的。</p></div>
+  </div>
+  <div class="note">第一次把新程式燒進車子時，請先把輪子架高，確認按 ○ 會停，再放到地上跑。</div>
+</div></section>
+
 <section id="calib"><div class="wrap cols">
   <div>
     <h2>第 5 步：實車校正</h2>
@@ -228,7 +248,7 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
     <h2>離線使用</h2>
     <p class="sub">整個網站是一般的 HTML 檔，沒有後端，不需要登入。</p>
     <ol class="steps">
-      <li><b>沒有網路時。</b>把網站檔案存到電腦或 USB 隨身碟，直接雙擊 <code>editor.html</code>、<code>r4-sim.html</code>、<code>rules-sim.html</code> 就能用。第一次開啟仍需要網路下載 3D 繪圖程式庫。</li>
+      <li><b>沒有網路時。</b>把網站檔案存到電腦或 USB 隨身碟，直接雙擊 <code>editor.html</code>、<code>r4-sim.html</code>、<code>rules-sim.html</code>、<code>mini-editor.html</code> 就能用。第一次開啟仍需要網路下載 3D 繪圖程式庫。</li>
       <li><b>作品存在自己的瀏覽器。</b>結構編輯器會自動暫存，但換電腦或清除瀏覽紀錄就不見，重要的作品請按「儲存 .ldr」。</li>
     </ol>
   </div>
@@ -301,7 +321,9 @@ if(inClaude){try{dlP=window.claude.use('downloads').catch(()=>null);}catch(e){dl
 document.querySelectorAll('[data-dl]').forEach(b=>b.addEventListener('click',async()=>{
   const name=b.dataset.name;
   try{
-    const text=await (await fetch(b.dataset.dl)).text();
+    const res=await fetch(b.dataset.dl);
+    if(!res.ok){say('找不到要下載的檔案，請告訴老師。');return;}
+    const text=await res.text();
     const blob=zipOne(b.dataset.inner,text);
     if(!inClaude){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();return;}
     const dl=await Promise.race([dlP,new Promise(r=>setTimeout(()=>r(null),1500))]);
@@ -310,10 +332,10 @@ document.querySelectorAll('[data-dl]').forEach(b=>b.addEventListener('click',asy
   }catch(e){if(!e||e.code!=='declined')say('下載沒有成功，請再試一次。');}
 }));
 
-let ino='';
-fetch('files/R4_calibration.txt').then(r=>r.text()).then(t=>ino=t).catch(()=>{});
+let ino='',inoFail=false;
+fetch('files/R4_calibration.txt').then(r=>{if(!r.ok)throw 0;return r.text();}).then(t=>ino=t).catch(()=>{inoFail=true;});
 document.getElementById('copyIno').addEventListener('click',()=>{
-  if(!ino){say('程式還在載入，請再按一次。');return;}
+  if(!ino){say(inoFail?'找不到校正程式的檔案，請告訴老師。':'程式還在載入，請再按一次。');return;}
   navigator.clipboard.writeText(ino).then(()=>say('已複製。打開 Arduino IDE 新檔，全選後貼上即可。'),()=>say('沒辦法複製，請改用下載。'));
 });
 }
