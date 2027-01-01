@@ -78,14 +78,14 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
     <h1>從組車到上場，一個網址帶學生走完</h1>
     <p class="lead">先在 Studio 或網頁結構編輯器把車拼出來、讓手臂夾爪動起來，再到模擬器寫程式、跑比賽場地，最後用校正程式把實車數據帶回模擬器。</p>
     <div class="btns">
-      <a class="btn pri" href="editor.html">打開結構編輯器 v0.9</a>
+      <a class="btn pri" href="editor.html">打開結構編輯器 v1.1</a>
       <a class="btn" href="r4-sim.html">R4 程式模擬器 v0.12</a>
       <a class="btn" href="rules-sim.html">規則導讀 v2.1</a>
     </div>
   </div>
   <figure style="margin:0">
     <img src="car.webp" width="990" height="754" alt="結構編輯器裡的範例車 v7，四個角度：底盤、TT 馬達、R4 主控板、21 孔手臂與夾爪，黃點是孔位">
-    <figcaption class="cap">範例車 v7 在結構編輯器 v0.9 裡的四個視角，黃點是可以鎖螺絲的孔位。</figcaption>
+    <figcaption class="cap">範例車 v7 在結構編輯器裡的四個視角，黃點是可以鎖螺絲的孔位。</figcaption>
   </figure>
 </div></header>
 
@@ -163,11 +163,13 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
 
 <section id="editor"><div class="wrap cols">
   <div>
-    <h2>第 2 步：網頁結構編輯器 v0.9</h2>
+    <h2>第 2 步：網頁結構編輯器 v1.1</h2>
     <p class="sub">用 Chrome 或 Edge 打開。零件庫不內建在網頁裡（約 200 MB），第一次要自己選一次 zip，瀏覽器會記住。</p>
     <ol class="steps">
       <li>按上方「載入零件庫」，選「zip 檔」，挑第 1 步下載的 <code>MATRIX-Studio2.0-parts-main.zip</code>，不用解壓縮。</li>
       <li>範例車會自動載入。也可以按「開啟 .ldr」讀 Studio 存的檔案。</li>
+      <li>要加零件：到「零件庫」分頁點一個零件，它會放在車子旁邊。按「🔩 點孔組裝」，先點這個零件的孔，再點車上的目標孔，零件會自動轉向、貼齊。</li>
+      <li>地墊上的藍框是出發尺寸 32×32 cm，車子在起始姿勢超出時會變紅。「俯視、正面、側面」按鈕再按一次會看反面。</li>
       <li>點零件選取，拖曳它靠近別的孔，12 mm 內會自動吸上去。右上面板可以移動、旋轉、複製、刪除。</li>
       <li>左下「動作」面板：拉桿轉手臂、開合夾爪、轉輪子；「＋ 點孔設轉軸」可以替自己的機構加轉軸。</li>
       <li>按「碰撞檢查」，卡到的零件會標紅，並列出每個轉軸轉到幾度會撞到。</li>
@@ -257,8 +259,8 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
 
 <section id="history" class="alt"><div class="wrap cols">
   <div>
-    <h2>結構編輯器：v0.1 到 v0.9</h2>
-    <p class="sub">2026 年 12 月 18 日一天內做完的九個版本。</p>
+    <h2>結構編輯器：v0.1 到 v1.1</h2>
+    <p class="sub">v0.1 到 v0.9 在 2026 年 12 月 18 日一天內做完，v1.1 加入比賽地墊與點孔組裝。</p>
     <div class="tl" id="tlEditor"></div>
   </div>
   <div>
@@ -282,7 +284,7 @@ footer b{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
     <ul class="todo">
       <li><b>Studio 互通：</b>網頁編輯器存出的 .ldr 還沒在 Studio 實際開過，請試開一次。</li>
       <li><b>套件對照：</b>範例車用了 Mission Go 套件外的零件（C 型樑 21 孔、3x9 與 5x5 平板），要確認學校有沒有。</li>
-      <li><b>編輯器：</b>旋轉後還不會自動吸附孔位；MG90S、R4 頂端沒有孔位資料。</li>
+      <li><b>編輯器：</b>點孔組裝一次只移動一個零件；MG90S、R4 頂端沒有孔位資料，不能點孔。</li>
       <li><b>模擬器：</b>海洋核心與吊掛計分要手動填；兩個模擬器尚未合併。</li>
     </ul>
   </div>
@@ -302,7 +304,8 @@ const ed=[
  ['v0.6','會動了：轉軸、動作面板拉桿、▶ 示範'],
  ['v0.7','點孔設轉軸：學生可以替自己拼的機構加轉軸'],
  ['v0.8','碰撞檢查，並掃描每個轉軸會撞到的角度'],
- ['v0.9','範例車 v7 照官方基本車重做，碰撞 0 處']
+ ['v0.9','範例車 v7 照官方基本車重做，碰撞 0 處'],
+ ['v1.1','比賽地墊與 32 × 32 cm 尺寸框、點孔組裝、俯視／正面／側面；新零件放在車子旁邊']
 ];
 const r4=[
  ['v0.1','原型：貼上 MATRIXblock 產生的 C++，在 3D 場地執行'],

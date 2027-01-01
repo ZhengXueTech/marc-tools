@@ -3,13 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>結構編輯器 v0.9</title>
+<title>結構編輯器 v1.1</title>
 <meta name="claude:search" content="網頁版 3D 結構編輯器：載入 LDraw 零件庫，拼裝機器人車、孔位吸附、設定轉軸讓手臂夾爪動起來、碰撞檢查，並匯出 .ldr 與零件清單。">
 <style>
   :root { --bg:#0f172a; --panel:#1e293b; --line:#334155; --text:#e2e8f0; --muted:#94a3b8; --acc:#38bdf8; --warn:#fbbf24; --bad:#f87171; }
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif; font-size:14px; overflow:hidden; }
   button, select, input { font:inherit; color:inherit; }
+  select { background:#0f172a; border:1px solid #475569; border-radius:4px; }
   button { background:#334155; border:1px solid #475569; border-radius:6px; padding:5px 10px; cursor:pointer; }
   button:hover { background:#475569; }
   button.pri { background:#0369a1; border-color:#0284c7; }
@@ -41,7 +42,7 @@
   .grid3 button { padding:6px 0; }
   .lbl { font-size:12px; color:var(--muted); margin-top:8px; }
   #status { position:fixed; left:320px; bottom:8px; font-size:12px; color:var(--muted); background:rgba(2,6,23,.7); padding:4px 8px; border-radius:6px; z-index:6; pointer-events:none; max-width:60vw; }
-  #collide { position:fixed; left:320px; top:56px; width:300px; max-height:45vh; overflow:auto; background:rgba(30,41,59,.95); border:1px solid #7f1d1d; border-radius:8px; padding:8px 10px; z-index:7; display:none; }
+  #collide { position:fixed; left:320px; top:100px; width:300px; max-height:45vh; overflow:auto; background:rgba(30,41,59,.95); border:1px solid #7f1d1d; border-radius:8px; padding:8px 10px; z-index:7; display:none; }
   #joints { position:fixed; left:320px; bottom:40px; width:250px; background:rgba(30,41,59,.95); border:1px solid var(--line); border-radius:8px; padding:8px 10px; z-index:6; display:none; }
   #joints input[type=range] { accent-color:#38bdf8; }
   #hint { position:fixed; right:10px; bottom:8px; font-size:12px; color:var(--muted); background:rgba(2,6,23,.7); padding:4px 8px; border-radius:6px; z-index:6; }
@@ -51,15 +52,38 @@
   #loading { position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:40; background:rgba(15,23,42,.6); font-size:16px; }
   .warn { color:var(--warn); }
   kbd { background:#0f172a; border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:12px; }
-  #sideToggle { display:none; }
+  #tools { position:fixed; left:320px; top:56px; display:flex; flex-wrap:wrap; gap:4px; z-index:7; max-width:calc(100vw - 590px); }
+  #tools .sep { width:6px; }
+  #tools button.on { background:#0284c7; border-color:#38bdf8; }
+  #guide { position:fixed; left:320px; top:96px; z-index:8; display:none; max-width:min(430px, calc(100vw - 600px)); background:rgba(2,6,23,.92); border:1px solid var(--acc); border-radius:8px; padding:8px 12px; line-height:1.6; }
+  #guide button { margin:6px 4px 0 0; }
+  #spec { position:fixed; right:10px; bottom:40px; z-index:6; background:rgba(30,41,59,.95); border:1px solid var(--line); border-radius:8px; padding:8px 12px; text-align:right; line-height:1.5; display:none; }
+  #spec b { font-size:15px; }
+  #spec.over { border-color:var(--bad); }
+  #spec.over .st { color:var(--bad); }
+  #spec .st { color:#4ade80; }
+  #sideToggle, .fold { display:none; }
   @media (max-width: 800px) {
     #side { top:auto; height:45dvh; width:100%; border-right:0; border-top:1px solid var(--line); transform:translateY(0); transition:transform .2s; }
     #side.hide { transform:translateY(100%); }
     #view { left:0; bottom:45dvh; }
     body.sidehidden #view { bottom:0; }
-    #status { left:8px; bottom:auto; top:52px; }
+    #tools { left:8px; top:52px; max-width:calc(100vw - 16px); }
+    #tools button { padding:5px 8px; }
+    #guide { left:8px; right:8px; top:90px; max-width:none; }
+    #status { left:8px; bottom:auto; top:90px; }
+    body.asm #status { display:none; }
+    #spec { right:8px; bottom:auto; top:118px; font-size:12px; padding:4px 8px; }
+    .fold { display:inline-block; }
+    #edit:not(.open) > :not(#selName):not(.fold), #joints:not(.open) > :not(.jhead) { display:none; }
+    #edit:not(.open), #joints:not(.open) { padding:6px 10px; }
+    #edit:not(.open) #selName { display:inline-block; margin:0; max-width:70%; vertical-align:middle; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #edit .fold { float:right; }
+    #edit { max-height:calc(55dvh - 108px); overflow:auto; }
+    body.editing #spec, body.editing #status { display:none !important; }
+    body.asm #spec, body.asm #edit, body.asm #joints { display:none !important; }
     #joints { left:8px; bottom:calc(45dvh + 8px); width:200px; }
-    #collide { left:8px; right:8px; width:auto; top:90px; }
+    #collide { left:8px; right:8px; width:auto; top:118px; }
     body.sidehidden #joints { bottom:8px; }
     body.editing #joints { display:none !important; }
     #hint { display:none; }
@@ -71,7 +95,7 @@
 </head>
 <body>
 <div id="top">
-  <h1>結構編輯器 v0.9</h1>
+  <h1>結構編輯器 v1.1</h1>
   <a href="index.html" style="color:#E8922E;text-decoration:none;margin-right:6px" title="回工具站首頁">⌂ 工具站</a>
   <button class="pri" id="btnLib">載入零件庫</button>
   <button id="btnOpen">開啟 .ldr</button>
@@ -83,6 +107,7 @@
   <span class="sep"></span>
   <button id="btnFit">重設視角</button>
   <button id="btnHoles">孔位：顯示</button>
+  <button id="btnFloor">地墊：顯示</button>
   <button id="btnCollide">碰撞檢查</button>
   <button id="sideToggle">清單</button>
   <button id="btnHelp">說明</button>
@@ -104,19 +129,30 @@
 </div>
 
 <div id="view"></div>
+<div id="tools">
+  <button id="btnAsm" title="快捷鍵 A">🔩 點孔組裝</button>
+  <span class="sep"></span>
+  <button data-view="3d" title="斜角看全車">3D</button>
+  <button data-view="top" title="再按一次看底面">俯視</button>
+  <button data-view="front" title="再按一次看車尾">正面</button>
+  <button data-view="side" title="再按一次看左側">側面</button>
+</div>
+<div id="guide"></div>
+<div id="spec"></div>
 
 <div id="edit">
+  <button class="fold" id="foldEdit">編輯 ▾</button>
   <h3 id="selName">—</h3>
   <div class="file" id="selFile"></div>
   <div class="small" id="selPos"></div>
   <div class="lbl">移動（每次 <select id="stepSel"><option value="20">8 mm（1 孔）</option><option value="10">4 mm</option><option value="5">2 mm</option><option value="1">0.4 mm</option></select>）</div>
   <div class="grid3">
-    <button data-mv="x-">← 左</button><button data-mv="y+">↑ 上</button><button data-mv="x+">右 →</button>
-    <button data-mv="z+">前</button><button data-mv="y-">↓ 下</button><button data-mv="z-">後</button>
+    <button data-mv="z-">左</button><button data-mv="x+">前</button><button data-mv="z+">右</button>
+    <button data-mv="y+">↑ 上</button><button data-mv="x-">後</button><button data-mv="y-">↓ 下</button>
   </div>
   <div class="lbl">旋轉（每次 <select id="angSel"><option value="90">90°</option><option value="45">45°</option><option value="15">15°</option></select>）</div>
   <div class="grid3">
-    <button data-rot="y">繞上下軸</button><button data-rot="x">繞左右軸</button><button data-rot="z">繞前後軸</button>
+    <button data-rot="y">繞上下軸</button><button data-rot="z">繞左右軸</button><button data-rot="x">繞前後軸</button>
   </div>
   <div class="lbl">顏色</div>
   <select id="colorSel" style="width:100%;margin-top:4px"></select>
@@ -134,7 +170,7 @@
 <div id="loading">讀取中…</div>
 
 <div id="modal"><div class="box">
-  <h2>結構編輯器 v0.9 說明</h2>
+  <h2>結構編輯器 v1.1 說明</h2>
   <p><b>這是什麼：</b>在網頁上看、拼結構的工具，讀寫 Studio 用的 LDraw 格式（.ldr）。零件庫不綁特定廠牌，任何 LDraw 零件庫都可以載入。</p>
   <p><b>第一次使用：</b></p>
   <ol>
@@ -143,7 +179,9 @@
     <li>點零件選取，拖曳它或用右上角的面板移動、旋轉、複製或刪除。到「零件庫」分頁點零件可以加進來。</li>
     <li>按「儲存 .ldr」下載，可以再用 Studio 開啟確認。在 Claude 網頁裡打開時，.ldr 會包在 zip 裡下載，解壓縮後就是 .ldr。</li>
   </ol>
-  <p><b>鍵盤：</b><kbd>←</kbd><kbd>→</kbd> 左右、<kbd>↑</kbd><kbd>↓</kbd> 前後、<kbd>PgUp</kbd><kbd>PgDn</kbd> 上下、<kbd>R</kbd> 繞上下軸轉、<kbd>T</kbd> 繞左右軸轉、<kbd>E</kbd> 繞前後軸轉、<kbd>Ctrl+D</kbd> 複製、<kbd>Delete</kbd> 刪除、<kbd>Ctrl+Z</kbd> 復原、<kbd>S</kbd> 對齊最近的孔、<kbd>Esc</kbd> 取消選取。</p>
+  <p><b>點孔組裝：</b>按「🔩 點孔組裝」，先點要移動的零件上的孔，再點目標孔，零件會自動轉向、貼齊。裝好後可以「轉 90°」或「翻面」。從零件庫新加的零件會先放在車子旁邊（目前畫面的右手邊）。一次只移動一個零件，裝在它上面的其他零件不會跟著走。</p>
+  <p><b>比賽地墊：</b>地墊是 30×30 cm 一片，藍框是出發尺寸 32×32 cm，車子在起始姿勢超出時會變紅（高度不限）。「前」是車頭，移動按鈕和方向鍵的前後左右都照地墊上的標示。</p>
+  <p><b>鍵盤：</b><kbd>A</kbd> 點孔組裝、<kbd>←</kbd><kbd>→</kbd> 左右、<kbd>↑</kbd><kbd>↓</kbd> 前後、<kbd>PgUp</kbd><kbd>PgDn</kbd> 上下、<kbd>R</kbd> 繞上下軸轉、<kbd>T</kbd> 繞左右軸轉、<kbd>E</kbd> 繞前後軸轉、<kbd>Ctrl+D</kbd> 複製、<kbd>Delete</kbd> 刪除、<kbd>Ctrl+Z</kbd> 復原、<kbd>S</kbd> 對齊最近的孔、<kbd>Esc</kbd> 取消選取。</p>
   <p><b>動作：</b>左下角「動作」面板的拉桿可以轉手臂、開合夾爪、轉輪子；按「＋ 點孔設轉軸」可以替自己拼的機構加轉軸：先點一個黃色孔位點當轉軸，再點要跟著轉的零件，最後設名稱與角度範圍。手臂上裝夾爪時，手臂的轉軸要包含夾爪的零件，夾爪的轉軸只包含夾爪指。按「▶ 示範」會自動動起來，「起始姿勢」回到比賽開始的樣子。轉軸設定存在 .ldr 檔裡（以「0 !SE JOINT」開頭的註解行，Studio 會略過）。</p>
   <p><b>碰撞檢查：</b>按上方「碰撞檢查」，會把互相卡到的零件標紅，並把每個轉軸從最小轉到最大檢查一遍，列出轉到幾度會撞到什麼。碰撞體資料來自零件庫的 .col 檔，比外形略小，所以貼在一起、鎖在一起的零件不會被算成撞到。</p>
   <p><b>範例車 v7：</b>底盤照 MATRIX 官方基本車的做法，TT 馬達用官方馬達支架鎖在樑上、馬達在樑外側，輪子裝在馬達外側；碰撞檢查 0 處卡到。手臂最低 -22°（再低夾爪會碰地）。</p>
@@ -223,7 +261,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.9';
+const VERSION = 'v1.1';
 const EXAMPLE_LDR = "0 MARC LOM 2027 範例車 v7（教學示範用，非參賽車）\n0 Name: marc_lom_example_car.ldr\n0 Author: 中正國中創客社（Claude 依 Studio 孔位資料組裝，需在 Studio 確認）\n\n0 // 左側樑 C 型樑 21 孔（開口朝下）\n1 80 -30 -41 70 1 0 0 0 -1 0 0 0 -1 MX06-0021.dat\n0 // 右側樑 C 型樑 21 孔（開口朝下）\n1 80 30 -41 -70 -1 0 0 0 -1 0 0 0 1 MX06-0021.dat\n0 // 前橫板 平板 3x9\n1 80 230 -41 10 0 0 1 0 1 0 -1 0 0 MX04-0309.dat\n0 // 後板 平板 5x5\n1 80 -170 -41 10 0 0 1 0 1 0 -1 0 0 MX04-0505.dat\n0 // 鋼珠萬向輪（直接鎖在後板下）\n1 80 -260 -41 -50 1 0 0 0 -1 0 0 0 -1 MX13-0010.dat\n0 // 左 TT 馬達支架\n1 80 -20 -128.5 96 -1 0 0 0 0 -1 0 -1 0 MX07-0008-L.dat\n0 // TT 金屬齒輪馬達（左）\n1 1 89.6 -71 169 0 0 -1 -1 0 0 0 1 0 MXMTT-MG001.dat\n0 // TT 輪框（左）\n1 1 81.6 -41 145 0 0 1 -1 0 0 0 -1 0 MXTT-TIRE_B-Rim.dat\n0 // TT 輪胎（左）\n1 0 -78.4 -41 145 0 0 1 -1 0 0 0 -1 0 MXTT-TIRE_B-Tyre.dat\n0 // 右 TT 馬達支架\n1 80 -20 -128.5 -96 1 0 0 0 0 1 0 -1 0 MX07-0008-R.dat\n0 // TT 金屬齒輪馬達（右）\n1 1 89.6 -91 -169 0 0 -1 1 0 0 0 -1 0 MXMTT-MG001.dat\n0 // TT 輪框（右）\n1 1 81.6 -121 -145 0 0 1 1 0 0 0 1 0 MXTT-TIRE_B-Rim.dat\n0 // TT 輪胎（右）\n1 0 -78.4 -121 -145 0 0 1 1 0 0 0 1 0 MXTT-TIRE_B-Tyre.dat\n0 // 18650 雙節電池盒\n1 0 20 -41 -4 0 0 1 0 1 0 -1 0 0 MXHD-18650.dat\n0 // R4 銅柱 32 mm\n1 80 -140 -41 40 1 0 0 0 1 0 0 0 1 MX09-0001.dat\n0 // R4 銅柱 32 mm\n1 80 -140 -41 -40 1 0 0 0 1 0 0 0 1 MX09-0001.dat\n0 // R4 銅柱 32 mm\n1 80 100 -41 40 1 0 0 0 1 0 0 0 1 MX09-0001.dat\n0 // R4 銅柱 32 mm\n1 80 100 -41 -40 1 0 0 0 1 0 0 0 1 MX09-0001.dat\n0 // MATRIX R4 主控板\n1 15 -10 -121 -10 1 0 0 0 1 0 0 0 1 MXMA000.dat\n0 // 塔架底座 L 型樑 5 孔\n1 80 162.12 -45 0 0 0 1 0 1 0 -1 0 0 MX01-0005.dat\n0 // 塔架 C 型樑 13 孔（直立）\n1 80 180 -155 10 0 -1 0 0 0 -1 1 0 0 MX06-0013.dat\n0 // MG996 伺服支架\n1 80 70 -355 32 1 0 0 0 0 -1 0 1 0 MX07-0009.dat\n0 // 手臂伺服 MG996\n1 72 65.4 -324.6 49 1 0 0 0 0 -1 0 1 0 MXMRC-MG996.dat\n0 // 手臂 C 型樑 21 孔\n1 80 268 -234.6 -57 1 0 0 0 0 -1 0 1 0 MX06-0021.dat\n0 // 夾爪伺服支架\n1 80 468 -204.6 23 1 0 0 0 1 0 0 0 1 MX07-0001.dat\n0 // 夾爪伺服 MG90S（倒裝）\n1 72 478 -260 2 0 0 1 0 -1 0 1 0 0 MXMMRC-MG90S.dat\n0 // 活動爪 扁樑 5 孔（裝在 MG90S 舵盤）\n1 80 508 -178 -21 1 0 0 0 1 0 0 0 1 MX02-0005.dat\n0 // 固定爪橫桿 扁樑 5 孔\n1 80 488 -204.6 62 0 0 -1 0 1 0 1 0 0 MX02-0005.dat\n0 // 固定爪壁 L 型樑 5 孔\n1 80 498 -200.6 114.12 -1 0 0 0 -1 0 0 0 1 MX01-0005.dat\n\n0 // 結構編輯器轉軸設定（Studio 會當註解略過）\n0 !SE JOINT 手臂（MG996） 98 -244.6 -57 0 0 -1 -22 90 60 arm 23,24,25,26,27,28\n0 !SE JOINT 夾爪（MG90S） 478 -178 -11 0 1 0 0 35 0 grip 26\n0 !SE JOINT 左輪 41.6 -81 149 0 0 1 -180 180 0 wheel 7,8\n0 !SE JOINT 右輪 41.6 -81 -149 0 0 1 -180 180 0 wheel 11,12\n";
 const LDU_MM = 0.4;
 
@@ -309,7 +347,8 @@ function addEntry(path, read){
 function finishLib(label){
   lib.source = label;
   lib.list = [...lib.entries.values()].filter(e => e.isMain || !/\/(s|p|48|8)\//i.test(e.path)).sort((a,b)=>a.base.localeCompare(b.base));
-  geoCache.clear(); holeCache.clear(); colCache.clear(); missingFiles.clear();
+  if (asm) endAsm();
+  geoCache.clear(); holeCache.clear(); faceCache.clear(); colCache.clear(); missingFiles.clear();
   renderLibList();
   loadHeads();
 }
@@ -542,6 +581,7 @@ async function snapSelected(maxLDU){
   if (!b) { setStatus('附近 ' + Math.round(maxLDU * LDU_MM) + ' mm 內沒有可以面對面鎖上的孔。先移近一點，或旋轉讓兩邊的孔同方向。'); return false; }
   snapshot();
   q.p = q.p.map((v, k) => Math.round((v + b.d[k]) * 1000) / 1000);
+  delete q.loose;
   syncObj(selected); applySelection();
   setStatus(b.n < 0.5 ? '已經對齊孔位。' : '已對齊孔位（移動了 ' + (b.n * LDU_MM).toFixed(1) + ' mm）。');
   return true;
@@ -679,7 +719,6 @@ const camera = new THREE.PerspectiveCamera(40, 1, 1, 20000);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.75));
 const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(300, 600, 400); scene.add(sun);
 const sun2 = new THREE.DirectionalLight(0xffffff, 0.3); sun2.position.set(-400, 200, -300); scene.add(sun2);
-const grid = new THREE.GridHelper(800, 100, 0x475569, 0x334155); scene.add(grid);   /* 8 mm 一格 */
 /* LDraw 座標 -Y 朝上；整體繞 X 轉 180° 並縮成 mm */
 const root = new THREE.Group(); root.rotation.x = Math.PI; root.scale.setScalar(LDU_MM); scene.add(root);
 const selBox = new THREE.Box3Helper(new THREE.Box3(), 0x38bdf8); selBox.visible = false; scene.add(selBox);
@@ -693,6 +732,98 @@ function matFor(col, hi){
   }
   return matCache.get(k);
 }
+
+/* ---------- 比賽地墊、出發尺寸框 ----------
+   場地 188×188 cm＝6×6 片 30 cm EVA 地墊＋收邊條；出發時長寬各 32 cm 以內、高度不限。
+   車頭朝畫面 +X（LDraw +X），右側朝畫面 +Z。 */
+const START_MM = 320;
+let showFloor = true;
+const floor = new THREE.Group(); scene.add(floor);
+const frameMat = new THREE.MeshBasicMaterial({ color:0x38bdf8 });
+const postMat = new THREE.LineBasicMaterial({ color:0x38bdf8, transparent:true, opacity:0.55 });
+const floorLabels = [];
+let framePosts = null;
+(function buildFloor(){
+  const S = 2048, k = S / 1880, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = '#2a2f38'; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 26000; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.10)'; g.fillRect(Math.random() * S, Math.random() * S, 3, 3); }
+  g.strokeStyle = '#59626f'; g.lineWidth = 3; g.lineJoin = 'round';
+  const o = 40, T = 300, teeth = 6, amp = 9;          /* mm；拼接齒 */
+  for (let line = 0; line <= 6; line++) for (const vert of [false, true]) {
+    g.beginPath();
+    const at = (a, b) => { const x = (o + a) * k, y = (o + line * T + b) * k; return vert ? [y, x] : [x, y]; };
+    g.moveTo(...at(0, -amp));
+    for (let n = 0; n < 6 * teeth; n++) {
+      const a0 = n * T / teeth, a1 = (n + 1) * T / teeth, b = n % 2 ? amp : -amp;
+      g.lineTo(...at(a0, b)); g.lineTo(...at(a1, b));
+    }
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const flat = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.y = y; floor.add(m); return m; };
+  flat(new THREE.PlaneGeometry(1880, 1880), new THREE.MeshBasicMaterial({ map:tex }), -0.6);
+  /* 框內 8 mm（1 孔）細格 */
+  const h = START_MM / 2, v = [];
+  for (let d = -h + 8; d < h; d += 8) v.push(-h, 0, d, h, 0, d, d, 0, -h, d, 0, h);
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color:0x94a3b8, transparent:true, opacity:0.13 })); lines.position.y = -0.3; floor.add(lines);
+  /* 尺寸框：內緣就是 32×32 cm */
+  const w = 5, sh = new THREE.Shape([[-h-w,-h-w],[h+w,-h-w],[h+w,h+w],[-h-w,h+w]].map(p => new THREE.Vector2(...p)));
+  sh.holes.push(new THREE.Path([[-h,-h],[-h,h],[h,h],[h,-h]].map(p => new THREE.Vector2(...p))));
+  flat(new THREE.ShapeGeometry(sh), frameMat, 0);
+  const pv = []; for (const x of [-h, h]) for (const z of [-h, h]) pv.push(x, 0, z, x, 1, z);
+  for (const [a, b] of [[[-h,-h],[h,-h]],[[h,-h],[h,h]],[[h,h],[-h,h]],[[-h,h],[-h,-h]]]) pv.push(a[0], 1, a[1], b[0], 1, b[1]);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pv, 3));
+  framePosts = new THREE.LineSegments(pg, postMat); floor.add(framePosts);
+  for (const [t, x, z] of [['前', h + 38, 0], ['後', -h - 38, 0], ['右', 0, h + 38], ['左', 0, -h - 38]]) {
+    const lc = document.createElement('canvas'); lc.width = lc.height = 128;
+    const q = lc.getContext('2d'); q.font = '900 104px "Noto Sans TC","Microsoft JhengHei",sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle';
+    q.fillStyle = t === '前' ? '#fbbf24' : '#cbd5e1'; q.fillText(t, 64, 70);
+    const holder = new THREE.Group(); holder.position.set(x, 0.2, z);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(48, 48), new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(lc), transparent:true, depthWrite:false }));
+    m.rotation.x = -Math.PI / 2; holder.add(m); floor.add(holder); floorLabels.push(holder);
+  }
+})();
+/* 零件在出發姿勢下的外框（畫面座標 mm），零件沒動就用上次算好的 */
+function startBox(i){
+  const o = objs[i], M = root.matrix.clone().multiply(poseMatrix(i, (model.joints || []).map(j => j.def || 0)));
+  const key = M.elements.map(v => v.toFixed(4)).join();
+  if (o.userData.boxKey !== key) {
+    const b = new THREE.Box3(), v = new THREE.Vector3();
+    for (const m of o.children) {
+      if (!m.isMesh) continue;
+      const a = m.geometry.attributes.position;
+      for (let n = 0; n < a.count; n++) b.expandByPoint(v.fromBufferAttribute(a, n).applyMatrix4(M));
+    }
+    o.userData.boxKey = key; o.userData.box = b;
+  }
+  return o.userData.box;
+}
+/* 重算尺寸並移動地墊；live＝拖曳中，只更新數字與顏色 */
+function updateFloor(live){
+  root.updateMatrix();
+  const n = Math.min(objs.length, model.parts.length);
+  const box = new THREE.Box3(), loose = [];
+  for (let i = 0; i < n; i++) if (model.parts[i].loose) loose.push(i); else box.union(startBox(i));
+  /* 新加入、還放在車旁的零件不算進車子；碰到車子就算裝上 */
+  if (!live) for (const i of loose.slice()) if (box.isEmpty() || startBox(i).intersectsBox(box)) { delete model.parts[i].loose; loose.splice(loose.indexOf(i), 1); box.union(startBox(i)); }
+  const spec = $('spec');
+  floor.visible = showFloor;
+  if (box.isEmpty()) { if (!live) floor.position.set(0, 0, 0); framePosts.scale.y = 1; spec.style.display = 'none'; paintFrame(false); return; }
+  const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  if (!live) { floor.position.set(c.x, box.min.y, c.z); framePosts.scale.y = Math.max(20, s.y); }
+  const real = lib.entries.size > 0;
+  const dx = s.x - START_MM, dz = s.z - START_MM, over = real && (dx > 0.05 || dz > 0.05);
+  paintFrame(over);
+  const cm = v => (v / 10).toFixed(1);
+  const why = [dx > 0.05 ? '長多 ' + cm(Math.max(dx, 1)) : '', dz > 0.05 ? '寬多 ' + cm(Math.max(dz, 1)) : ''].filter(Boolean).join('、');
+  spec.className = over ? 'over' : '';
+  spec.innerHTML = real ? '<div class="small">出發姿勢　長 × 寬 × 高</div><b>' + cm(s.x) + ' × ' + cm(s.z) + ' × ' + cm(s.y) + ' cm</b><div class="st">' + (over ? '✕ 超出 32×32 cm（' + why + ' cm）' : '✓ 在 32×32 cm 內') + '</div>' + (loose.length ? '<div class="small warn">' + loose.length + ' 個零件還沒裝上，沒有計入</div>' : '')
+    : '<div class="small">載入零件庫後顯示尺寸</div>';
+  spec.style.display = showFloor ? 'block' : 'none';
+}
+function paintFrame(over){ const c = over ? 0xf87171 : 0x38bdf8; frameMat.color.setHex(c); postMat.color.setHex(c); }
 const missingGeo = new THREE.BoxGeometry(20, 20, 20);
 const holeMat = new THREE.PointsMaterial({ color:0xfbbf24, size:5, sizeAttenuation:false });
 const holeMatSel = new THREE.PointsMaterial({ color:0x22d3ee, size:8, sizeAttenuation:false });
@@ -754,10 +885,13 @@ function jointMatrix(j, deg){
   T.multiply(new THREE.Matrix4().makeRotationAxis(ax, deg * Math.PI / 180));
   return T.multiply(new THREE.Matrix4().makeTranslation(-j.p[0], -j.p[1], -j.p[2]));
 }
-function poseMatrix(i){
-  const M = new THREE.Matrix4();
-  (model.joints || []).forEach((j, k) => { if (j.parts.includes(i) && jointAngle[k]) M.multiply(jointMatrix(j, jointAngle[k])); });
-  return M.multiply(partMatrix(model.parts[i]));
+function jointPose(i, angles){
+  const M = new THREE.Matrix4(), ang = angles || jointAngle;
+  (model.joints || []).forEach((j, k) => { if (j.parts.includes(i) && ang[k]) M.multiply(jointMatrix(j, ang[k])); });
+  return M;
+}
+function poseMatrix(i, angles){
+  return jointPose(i, angles).multiply(partMatrix(model.parts[i]));
 }
 function syncAll(){ for (let i = 0; i < Math.min(objs.length, model.parts.length); i++) syncObj(i); if (selected >= 0 && objs[selected]) { root.updateMatrixWorld(true); selBox.box.setFromObject(objs[selected]); } }
 function resetPose(){ jointAngle = (model.joints || []).map(j => j.def || 0); renderJoints(); syncAll(); }
@@ -765,8 +899,8 @@ function renderJoints(){
   const box = $('joints'), js = model.joints || [];
   if (!model.parts.length && !js.length) { box.style.display = 'none'; return; }
   box.style.display = 'block';
-  if (jwiz) { renderWizard(); return; }
-  let h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><b>動作</b><span><button id="btnDemo">' + (demo ? '⏸ 停止' : '▶ 示範') + '</button> <button id="btnPose0">起始姿勢</button></span></div>';
+  if (jwiz) { box.classList.add('open'); renderWizard(); return; }
+  let h = '<div class="jhead" style="display:flex;justify-content:space-between;align-items:center;gap:4px"><b>動作</b><span><button class="fold" id="foldJ">' + (box.classList.contains('open') ? '收起' : '展開') + '</button> <button id="btnDemo">' + (demo ? '⏸ 停止' : '▶ 示範') + '</button> <button id="btnPose0">起始姿勢</button></span></div>';
   if (!js.length) h += '<div class="small">還沒有轉軸。按下面的按鈕，點一個孔來設定。</div>';
   js.forEach((j, k) => {
     h += '<div class="small" style="margin-top:6px;display:flex;justify-content:space-between"><span>' + esc(j.name) + '　<span id="jv' + k + '">' + Math.round(jointAngle[k] || 0) + '°</span></span>' +
@@ -775,6 +909,7 @@ function renderJoints(){
   });
   h += '<button id="btnAddJoint" class="pri" style="width:100%;margin-top:8px">＋ 點孔設轉軸</button>';
   box.innerHTML = h;
+  $('foldJ').onclick = () => { box.classList.toggle('open'); renderJoints(); };
   $('btnAddJoint').onclick = () => startWizard(-1);
   box.querySelectorAll('[data-jedit]').forEach(a => a.onclick = ev => { ev.preventDefault(); startWizard(+a.dataset.jedit); });
   box.querySelectorAll('[data-jdel]').forEach(a => a.onclick = ev => {
@@ -791,7 +926,7 @@ function renderJoints(){
 let jwiz = null;
 function startWizard(editIdx){
   if (!lib.conn.size) { uiAlert('要先載入有孔位資料的零件庫。'); return; }
-  demo = false;
+  demo = false; if (asm) endAsm();
   if (editIdx >= 0) {
     const j = model.joints[editIdx];
     jwiz = { step:'parts', edit:editIdx, p:j.p.slice(), a:j.a.slice(), parts:new Set(j.parts), name:j.name, kind:j.kind === 'wheel' ? 'wheel' : 'swing', min:j.min, max:j.max };
@@ -867,6 +1002,190 @@ function finishWizard(){
   jwiz = null; applySelection(); renderJoints(); syncAll(); autosave();
   setStatus('轉軸「' + j.name + '」設定好了，拖左下角的拉桿試試看。');
 }
+/* ---------- 點孔組裝：點零件的孔 → 點目標孔，自動轉向貼齊 ----------
+   .conn 每個孔多半只記一面，朝向也不一致，所以從零件外形算出孔兩面的位置與朝外方向。 */
+const faceCache = new Map();
+function getFaces(file){
+  const key = file.toLowerCase();
+  if (!faceCache.has(key)) faceCache.set(key, (async () => {
+    const hs = await getHoles(file); if (!hs.length) return [];
+    const r = await getPartGeo(file), out = [];
+    const add = (p, n, amb) => { if (!out.some(f => dot3(f.n, n) > 0.99 && Math.hypot(f.p[0]-p[0], f.p[1]-p[1], f.p[2]-p[2]) < 0.6)) out.push({ p, n, amb }); };
+    for (const h of hs) {
+      const w = r.groups ? holeWall(h, r.groups) : null;
+      if (!w) { add(h.p, h.a, true); continue; }
+      const at = t => h.p.map((v, k) => v + h.a[k] * t);
+      const nearHi = Math.abs(w.hi) <= Math.abs(w.lo), neg = h.a.map(v => -v);
+      if (nearHi || w.openHi) add(at(w.hi), h.a);
+      if (!nearHi || w.openLo) add(at(w.lo), neg);
+    }
+    return out;
+  })());
+  return faceCache.get(key);
+}
+/* 沿孔軸方向，在孔邊 8 個點量零件有料的範圍 lo~hi；openHi/openLo＝那一端看得到孔（中心是空的） */
+function holeWall(h, groups){
+  const a = h.a, u = Math.abs(a[0]) < 0.9 ? cross3(a, [1, 0, 0]) : cross3(a, [0, 1, 0]);
+  const un = Math.hypot(...u); u.forEach((v, k) => u[k] = v / un);
+  const v = cross3(a, u), R = 7.5, pts = [[0, 0]];
+  for (let k = 0; k < 8; k++) pts.push([R * Math.cos(k * Math.PI / 4 + 0.2), R * Math.sin(k * Math.PI / 4 + 0.2)]);
+  const hits = pts.map(() => []);
+  for (const g of groups) {
+    const q = g.geo.attributes.position.array;
+    for (let i = 0; i < q.length; i += 9) {
+      /* 先用外框快速跳過離孔遠的三角形 */
+      let far = false;
+      for (let k = 0; k < 3 && !far; k++) if (Math.abs(a[k]) < 0.01) { const c = h.p[k]; far = (q[i+k] > c + R && q[i+k+3] > c + R && q[i+k+6] > c + R) || (q[i+k] < c - R && q[i+k+3] < c - R && q[i+k+6] < c - R); }
+      if (far) continue;
+      const U = [], V = [], T = [];
+      for (let c = 0; c < 9; c += 3) {
+        const x = q[i+c] - h.p[0], y = q[i+c+1] - h.p[1], z = q[i+c+2] - h.p[2];
+        U.push(x*u[0] + y*u[1] + z*u[2]); V.push(x*v[0] + y*v[1] + z*v[2]); T.push(x*a[0] + y*a[1] + z*a[2]);
+      }
+      if (Math.min(...U) > R || Math.max(...U) < -R || Math.min(...V) > R || Math.max(...V) < -R) continue;
+      const den = (V[1]-V[2])*(U[0]-U[2]) + (U[2]-U[1])*(V[0]-V[2]); if (Math.abs(den) < 1e-7) continue;
+      pts.forEach(([pu, pv], n) => {
+        const s = ((V[1]-V[2])*(pu-U[2]) + (U[2]-U[1])*(pv-V[2])) / den, t = ((V[2]-V[0])*(pu-U[2]) + (U[0]-U[2])*(pv-V[2])) / den;
+        if (s >= 0 && t >= 0 && s + t <= 1) hits[n].push(s*T[0] + t*T[1] + (1-s-t)*T[2]);
+      });
+    }
+  }
+  const spans = [];
+  for (let n = 1; n < hits.length; n++) {
+    const e = hits[n].sort((x, y) => x - y).filter((t, i, arr) => !i || t - arr[i-1] > 0.05);
+    for (let i = 0; i + 1 < e.length; i += 2) if (Math.abs(e[i]) < 1.2 || Math.abs(e[i+1]) < 1.2) { spans.push([e[i], e[i+1]]); break; }
+  }
+  if (spans.length < 3) return null;
+  const mid = k => spans.map(s => s[k]).sort((x, y) => x - y)[spans.length >> 1];
+  const lo = mid(0), hi = mid(1);
+  const open = z => !hits[0].some(t => Math.abs(t - z) < 2);
+  return { lo, hi, openHi:open(hi), openLo:open(lo) };
+}
+let asm = null;     /* { src:{i,f}, last:{i,f,j,g}, hover } */
+function ring(color){ const m = new THREE.Mesh(new THREE.TorusGeometry(8, 1.6, 8, 28), new THREE.MeshBasicMaterial({ color, depthTest:false, transparent:true })); m.renderOrder = 10; m.visible = false; m.raycast = () => {}; root.add(m); return m; }
+const ringHover = ring(0x4ade80), ringSrc = ring(0xfb7185);
+function putRing(m, hit){
+  m.visible = !!hit; if (!hit) return;
+  const w = faceWorld(hit.i, hit.f); m.position.copy(w.p);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), w.n);
+}
+/* 孔在 root 座標（LDU，含目前動作角度）的位置與朝外方向 */
+function faceWorld(i, f){ const M = poseMatrix(i); return { p:new THREE.Vector3(...f.p).applyMatrix4(M), n:new THREE.Vector3(...f.n).transformDirection(M) }; }
+async function asmFaces(){
+  for (let i = 0; i < model.parts.length; i++) {
+    const o = objs[i]; if (!o) continue;
+    const fs = o.userData.faces = await getFaces(model.parts[i].file);
+    if (!fs.length || o.children.some(m => m.userData.faces)) continue;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(fs.flatMap(f => f.p.map((v, k) => v + f.n[k] * 1.2)), 3));
+    const pts = new THREE.Points(g, holeMat); pts.userData.faces = true; pts.raycast = () => {}; o.add(pts);
+  }
+  objs.forEach(o => o.children.forEach(m => { if (m.userData.faces) m.visible = !!asm; }));
+}
+async function startAsm(){
+  if (!lib.conn.size) { uiAlert('要先載入有孔位資料的零件庫。'); return; }
+  if (jwiz) endWizard();
+  demo = false; asm = { src:null, last:null };
+  document.body.classList.add('asm'); $('btnAsm').classList.add('on');
+  setStatus('計算孔位…'); renderJoints(); setHoleVisibility();
+  await asmFaces(); asmRender(); setStatus('點孔組裝：滑鼠移到黃點上，出現綠圈就可以點。');
+}
+function endAsm(){
+  asm = null; ringHover.visible = ringSrc.visible = false; cv.style.cursor = '';
+  document.body.classList.remove('asm'); $('btnAsm').classList.remove('on'); $('guide').style.display = 'none';
+  objs.forEach(o => o.children.forEach(m => { if (m.userData.faces) m.visible = false; }));
+  setHoleVisibility(); setStatus('已離開點孔組裝。');
+}
+function asmRender(){
+  if (!asm) return;
+  const g = $('guide'), l = asm.last, nm = i => '<b>' + esc(partName(i)) + '</b>';
+  let h;
+  if (asm.src) h = '② 點 ' + nm(asm.src.i) + ' <b style="color:#4ade80">要裝到哪個孔</b>。<div class="small">點同一個零件的別的孔可以改選。</div><button data-a="back">重選零件</button>';
+  else if (l) h = '✓ ' + nm(l.i) + ' 裝到 ' + nm(l.j) + '，對到 <b>' + l.n + '</b> 個孔。<br><button data-a="turn">轉 90°（R）</button><button data-a="flip">翻面（F）</button><button data-a="undo">復原</button><button data-a="end">完成</button><div class="small" style="margin-top:4px">要繼續裝，直接點下一個零件的孔。</div>';
+  else h = '① 點<b style="color:#fb7185">要移動的零件</b>上的孔。<div class="small">拖曳空白處可以轉視角。黃點是孔。</div><button data-a="end">離開</button>';
+  g.innerHTML = h; g.style.display = 'block';
+  const act = { back:() => { asm.src = null; asmRender(); }, turn:asmTurn, flip:asmFlip, undo, end:endAsm };
+  g.querySelectorAll('[data-a]').forEach(b => b.onclick = act[b.dataset.a]);
+  putRing(ringSrc, asm.src); ringHover.visible = false;
+}
+/* 游標附近、面向鏡頭、沒被擋住的孔 */
+function asmPick(e){
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  root.updateMatrixWorld(true); camera.updateMatrixWorld();
+  const eye = camera.position, c = [];
+  for (let i = 0; i < model.parts.length; i++) for (const f of (objs[i] && objs[i].userData.faces) || []) {
+    const w = faceWorld(i, f), P = w.p.clone().applyMatrix4(root.matrixWorld), v = P.clone().project(camera);
+    const d = Math.hypot((v.x + 1) / 2 * r.width - mx, (1 - v.y) / 2 * r.height - my);
+    if (v.z > 1 || d > (e.pointerType === 'touch' ? 26 : 16)) continue;
+    const N = w.n.transformDirection(root.matrixWorld), away = N.dot(eye.clone().sub(P).normalize());
+    let g = f;
+    if (f.amb && away < 0) { g = { p:f.p, n:f.n.map(x => -x), amb:true }; N.negate(); }
+    if (Math.abs(away) < 0.03 || (!f.amb && away < 0)) continue;
+    c.push({ i, f:g, d, P:P.addScaledVector(N, 0.3), dist:P.distanceTo(eye) });
+  }
+  c.sort((a, b) => a.d - b.d);
+  const seen = [], rc = new THREE.Raycaster();
+  for (const k of c.slice(0, 14)) {
+    rc.set(eye, k.P.clone().sub(eye).normalize()); rc.far = k.dist - 0.4;
+    if (!rc.intersectObjects(objs, true).length) seen.push(k);
+  }
+  if (!seen.length) return null;
+  return seen.filter(k => k.d < seen[0].d + 3).sort((a, b) => a.dist - b.dist)[0];
+}
+function asmClick(e){
+  const hit = asmPick(e);
+  if (!hit) { setStatus('沒點到孔。請點黃點，可以先放大或轉個角度。'); return; }
+  if (!asm.src || hit.i === asm.src.i) { asm.src = hit; asm.last = null; select(hit.i); asmRender(); return; }
+  snapshot();
+  const s = asm.src; asm.src = null;
+  /* 裝到手臂等會動的零件上，就跟著一起動 */
+  const js = model.joints || [];
+  const q = model.parts[s.i];
+  if (q.auto) { for (const j of js) j.parts = j.parts.filter(x => x !== s.i); delete q.auto; }   /* 上次自動加入的，改裝別處時先取消 */
+  if (!js.some(j => j.parts.includes(s.i))) for (const j of js) if (j.parts.includes(hit.i)) { j.parts.push(s.i); q.auto = true; }
+  asm.last = { i:s.i, f:s.f, j:hit.i, g:hit.f };
+  asmPlace(s.f, null);
+}
+/* 把零件 i 的孔面 f 貼到目標孔面 g；turn＝在現在的方向上再轉幾度，null＝自動對齊 */
+function asmPlace(f, turn){
+  const l = asm.last, i = l.i, q = model.parts[i], t = faceWorld(l.j, l.g);
+  const R = new THREE.Matrix4().extractRotation(poseMatrix(i)), n0 = new THREE.Vector3(...f.n).applyMatrix4(R).normalize(), want = t.n.clone().negate();
+  const spin = a => R.premultiply(new THREE.Matrix4().makeRotationAxis(want, a));
+  R.premultiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(n0, want)));
+  if (turn) spin(turn * Math.PI / 180);
+  else {                                            /* 轉到最接近目標零件孔排方向的 90° 位置 */
+    const flat = M => { const e = M.elements, ax = [0, 4, 8].map(k => new THREE.Vector3(e[k], e[k+1], e[k+2])); ax.sort((a, b) => Math.abs(a.dot(want)) - Math.abs(b.dot(want))); return ax[0].addScaledVector(want, -ax[0].dot(want)).normalize(); };
+    const a = flat(R), b = flat(new THREE.Matrix4().extractRotation(poseMatrix(l.j)));
+    const ang = Math.atan2(new THREE.Vector3().crossVectors(a, b).dot(want), a.dot(b)), H = Math.PI / 2;
+    spin(ang - Math.round(ang / H) * H);
+  }
+  const D = R.clone().setPosition(t.p.clone().sub(new THREE.Vector3(...f.p).applyMatrix4(R)));
+  const e = jointPose(i).invert().multiply(D).elements;
+  const c = (v, k) => { const x = Math.round(v * k) / k; return x === 0 ? 0 : x; };
+  q.m = [e[0],e[4],e[8], e[1],e[5],e[9], e[2],e[6],e[10]].map(v => c(v, 1e6));
+  q.p = [e[12],e[13],e[14]].map(v => c(v, 1000));
+  delete q.loose; l.f = f; selected = i;
+  syncObj(i); l.n = asmCount(i); applySelection(); renderJoints(); asmRender();
+  setStatus('已裝上，對到 ' + l.n + ' 個孔。');
+}
+/* 這個零件有幾個孔和別的零件面對面對齊 */
+function asmCount(i){
+  const mine = (objs[i].userData.faces || []).map(f => faceWorld(i, f)), hit = new Set();
+  for (let j = 0; j < model.parts.length; j++) if (j !== i && objs[j]) for (const f of objs[j].userData.faces || []) {
+    const w = faceWorld(j, f);
+    mine.forEach((m, k) => { if (m.p.distanceTo(w.p) < 1 && Math.abs(m.n.dot(w.n)) > 0.99 && (f.amb || mine[k].amb || m.n.dot(w.n) < 0)) hit.add(k); });
+  }
+  return Math.max(1, hit.size);
+}
+function asmTurn(){ if (!asm || !asm.last) return; snapshot(); asmPlace(asm.last.f, 90); }
+function asmFlip(){
+  if (!asm || !asm.last) return;
+  const l = asm.last, f = l.f;
+  const back = (objs[l.i].userData.faces || []).filter(g => dot3(g.n, f.n) < -0.99).map(g => { const d = g.p.map((v, k) => v - f.p[k]), t = dot3(d, f.n); return { g, t:Math.abs(t), off:Math.hypot(...d.map((v, k) => v - t * f.n[k])) }; }).filter(x => x.off < 0.5).sort((a, b) => a.t - b.t)[0];
+  if (!back) { setStatus('這個孔只有一面可以鎖，不能翻面。'); return; }
+  snapshot(); asmPlace(back.g, null);
+}
+let hoverEv = null;
+view.addEventListener('pointermove', e => { if (asm && e.pointerType !== 'touch' && !e.buttons) { if (!hoverEv) requestAnimationFrame(() => { const v = hoverEv; hoverEv = null; if (!asm) return; const h = asmPick(v); putRing(ringHover, h); cv.style.cursor = h ? 'pointer' : ''; }); hoverEv = e; } });
 function updateDemo(dt){
   if (!demo) return;
   demoT += dt;
@@ -885,7 +1204,7 @@ function syncObj(i){
   for (const m of o.children) if (m.userData.inherit) m.material = matFor(q.color, isHi(i));
 }
 function setHoleVisibility(){
-  objs.forEach((o, i) => o.children.forEach(m => { if (m.userData.holes) { m.visible = showHoles; m.material = i === selected ? holeMatSel : holeMat; } }));
+  objs.forEach((o, i) => o.children.forEach(m => { if (m.userData.holes) { m.visible = showHoles && !asm; m.material = i === selected ? holeMatSel : holeMat; } }));
 }
 function applySelection(){
   objs.forEach((o, i) => model.parts[i] && o.children.forEach(m => { if (m.userData.inherit) m.material = matFor(model.parts[i].color, isHi(i)); else if (m.material.isMeshStandardMaterial) m.material = matFor(model.parts[i].color, false); }));
@@ -894,6 +1213,7 @@ function applySelection(){
     root.updateMatrixWorld(true);
     selBox.box.setFromObject(objs[selected]); selBox.visible = true;
   } else selBox.visible = false;
+  updateFloor();
   updateEditPanel();
   document.querySelectorAll('#pane-bom tr.row').forEach(tr => tr.classList.toggle('sel', selected >= 0 && model.parts[selected] && tr.dataset.file === model.parts[selected].file.toLowerCase()));
 }
@@ -903,23 +1223,36 @@ function isHi(i){ if (jwiz && jwiz.step === 'parts') return jwiz.parts.has(i); i
 /* ---------- 相機（r128 沒有 OrbitControls，自寫） ---------- */
 const cam = { target:new THREE.Vector3(0, 40, 0), dist:600, theta:0.8, phi:1.0 };
 function updateCamera(){
-  cam.phi = Math.max(0.05, Math.min(Math.PI - 0.05, cam.phi));
+  cam.phi = Math.max(0.001, Math.min(Math.PI - 0.001, cam.phi));
   cam.dist = Math.max(20, Math.min(8000, cam.dist));
   camera.position.set(cam.target.x + cam.dist * Math.sin(cam.phi) * Math.sin(cam.theta), cam.target.y + cam.dist * Math.cos(cam.phi), cam.target.z + cam.dist * Math.sin(cam.phi) * Math.cos(cam.theta));
   camera.lookAt(cam.target);
+  const ry = Math.round(cam.theta / (Math.PI / 2)) * Math.PI / 2;   /* 前後左右的字轉向看的人 */
+  floorLabels.forEach(l => l.rotation.y = ry);
 }
-function fitView(){
+/* 俯視（車頭朝上）、正面、右側面；同一顆再按一次看反面 */
+let viewName = '3d';
+function setView(v){
+  const flip = viewName === v;
+  const V = { '3d':[0.8, 1.0, '3D'], top:[-Math.PI / 2, 0, '俯視（車頭朝上）'], front:[Math.PI / 2, Math.PI / 2, '正面'], side:[0, Math.PI / 2, '右側面'] };
+  const B = { top:[-Math.PI / 2, Math.PI, '底面'], front:[-Math.PI / 2, Math.PI / 2, '車尾'], side:[Math.PI, Math.PI / 2, '左側面'] };
+  const t = flip && B[v] ? B[v] : V[v];
+  viewName = flip && B[v] ? v + '-back' : v;
+  fitView(t[0], t[1]); showLoose();
+  setStatus('視角：' + t[2] + (B[v] && !flip ? '，再按一次看反面。' : ''));
+}
+function fitView(theta = 0.8, phi = 1.0){
   root.updateMatrixWorld(true);
   const box = new THREE.Box3();
   objs.forEach(o => box.expandByObject(o));
+  if (showFloor && !box.isEmpty()) { const h = START_MM / 2; box.expandByPoint(new THREE.Vector3(-h, 0, -h).add(floor.position)); box.expandByPoint(new THREE.Vector3(h, 0, h).add(floor.position)); }
   if (box.isEmpty()) { cam.target.set(0, 40, 0); cam.dist = 600; }
   else {
     const s = box.getBoundingSphere(new THREE.Sphere());
     const fov = THREE.MathUtils.degToRad(camera.fov) / 2, hfov = Math.atan(Math.tan(fov) * camera.aspect);
     cam.target.copy(s.center); cam.dist = Math.max(60, s.radius * 1.15 / Math.sin(Math.min(fov, hfov)));
-    grid.position.y = box.min.y;
   }
-  cam.theta = 0.8; cam.phi = 1.0; updateCamera();
+  cam.theta = theta; cam.phi = phi; updateCamera();
 }
 function resize(){
   const w = view.clientWidth, h = view.clientHeight;
@@ -944,7 +1277,7 @@ cv.addEventListener('pointerdown', e => {
   dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'rot';
   partDrag = null;
   if (pointers.size === 2) { pinch0 = pinchInfo(); dragMode = 'rot'; }
-  else if (dragMode === 'rot' && selected >= 0 && !jwiz) {
+  else if (dragMode === 'rot' && selected >= 0 && !jwiz && !asm) {
     const hit = rayAt(e).intersectObject(objs[selected], true)[0];
     if (hit) {
       /* 拖曳平面：選和視線最接近垂直的座標平面，穿過點到的位置 */
@@ -978,6 +1311,7 @@ function dragPart(e){
   q.p = p.map(v => Math.round(v * 1000) / 1000);
   syncObj(selected);
   root.updateMatrixWorld(true); selBox.box.setFromObject(objs[selected]);
+  updateFloor(true);
   setStatus(d.snapped ? '🔩 吸附到孔位' : '拖曳中（靠近別的孔 12 mm 內會自動吸附）');
 }
 cv.addEventListener('pointermove', e => {
@@ -992,7 +1326,7 @@ cv.addEventListener('pointermove', e => {
     if (pinch0) { cam.dist *= pinch0.d / p.d; pan(p.x - pinch0.x, p.y - pinch0.y); }
     pinch0 = p; updateCamera(); return;
   }
-  if (dragMode === 'rot') { cam.theta -= dx * 0.008; cam.phi -= dy * 0.008; }
+  if (dragMode === 'rot') { cam.theta -= dx * 0.008; cam.phi -= dy * 0.008; viewName = ''; }
   else pan(dx, dy);
   updateCamera();
 });
@@ -1000,18 +1334,19 @@ function endPointer(e){
   if (!pointers.has(e.pointerId)) return;
   pointers.delete(e.pointerId);
   if (pointers.size < 2) pinch0 = null;
-  if (dragMode === 'part' && partDrag && partDrag.began) { applySelection(); setStatus(partDrag.snapped ? '已吸附到孔位。' : '已移動（沒有對到孔）。'); }
+  if (dragMode === 'part' && partDrag && partDrag.began) { if (partDrag.snapped) delete model.parts[selected].loose; applySelection(); setStatus(partDrag.snapped ? '已吸附到孔位。' : '已移動（沒有對到孔）。'); }
   partDrag = null;
   if (e.type === 'pointerup' && !moved && pointers.size === 0) {
     if (jwiz && jwiz.step === 'hole') pickHole(e);
     else if (jwiz) pickWizardPart(e);
+    else if (asm) asmClick(e);
     else pick(e);
   }
 }
 cv.addEventListener('pointerup', endPointer);
 cv.addEventListener('pointercancel', endPointer);
 cv.addEventListener('wheel', e => { e.preventDefault(); cam.dist *= Math.exp(e.deltaY * 0.001); updateCamera(); }, { passive:false });
-cv.addEventListener('dblclick', () => fitView());
+cv.addEventListener('dblclick', () => { if (!asm) setView('3d'); });
 function pinchInfo(){ const [a, b] = [...pointers.values()]; return { d:Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), x:(a.x + b.x) / 2, y:(a.y + b.y) / 2 }; }
 function pan(dx, dy){
   const k = cam.dist * 0.0015;
@@ -1035,9 +1370,12 @@ function snapshot(){ undoStack.push(JSON.stringify({ parts:model.parts, joints:m
 async function undo(){
   const s = undoStack.pop(); if (!s) return;
   const o = JSON.parse(s); model.parts = o.parts; model.joints = o.joints || []; selected = o.selected;
+  jointAngle = model.joints.map((j, k) => jointAngle[k] ?? j.def ?? 0);
+  if (asm) { asm.src = null; asm.last = null; }
   await rebuildAll(false);
+  if (asm) { await asmFaces(); asmRender(); }
 }
-/* 畫面方向 → LDraw 座標：左右=X、上=−Y、前=−Z（畫面整體繞 X 轉了 180°） */
+/* 車子方向 → LDraw 座標：前=+X、上=−Y、右=−Z（和地墊上的前後左右標示一致） */
 function move(dir){
   if (selected < 0) return;
   snapshot();
@@ -1060,15 +1398,43 @@ function rotate(ax){
   q.m = [N[0],N[4],N[8], N[1],N[5],N[9], N[2],N[6],N[10]].map(c);
   syncObj(selected); applySelection();
 }
+/* 零件整個在畫面內，而且沒被面板蓋住 */
+function inSight(i){
+  root.updateMatrixWorld(true); camera.updateMatrixWorld();
+  const b = new THREE.Box3().setFromObject(objs[i]), r = cv.getBoundingClientRect();
+  for (const x of [b.min.x, b.max.x]) for (const z of [b.min.z, b.max.z]) {
+    const v = new THREE.Vector3(x, b.max.y, z).project(camera);
+    if (Math.abs(v.x) > 0.97 || Math.abs(v.y) > 0.97 || document.elementFromPoint(r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height) !== cv) return false;
+  }
+  return true;
+}
+/* 拉遠到還沒裝上的零件都看得到 */
+function showLoose(){
+  const ids = model.parts.map((q, i) => q.loose && objs[i] ? i : -1).filter(i => i >= 0);
+  for (let n = 0; n < 7 && !ids.every(inSight); n++) { cam.dist *= 1.15; updateCamera(); }
+}
 async function addPart(file, color){
   snapshot();
-  let p = [0, 0, 0];
-  if (selected >= 0) { const s = model.parts[selected].p; p = [s[0] + 40, s[1], s[2]]; }
+  const p = [0, 0, 0], first = !model.parts.length;
+  const car = new THREE.Box3();
+  root.updateMatrix(); objs.forEach((o, i) => car.union(startBox(i)));      /* 含先前放在旁邊的，才不會疊在一起 */
   model.parts.push({ file, color: color ?? 80, p, m:[1,0,0,0,1,0,0,0,1], note: partTitle(file) || '' });
   const i = model.parts.length - 1;
   const o = await makeObj(model.parts[i], i); objs.push(o); root.add(o);
+  if (!first) {                                   /* 放在車子旁邊、目前畫面的右手邊，離 4 cm，平放在地墊上 */
+    const q = model.parts[i], b = startBox(i); camera.updateMatrixWorld();
+    const d = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+    d.y = 0; d.normalize();
+    const reach = bx => { const z = bx.getSize(new THREE.Vector3()); return (Math.abs(d.x) * z.x + Math.abs(d.z) * z.z) / 2; };
+    const to = car.getCenter(new THREE.Vector3()).addScaledVector(d, reach(car) + reach(b) + 40), c = b.getCenter(new THREE.Vector3());
+    q.loose = true;
+    q.p = [(to.x - c.x) / LDU_MM, -(car.min.y - b.min.y) / LDU_MM, -(to.z - c.z) / LDU_MM].map(v => Math.round(v * 1000) / 1000);
+    syncObj(i);
+  }
   select(i); renderBom(); renderJoints();
-  setStatus('已加入 ' + file + '，用右上角面板移到位置。');
+  if (asm) { asm.src = null; asm.last = null; await asmFaces(); asmRender(); }
+  if (!inSight(i)) { fitView(cam.theta, cam.phi); showLoose(); }
+  setStatus('已加入 ' + file + (first ? '。' : '，放在車子旁邊。按「🔩 點孔組裝」裝上去，或直接拖曳。'));
 }
 async function dupSel(){
   if (selected < 0) return;
@@ -1082,6 +1448,7 @@ async function dupSel(){
 }
 function delSel(){
   if (selected < 0) return;
+  if (asm) { asm.src = null; asm.last = null; asmRender(); }
   snapshot();
   root.remove(objs[selected]);
   model.parts.splice(selected, 1); objs.splice(selected, 1);
@@ -1150,7 +1517,7 @@ function updateEditPanel(){
   $('selName').textContent = q.note || partTitle(q.file) || q.file;
   const item = partItem(q.file);
   $('selFile').textContent = (q.note && partTitle(q.file) ? partTitle(q.file) + '　' : '') + q.file + (item ? '　料號 ' + item : '') + '　#' + (selected + 1);
-  $('selPos').textContent = '位置（mm）X ' + (q.p[0] * LDU_MM).toFixed(1) + '　上 ' + (-q.p[1] * LDU_MM).toFixed(1) + '　前 ' + (-q.p[2] * LDU_MM).toFixed(1);
+  $('selPos').textContent = '位置（mm）前 ' + (q.p[0] * LDU_MM).toFixed(1) + '　右 ' + (-q.p[2] * LDU_MM).toFixed(1) + '　上 ' + (-q.p[1] * LDU_MM).toFixed(1);
   const cs = $('colorSel');
   const keys = Object.keys(COLORS).map(Number);
   if (!keys.includes(q.color)) keys.push(q.color);
@@ -1171,14 +1538,18 @@ $('fileDir').onchange = e => { if (e.target.files.length) loadLibDir([...e.targe
 $('btnOpen').onclick = () => $('fileLdr').click();
 $('fileLdr').onchange = async e => { const f = e.target.files[0]; if (!f) return; loadModelText(await f.text()); e.target.value = ''; };
 $('btnExample').onclick = () => loadModelText(EXAMPLE_LDR);
-$('btnNew').onclick = async () => { if (model.parts.length && !(await uiAsk('清空目前的結構？（沒存的會不見）', '清空', '取消'))) return; snapshot(); model = { header:[], parts:[], joints:[] }; selected = -1; resetPose(); rebuildAll(true); };
+$('btnNew').onclick = async () => { if (model.parts.length && !(await uiAsk('清空目前的結構？（沒存的會不見）', '清空', '取消'))) return; snapshot(); if (asm) endAsm(); model = { header:[], parts:[], joints:[] }; selected = -1; resetPose(); rebuildAll(true); };
 $('btnSave').onclick = () => download(modelName().replace(/\.(ldr|mpd|dat)$/i, '') + '.ldr', toLdr(), 'text/plain');
 $('btnCsv').onclick = () => {
   const lines = ['檔名,名稱,料號,數量'];
   for (const r of bomRows()) lines.push([r.file, partTitle(r.file) || r.note || '', partItem(r.file), r.count].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','));
   download(modelName().replace(/\.(ldr|mpd|dat)$/i, '') + '_零件清單.csv', '\ufeff' + lines.join('\r\n'), 'text/csv');
 };
-$('btnFit').onclick = fitView;
+$('btnFit').onclick = () => { viewName = ''; setView('3d'); };
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+$('btnAsm').onclick = () => asm ? endAsm() : startAsm();
+$('foldEdit').onclick = () => { $('foldEdit').textContent = $('edit').classList.toggle('open') ? '收起 ▴' : '編輯 ▾'; };
+$('btnFloor').onclick = () => { showFloor = !showFloor; $('btnFloor').textContent = '地墊：' + (showFloor ? '顯示' : '隱藏'); updateFloor(); };
 $('btnHelp').onclick = () => $('modal').style.display = 'flex';
 $('btnCloseHelp').onclick = () => { $('modal').style.display = 'none'; localStorage.setItem('se-help-seen', '1'); };
 $('sideToggle').onclick = () => { $('side').classList.toggle('hide'); document.body.classList.toggle('sidehidden', $('side').classList.contains('hide')); setTimeout(resize, 250); };
@@ -1199,11 +1570,15 @@ window.addEventListener('keydown', e => {
   const k = e.key;
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'd') { e.preventDefault(); dupSel(); return; }
-  const map = { ArrowLeft:'x-', ArrowRight:'x+', ArrowUp:'z+', ArrowDown:'z-', PageUp:'y+', PageDown:'y-' };
+  const map = { ArrowLeft:'z-', ArrowRight:'z+', ArrowUp:'x+', ArrowDown:'x-', PageUp:'y+', PageDown:'y-' };
   if (map[k] && selected >= 0) { e.preventDefault(); move(map[k]); return; }
+  if (asm && asm.last && (k === 'r' || k === 'R')) { asmTurn(); return; }
+  if (asm && asm.last && (k === 'f' || k === 'F')) { asmFlip(); return; }
+  if (asm && k === 'Escape') { if (asm.src) { asm.src = null; asmRender(); } else endAsm(); return; }
+  if (k === 'a' || k === 'A') { if (asm) endAsm(); else startAsm(); return; }
   if (k === 'r' || k === 'R') rotate('y');
-  else if (k === 't' || k === 'T') rotate('x');
-  else if (k === 'e' || k === 'E') rotate('z');
+  else if (k === 't' || k === 'T') rotate('z');
+  else if (k === 'e' || k === 'E') rotate('x');
   else if (k === 'Delete' || k === 'Backspace') { if (selected >= 0) { e.preventDefault(); delSel(); } }
   else if (k === 'Escape') select(-1);
   else if (k === 's' || k === 'S') snapSelected(50);
@@ -1219,6 +1594,7 @@ window.addEventListener('drop', async e => {
 
 async function loadModelText(text){
   if (model.parts.length) snapshot();
+  if (asm) endAsm();
   model = parseLdr(text); selected = -1;
   jointAngle = model.joints.map(j => j.def || 0); renderJoints();
   await rebuildAll(true);
