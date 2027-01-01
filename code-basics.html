@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>認識積木與程式</title>
+<meta name="claude:search" content="給國中生的程式入門課，分五個單元：拼積木看程式、邊玩邊認識一行程式、打開板子的指令字典（函式庫）、抓錯小測驗、用積木做生活小裝置。可以切換 R4 板與舊板 UNO 兩種寫法。深灰底、金橘點綴的互動教學網頁。">
+<meta name="author" content="何政學（新北市立中正國中）">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#24282E;--bg2:#2d3239;--deep:#1b1e23;--ink:#fff;--mute:#b4b9c1;--line:#434a54;--acc:#E8922E;
+ --lib:#ffb562;--own:#7cc4f5;--ard:#8fd694;--cpp:#d3a6f2;--bad:#ff8f80;--mono:ui-monospace,Consolas,"Noto Sans TC",monospace}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);cursor:pointer;touch-action:manipulation}
+button:hover{border-color:#fff}button:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+.pri{background:var(--acc);border-color:var(--acc);color:#1b1e23;font-weight:700}
+a{color:var(--acc)}a.pri{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border-radius:8px;text-decoration:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{border-bottom:1px solid var(--line)}
+.wrap{max-width:1480px;margin:0 auto;padding:0 16px}
+header .wrap{display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+h1{font-size:19px;font-weight:900;margin:0;line-height:1.2}h1 small{font:500 13px "Space Grotesk",sans-serif;color:var(--mute);margin-left:4px}
+#bd{gap:4px}#bd button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:700}
+.cmp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;font:15px/1.7 var(--mono)}.cmp>span{font-family:"Noto Sans TC",sans-serif;color:var(--mute)}.cmp code{overflow-wrap:anywhere}
+nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+nav button{background:none;border-color:transparent;color:var(--mute)}
+nav button[aria-selected=true]{background:var(--deep);color:#fff;font-weight:700;border-color:var(--acc)}
+nav button.done::after{content:" ✓";color:var(--ard)}
+main.wrap{padding-top:12px;padding-bottom:40px}
+h2{font-size:clamp(21px,2vw,26px);font-weight:900;line-height:1.25;margin:0 0 4px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 8px}p{margin:0 0 10px}.mute{color:var(--mute);font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.box{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.ttl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 16px;margin-bottom:10px}.ttl h2{margin:0}.ttl p{margin:0}
+.coach{padding:10px 14px 12px}.coach small{color:var(--mute);font-size:14px}.coach .big{font-size:18px;font-weight:700;line-height:1.45;margin:6px 0 0}.coach .top{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:space-between}.coach .top .row{gap:6px}.coach .top button{padding:4px 12px}.coach .why,.coach .say,.coach .boards{margin:8px 0 0}
+.why{background:#3c3226;border-radius:8px;padding:9px 12px;margin-bottom:10px}
+.hint{border:1px dashed #7A808A;border-radius:8px;padding:8px 12px;margin-bottom:8px}
+/* 第一、五單元：整個畫面剛好一頁。窄的兩欄（步驟＋積木｜裝置＋程式），寬的三欄 */
+#g1{display:grid;gap:12px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);height:clamp(520px,calc(100dvh - 124px),860px)}
+#g1>*{margin:0}#c1{grid-area:1/1}#blk{grid-area:2/1/4/2}#dev1{grid-area:1/2/3/3}#cw1{grid-area:3/2;display:flex;flex-direction:column;gap:8px;min-height:0}#cw1>*{margin:0}#cw1 .code{flex:0 1 auto;overflow:auto;min-height:0}#cmpB{padding:8px 14px}#cmpB h3{font-size:15px;margin:0}#note1{font-size:14px;line-height:1.45}
+.lay{display:grid;gap:0 14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start}.lay>:first-child{grid-row:1/3}
+#dev1>#dev,#dev2>#dev{margin:0}
+@media(max-width:1179px){#g1{height:clamp(480px,calc(100dvh - 168px),860px)}}
+@media(min-width:1180px){#g1{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr) minmax(0,1.05fr);grid-template-rows:auto minmax(0,1fr)}#g1 #c1{grid-area:1/1}#g1 #dev1{grid-area:2/1}#g1 #blk{grid-area:1/2/3/3}#g1 #cw1{grid-area:1/3/3/4}.lay{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto}.lay>:first-child{grid-row:auto}}
+@media(min-width:1180px){#w3 .dic button{min-height:36px;padding-top:4px;padding-bottom:4px;margin-top:4px}}
+#blk{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--deep)}
+#blkMsg{padding:20px}
+/* 小裝置 */
+#dev{background:#33393f;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+#dev svg{display:block;width:100%;height:auto;max-height:300px}
+#dev .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
+#dev .bar span{flex:1 1 150px;font-size:15px}
+/* 程式碼 */
+.code{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:8px 0;overflow-x:auto;font:15px/24px var(--mono);margin:0 0 12px}
+.ln{display:flex;min-width:max-content;padding-right:14px;white-space:pre}
+.ln>i{flex:none;width:38px;padding-right:10px;text-align:right;font-style:normal;color:#8f97a3;user-select:none}
+.ln.click{cursor:pointer}.ln.click:hover{background:#30353d}
+.ln.sel{background:#4a3a22;box-shadow:inset 3px 0 0 var(--acc)}.ln.run{background:#6b4a1c}
+.ln.err{background:#5a2622}
+.lib{color:var(--lib)}.own{color:var(--own)}.ard{color:var(--ard)}.cpp{color:var(--cpp)}.cm{color:#9aa2ad}.bad{color:#fff;text-decoration:underline wavy var(--bad)}
+.say{border-radius:8px;padding:9px 12px;background:var(--bg2);border:1px solid var(--line);margin-bottom:12px}
+.say.err{background:#5a2622;border-color:#8a3a33}.say.ok{background:#25402b;border-color:#3e6a47}
+.say code{display:block;margin-top:4px;font:14px/1.5 var(--mono);color:#ffd2cb;overflow-wrap:anywhere}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;margin-bottom:12px}
+.key b{font-weight:700}
+@media(prefers-reduced-motion:no-preference){.swap .lib{animation:sw .6s 4}}@keyframes sw{50%{background:#E8922E;color:#1b1e23}}
+.boards button{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 6px}.boards svg{width:52px;height:58px}.boards button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+/* 玩一行程式 */
+.line{display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start;font:700 clamp(17px,1.9vw,22px)/1.3 var(--mono);margin-bottom:16px}
+.line>span{text-align:center}.line small{display:block;font:400 14px/1.3 "Noto Sans TC",sans-serif;color:var(--mute);margin-top:2px}.line .k{background:var(--bg2);border-radius:6px;padding:3px 7px;display:block}.line .chg{background:#5b4016;box-shadow:0 0 0 2px var(--acc)}
+.sl{display:grid;grid-template-columns:64px minmax(0,1fr) 48px;gap:10px;align-items:center}.sl input{width:100%;height:40px;accent-color:var(--c,var(--acc));margin:0}.sl output{font:700 19px "Space Grotesk",sans-serif;text-align:right}
+.who{margin-bottom:14px}.who button[aria-pressed=true],.opts button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:700}
+.dic{background:#f3ead7;color:#2b2620;border-radius:10px;padding:10px 14px;border-left:12px solid #b5651d;margin-bottom:14px}.dic h3{margin:0}.dic p{color:#5d5245;font-size:15px;margin:0}.dic button{min-height:44px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;width:100%;background:#fffaf0;border-color:#cdbf9f;color:#2b2620;text-align:left;margin-top:6px;align-items:center}.dic button:hover{border-color:#2b2620}.dic button b{font-family:var(--mono)}.dic button.seen{border-color:#3e7a4b;box-shadow:inset 0 0 0 1px #3e7a4b}
+.dic.shut{background:#b5651d;border-color:#8a4a12}.dic.shut *{color:#fff}
+.say details{margin:6px 0 0}.say summary{min-height:32px;font-weight:400;font-size:14px}
+.need{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 14px;font-size:15px}#c1 .who{margin-bottom:6px;gap:6px}#c1 .who button{padding:4px 10px}#c1 p.mute{margin:0}.need li::before{content:"○";margin-right:8px;color:var(--mute)}.need li.ok::before{content:"✓";color:var(--ard)}.need li.ok{color:var(--ard)}
+/* 組一行 */
+.parts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:700 clamp(18px,3.2vw,28px)/1.2 var(--mono);margin:4px 0 16px}
+.parts button{font:inherit;min-height:56px;padding:8px 12px;border-width:2px}
+.parts button.seen{border-color:var(--ard)}.parts button[aria-pressed=true]{background:#4a3a22;border-color:var(--acc)}
+.parts .slot{min-width:72px;border-style:dashed;background:var(--bg)}
+.tabs{margin-bottom:14px}.tabs button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#expl{min-height:128px}
+#expl b.t{font:700 22px var(--mono);margin-right:10px}
+input.name{width:100%;max-width:340px;min-height:48px;background:var(--bg);border:2px solid var(--acc);border-radius:8px;padding:4px 12px;font:18px var(--mono)}
+.bins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bins button{line-height:1.35;padding:10px 6px}.bins small{display:block;color:var(--mute)}
+.word{font:700 32px var(--mono);margin:6px 0 12px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:8px 10px 8px 0;border-top:1px solid var(--line);vertical-align:top;font-weight:400}th{color:var(--mute);border:0}td code{font:15px/1.7 var(--mono);white-space:pre}
+/* 編輯器 */
+#ed{position:relative;display:flex;background:var(--deep);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:12px}
+#ed:focus-within{border-color:var(--acc)}
+#gut{position:relative;z-index:1;flex:none;width:38px;padding:10px 10px 10px 0;text-align:right;color:#8f97a3;font:16px/24px var(--mono);white-space:pre;user-select:none}
+#src{flex:1;display:block;resize:none;border:0;outline:0;background:none;padding:10px 10px 14px 0;font:16px/24px var(--mono);white-space:pre;overflow-x:auto;overflow-y:hidden;position:relative}
+#mark{position:absolute;left:0;right:0;height:24px;display:none}#mark.err{background:#7a302a}#mark.run{background:#6b4a1c}
+details{margin-bottom:12px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+summary::before{content:"＋";margin-right:8px;color:var(--acc)}details[open] summary::before{content:"－"}
+.dict{font:15px/1.8 var(--mono)}.dict span{font-family:"Noto Sans TC",sans-serif;color:var(--mute);font-size:14px}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding:14px 0 30px}
+@media(max-width:860px){.grid,.lay{grid-template-columns:minmax(0,1fr)}.lay{grid-template-rows:none}.lay>:first-child{grid-row:auto}#g1{display:flex;flex-direction:column;align-items:stretch;height:auto}#blk{height:430px;flex:none}#cw1 .code{overflow-x:auto}.ttl{margin-bottom:8px}nav{flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr}nav button{padding:4px;font-size:15px}nav button:last-child{grid-column:1/-1}.parts{font-size:16px;gap:3px}.parts button{min-height:48px;padding:6px}.parts .slot{min-width:54px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>認識積木與程式<small>v0.5</small></h1>
+  <nav role="tablist" aria-label="單元">
+    <button role="tab" data-u="1">1 積木變程式</button><button role="tab" data-u="2">2 玩一行程式</button><button role="tab" data-u="3">3 指令字典</button><button role="tab" data-u="4">4 抓錯小測驗</button><button role="tab" data-u="5">5 生活任務</button>
+  </nav>
+  <div class="row" id="bd" role="group" aria-label="選擇控制板"><span class="mute">控制板</span><button data-bd="r4">R4 板</button><button data-bd="uno">舊板 UNO</button></div>
+</div></header>
+<main class="wrap">
+
+<section id="u1">
+  <div class="ttl"><h2 id="h1">積木和程式，是同一件事的兩種寫法</h2><p class="mute" id="h1p">你拼積木，電腦就幫你寫成程式。</p></div>
+  <div id="g1">
+    <div class="box coach" id="c1" aria-live="polite"></div>
+    <div id="blk"><p id="blkMsg">積木載入中…</p></div>
+    <div id="dev1"></div>
+    <div id="cw1"><div class="code" id="code1" aria-label="積木產生的程式"></div><p class="mute" id="note1"></p><div class="box" id="cmpB"><h3>同一塊積木，兩塊板子的寫法</h3><div class="cmp" id="cmp"></div></div></div>
+  </div>
+</section>
+
+<section id="u2" hidden>
+  <div class="ttl"><h2>這一行，就是剛剛讓燈亮的程式</h2><p class="mute">你動哪裡，程式的哪個字就跟著變。</p></div>
+  <div class="grid"><div><div class="box coach" id="c2" aria-live="polite"></div><div id="w2"></div></div><div id="dev2"></div></div>
+</section>
+
+<section id="u3" hidden>
+  <div class="ttl"><h2>每塊板子都有一本指令字典</h2><p class="mute">字典裡寫好每個指令要做什麼，正式名稱叫<b style="color:#fff">函式庫</b>。</p></div>
+  <div class="lay">
+    <div><div class="box coach" id="c3" aria-live="polite"></div><div id="w3"></div></div>
+    <div><div id="dev3"></div><div class="say" id="s3" aria-live="polite"></div></div>
+    <div><div class="code" id="code3"></div></div>
+  </div>
+</section>
+
+<section id="u4" hidden>
+  <div class="ttl"><h2>抓錯小測驗：幫大家把東西修好</h2><p class="mute">先按執行，看哪一行變紅，再選要換成什麼。</p></div>
+  <div class="lay">
+    <div><div class="box coach" id="c4" aria-live="polite"></div><div id="dev4"></div></div>
+    <div>
+      <div class="row" style="margin-bottom:10px"><button class="pri" id="chk">執行看看</button><button id="rst">還原這一題</button></div>
+      <div class="say" id="s4" aria-live="polite"></div>
+    </div>
+    <div>
+      <div id="ed"><div id="mark"></div><div id="gut" aria-hidden="true"></div><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="要修正的程式"></textarea></div>
+      <p class="mute">想自己打字改也可以。</p>
+    </div>
+  </div>
+</section>
+
+<footer><a href="index.html">回 MARC LOM 教學工具站</a>　指令名稱對照官方函式庫：MatrixMiniR4 1.2.6 版、MatrixMini 2.4.7 版。畫面上的轉速只是示意，實車請以測試為準。<br>開發：何政學（新北市立中正國中）　歡迎教學使用，請註明出處</footer>
+</main>
+
+<div id="dev"><svg viewBox="0 0 560 200" role="img" aria-label="示意裝置：控制板、兩顆燈、電風扇、柵欄">
+  <g id="bdG"></g>
+  <circle id="l1" cx="62" cy="62" r="17" fill="#15191d" stroke="#8b929c" stroke-width="2"/><circle id="l2" cx="116" cy="62" r="17" fill="#15191d" stroke="#8b929c" stroke-width="2"/>
+  <g id="wM" fill="none" stroke="#9aa2ad" stroke-width="3"><path d="M164 80H214V160H262"/></g><g id="wS" fill="none" stroke="#9aa2ad" stroke-width="3"><path d="M164 120H190V190H420V166"/></g>
+  <g id="skFan"><path d="M262 100V160M238 164H286" stroke="#d8dbe0" stroke-width="8" stroke-linecap="round"/><circle cx="262" cy="82" r="58" fill="#2a3037" stroke="#d8dbe0" stroke-width="3"/><g class="wh"><g fill="#7cc4f5"><ellipse cx="0" cy="-27" rx="14" ry="25"/><ellipse cx="0" cy="-27" rx="14" ry="25" transform="rotate(120)"/><ellipse cx="0" cy="-27" rx="14" ry="25" transform="rotate(240)"/></g><circle r="9" fill="#f4f4f2"/><circle cy="-44" r="4" fill="#fff"/></g></g>
+  <g id="skJar"><path d="M222 24H302L292 142H232Z" fill="#37424d" stroke="#d8dbe0" stroke-width="3"/><path d="M228 66H296L290 140H234Z" fill="#f08a4b"/><g class="wh" data-at="262 122 .6"><path d="M-44 0Q-20 -16 0 0Q20 16 44 0" stroke="#fff" stroke-width="10" fill="none"/></g><rect x="224" y="142" width="76" height="28" rx="6" fill="#d8dbe0"/></g>
+  <text id="tM" x="262" y="186" text-anchor="middle" fill="#fff" font-size="15">M1 電風扇</text>
+  <g id="skGate"><rect x="408" y="112" width="24" height="56" rx="4" fill="#E8922E"/><path d="M432 126H552" stroke="#555d68" stroke-width="2" stroke-dasharray="4 6"/><g class="sv"><rect x="0" y="-7" width="126" height="14" rx="4" fill="#fff"/><path d="M18-7h18v14H18zM54-7h18v14H54zM90-7h18v14H90z" fill="#d9483b"/><circle r="9" fill="#24282E" stroke="#fff" stroke-width="2"/></g></g>
+  <g id="skCat"><path d="M352 74L362 34L388 58H412L438 34L448 74Z" fill="#fff"/><ellipse cx="400" cy="92" rx="50" ry="42" fill="#fff"/><circle cx="382" cy="86" r="5" fill="#24282E"/><circle cx="418" cy="86" r="5" fill="#24282E"/><path d="M392 102Q396 108 400 102Q404 108 408 102" fill="none" stroke="#24282E" stroke-width="3"/><ellipse cx="400" cy="152" rx="44" ry="28" fill="#fff"/><path d="M366 132H434" stroke="#d9483b" stroke-width="8"/><g class="sv" data-at="440 150"><rect x="-4" y="-12" width="74" height="24" rx="12" fill="#fff" stroke="#c9ced6" stroke-width="2"/><circle cx="62" r="6" fill="#f3b0b0"/></g></g>
+  <text id="tS" x="470" y="186" text-anchor="middle" fill="#fff" font-size="15">RC1 柵欄</text>
+  <g id="skLight"><path d="M360 150V192" stroke="#9aa2ad" stroke-width="10"/><rect x="290" y="14" width="140" height="140" rx="18" fill="#15191d" stroke="#d8dbe0" stroke-width="3"/><circle id="big" cx="360" cy="84" r="56" fill="#15191d"/></g>
+</svg><div class="bar"><button class="pri" id="go">執行</button><button id="halt">停止</button><span id="dsay" aria-live="off">還沒執行</span></div></div>
+
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const KEY = 'codebasics.v2';
+let S = { u: 1, b: 'r4', s: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, done: {} };
+try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.s && o.done) S = { u: clamp(o.u | 0, 1, 5), b: o.b === 'uno' ? 'uno' : 'r4', s: { ...S.s, ...o.s }, done: o.done }; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+/* ===== 字典：名稱取自 MatrixMiniR4 1.2.6 的標頭檔 ===== */
+const DC = ['begin', 'setPPR_RPM', 'setReverse', 'setPower', 'setSpeed', 'rotateFor', 'setFixSpeedPID', 'setRotatePID', 'getCounter', 'getDegrees', 'resetCounter', 'setBrake', 'ChkRotateEnd'];
+const RC = ['begin', 'setHWDir', 'setAngle'], ANY = null;   /* ANY：真的有這個名字，但這一課不檢查裡面 */
+const R4 = { LED: ['begin', 'setColor', 'setBrightness'], Buzzer: ['begin', 'Tone', 'NoTone'], BTN_UP: ['getState'], BTN_DOWN: ['getState'], PWR: ['setBattCell', 'getBattVoltage', 'getBattPercentage'] };
+for (const n of [1, 2, 3, 4]) { R4['M' + n] = DC; R4['RC' + n] = RC; }
+for (const k of ['DriveDC', 'Motion', 'OLED', 'WiFi', 'I2C0', 'I2C1', 'I2C2', 'I2C3', 'I2C4', 'D1', 'D2', 'D3', 'D4', 'A1', 'A2', 'A3', 'Uart', 'PS2', 'Vernier', 'Vision', 'MXMotorCtrl']) R4[k] = ANY;
+/* 舊板 MatrixMini 2.4.7 */
+const UNO = { RGB1: ['setRGB', 'setR', 'setG', 'setB', 'setHSV'], RGB2: ['setRGB', 'setR', 'setG', 'setB', 'setHSV'], BTN1: ['get'], BTN2: ['get'], M1: ['set'], M2: ['set'], RC1: ['set'], RC2: ['set'], RC3: ['set'], RC4: ['set'] };
+for (const k of ['D1', 'D2', 'D3', 'D4', 'A1', 'A2', 'A3', 'I2C1', 'I2C2', 'I2C3', 'I2C4', 'PS2']) UNO[k] = ANY;
+/* 兩塊板子各自的寫法 */
+const BD = {
+  r4: { n: 'R4 板', root: 'MiniR4', h: '#include "MatrixMiniR4.h"', hf: 'MatrixMiniR4.h', cmd: 'setSpeed', init: ['MiniR4.begin();', 'MiniR4.PWR.setBattCell(2);'], mot: (p, v) => `MiniR4.${p}.setSpeed(${v});`, srv: (p, v) => `MiniR4.${p}.setAngle(${v});`, led: (i, r, g, b) => `MiniR4.LED.setColor(${i}, ${r}, ${g}, ${b});` },
+  uno: { n: '舊板 UNO', root: 'Mini', h: '#include <MatrixMini.h>', hf: 'MatrixMini.h', cmd: 'set', init: ['Mini.begin();'], mot: (p, v) => `Mini.${p}.set(${v});`, srv: (p, v) => `Mini.${p}.set(${v});`, led: (i, r, g, b) => `Mini.RGB${i}.setRGB(${r}, ${g}, ${b});` } };
+const W = () => BD[S.b];
+const NARG = { set: [1], setRGB: [3],  setSpeed: [1], setPower: [1], setAngle: [1], setColor: [2, 4], setReverse: [1], setBrake: [1], setBattCell: [1], setBrightness: [2] };
+const KW = new Set('void int long float double bool char if else for while do switch case break continue return true false const static unsigned signed class struct public private new delete this auto short sizeof default enum typedef union goto volatile template typename namespace using operator try catch throw inline extern register virtual friend protected and or not xor'.split(' '));
+const ARD = new Set('setup loop delay millis micros Serial pinMode digitalWrite digitalRead analogRead analogWrite map abs min max constrain random tone noTone HIGH LOW INPUT OUTPUT delayMicroseconds byte word boolean String'.split(' '));
+const near = (w, list) => { const l = w.toLowerCase(); let b = null, bd = 3; for (const k of list) { const t = k.toLowerCase(); if (t === l) return k; if (Math.abs(t.length - l.length) > 2 || l.length < 3) continue; let p = [...Array(t.length + 1).keys()]; for (let i = 1; i <= l.length; i++) { const q = [i]; for (let j = 1; j <= t.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (l[i - 1] !== t[j - 1])); p = q; } if (p[t.length] < bd) { bd = p[t.length]; b = k; } } return b; };
+
+/* ===== 檢查程式：看得懂這一課用到的寫法，其他寫法會直說看不懂 ===== */
+class E extends Error { constructor(line, msg, en) { super(msg); this.line = line; this.en = en; } }
+const FULL = { '；': ';', '（': '(', '）': ')', '，': ',', '｛': '{', '｝': '}', '．': '.', '。': '.', '“': '"', '”': '"', '　': '空白' };
+function lex(src) {
+  const T = [], re = /(\n)|([ \t\r]+)|(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(#[^\n]*)|([A-Za-z_]\w*)|(\d+(?:\.\d+)?)|([{}();,.=+\-*\/<>!&|%])|([\s\S])/gu; let m, line = 1;
+  while ((m = re.exec(src))) {
+    if (m[1]) line++; else if (m[3]) line += m[3].split('\n').length - 1;
+    else if (m[4]) T.push({ k: '#', v: m[4].trim(), line }); else if (m[5]) T.push({ k: 'w', v: m[5], line });
+    else if (m[6]) { if (/[A-Za-z_]/.test(src[re.lastIndex] || '')) throw new E(line, '名字不能用數字開頭。', 'expected unqualified-id before numeric constant'); T.push({ k: 'n', v: m[6], line }); }
+    else if (m[7]) T.push({ k: 'p', v: m[7], line });
+    else if (m[8]) { const f = FULL[m[8]]; throw new E(line, f ? `這裡的「${m[8]}」是中文（全形）符號，程式只認得英文（半形）的 ${f} 。切換成英文輸入法再打一次。` : `程式看不懂「${m[8]}」。名字只用英文字母、數字和底線。`, 'stray … in program'); }
+  }
+  return T;
+}
+function check(src) {
+  const errs = [], notes = [], g = new Map(), fns = new Map(); let T, p = 0, inc = false, old = false, last = 1;
+  const pk = v => T[p] && T[p].v === v, at = () => T[p] ? T[p].line : last;
+  const eat = (v, why) => { if (pk(v)) { last = T[p].line; return T[p++]; } const prev = T[p - 1]; throw new E(prev ? prev.line : 1, why || `這行少了 ${v} 。`, `expected '${v}'` + (T[p] ? ` before '${T[p].v}'` : ' at end of input')); };
+  const semi = () => eat(';', '這行最後少了分號 ; 。分號就像句點，告訴電腦這句講完了。');
+  const undef = (w, line, list) => { const n = near(w, list); errs.push(new E(line, `電腦找不到「${w}」這個名字。` + (n ? `你是不是要寫 ${n}？大小寫和每個字母都要一樣。` : ''), `'${w}' was not declared in this scope`)); };
+  const names = () => [...g.keys(), ...fns.keys()];
+  function newName(t) {
+    if (!t) throw new E(last, '這裡少了一個名字。', 'expected unqualified-id');
+    if (t.k !== 'w') throw new E(t.line, t.k === 'n' ? '名字不能用數字開頭。' : '這裡應該要寫一個名字。', 'expected unqualified-id');
+    if (KW.has(t.v)) throw new E(t.line, `${t.v} 是 C++ 語言自己要用的字，不能拿來當名字。`, `expected unqualified-id before '${t.v}'`);
+    if (ARD.has(t.v) || (t.v === 'MiniR4' && inc) || (t.v === 'Mini' && old)) throw new E(t.line, `${t.v} 已經被定義過了，換一個名字吧。`, `'${t.v}' redeclared as different kind of entity`);
+    if (g.has(t.v) || fns.has(t.v)) throw new E(t.line, `${t.v} 定義了兩次，同一個名字只能定義一次。`, `redefinition of '${t.v}'`);
+    return t.v;
+  }
+  function expr() {
+    const atom = () => {
+      let neg = 1; if (pk('-')) { p++; neg = -1; } const t = T[p];
+      if (!t || t.v === ')' || t.v === ',') throw new E(at(), '括號裡少了數字。', 'expected primary-expression');
+      p++; last = t.line;
+      if (t.k === 'n') { const v = neg * t.v; return () => v; }
+      if (t.v === 'true' || t.v === 'false') { const v = +(t.v === 'true'); return () => v; }
+      if (t.v === '(') { const e = expr(); eat(')'); return () => neg * e(); }
+      if (t.k === 'w') { if (pk('.') || pk('(')) throw new E(t.line, '這一課的檢查器只看得懂括號裡放數字或變數。'); if (!g.has(t.v)) undef(t.v, t.line, names()); return () => neg * (g.get(t.v) || 0); }
+      throw new E(t.line, `括號裡的 ${t.v} 看不懂。`, `expected primary-expression before '${t.v}'`);
+    };
+    let a = atom(); while (T[p] && '+-*'.includes(T[p].v)) { const o = T[p++].v, x = a, b = atom(); a = o === '+' ? () => x() + b() : o === '-' ? () => x() - b() : () => x() * b(); } return a;
+  }
+  function args() { eat('('); const a = []; if (!pk(')')) for (;;) { a.push(expr()); if (pk(',')) p++; else break; } eat(')', '這行少了右括號 ) 。'); return a; }
+  function decl() { p++; const n = newName(T[p]); last = T[p].line; p++; let e = () => 0; if (pk('=')) { p++; e = expr(); } else if (T[p] && T[p].k === 'w' && T[p].line === last) throw new E(last, '名字中間不能有空格。可以用底線，例如 my_fan，或第二個字大寫，例如 myFan。', `expected initializer before '${T[p].v}'`); g.set(n, e()); semi(); }
+  function stmt() {
+    const t = T[p], line = t.line;
+    if (['int', 'long', 'float'].includes(t.v)) { decl(); return null; }
+    if (t.k !== 'w') throw new E(line, `這行開頭的 ${t.v} 看不懂。`, `expected primary-expression before '${t.v}'`);
+    if (KW.has(t.v)) throw new E(line, `${t.v} 是真的 C++ 寫法，但這一課的檢查器還沒學會。請先用這一題給的寫法。`);
+    p++; last = line;
+    if (pk('=')) { p++; const e = expr(); if (!g.has(t.v)) undef(t.v, line, names()); semi(); return { line, op: 'set', run: () => g.set(t.v, e()) }; }
+    const ch = [t.v]; while (pk('.')) { p++; if (!T[p] || T[p].k !== 'w') throw new E(line, '點的後面要接一個名字。', "expected unqualified-id after '.'"); ch.push(T[p++].v); }
+    if (!pk('(')) { if (T[p] && T[p].k === 'w' && T[p].line === line) throw new E(line, `${ch.join('.')} 和 ${T[p].v} 中間少了點 . ，或是多了空格。`, `expected ';' before '${T[p].v}'`); throw new E(line, `${ch.join('.')} 後面少了括號 ( ) 。`, "expected '('"); }
+    const a = args(); semi(); const root = ch[0];
+    if (root === 'MiniR4' || root === 'Mini') {
+      if (root === 'MiniR4' ? !inc : !old) { errs.push(Object.assign(new E(line, root === 'Mini' && inc ? 'Mini 是舊板 UNO 的字。這份程式打開的是 R4 板的字典，裡面叫 MiniR4。' : root === 'MiniR4' && old ? 'MiniR4 是 R4 板的字。這份程式打開的是舊板的字典，裡面叫 Mini。' : `不認識 ${root}。最上面少了 #include 那一行，指令字典還沒打開。`, `'${root}' was not declared in this scope`), { root })); return null; }
+      const LB = root === 'Mini' ? UNO : R4;
+      if (ch.length === 2 && ch[1] === 'begin') return { line, op: 'nop' };
+      if (!Object.hasOwn(LB, ch[1])) { const n = near(ch[1] || '', Object.keys(LB)); errs.push(new E(line, `字典裡沒有「${root}.${ch[1]}」。` + (n ? `你是不是要寫 ${n}？` : ''), `'class ${root === 'Mini' ? 'MatrixMini_' : 'MatrixMiniR4'}' has no member named '${ch[1]}'`)); return null; }
+      const L = LB[ch[1]]; if (L === ANY) { notes.push(`${ch[1]} 是字典裡真的有的字，但這個小畫面不會演出來。`); return { line, op: 'nop' }; }
+      if (ch.length < 3) throw new E(line, `${ch[1]} 後面還要說「做什麼」，例如 .${L.find(x => x.startsWith('set')) || L[0]}( )。`);
+      if (!L.includes(ch[2])) { const n = near(ch[2], L), cl = root === 'Mini' ? (/^M\d/.test(ch[1]) ? 'MiniDC' : /^RC/.test(ch[1]) ? 'MiniRC' : /^RGB/.test(ch[1]) ? 'MiniLED' : 'MiniBTN') : /^M\d/.test(ch[1]) ? `MiniR4DC<${ch[1][1]}>` : /^RC/.test(ch[1]) ? `MiniR4RC<${ch[1][2]}>` : 'MiniR4' + ch[1]; errs.push(new E(line, `字典裡，${ch[1]} 沒有「${ch[2]}」這個指令。` + (n ? `你是不是要寫 ${n}？大小寫也要一樣。` : '要用字典裡有的字。'), `'class ${cl}' has no member named '${ch[2]}'`)); return null; }
+      const N = NARG[ch[2]]; if (N && !N.includes(a.length)) { errs.push(new E(line, `${ch[2]} 的括號裡要放 ${N[N.length - 1]} 個數字，現在有 ${a.length} 個。`, `no matching function for call to '${ch[2]}'`)); return null; }
+      if (root === 'Mini' && ch[2] === 'set') return { line, op: ch[1][0] === 'M' ? 'setSpeed' : 'setAngle', port: ch[1], a };
+      if (ch[2] === 'setRGB') { const k = +ch[1][3]; return { line, op: 'setColor', port: 'LED', a: [() => k, ...a] }; }
+      const known = ['setSpeed', 'setPower', 'setAngle', 'setColor', 'setBrake', 'setReverse', 'setBattCell', 'begin'].includes(ch[2]);
+      if (!known) notes.push(`${ch[2]} 是字典裡真的有的指令，但這個小畫面不會演出來。`);
+      return { line, op: known ? ch[2] : 'nop', port: ch[1], a };
+    }
+    if (root === 'Serial') return { line, op: 'nop' };
+    if (root === 'delay' && ch.length === 1) { if (a.length !== 1) { errs.push(new E(line, 'delay 的括號裡要放 1 個數字。', "too few arguments to function 'delay'")); return null; } return { line, op: 'delay', a }; }
+    if (ch.length === 1 && !ARD.has(root)) return { line, op: 'call', f: root };
+    if (ch.length === 1) throw new E(line, `${root} 是 Arduino 真的有的名字，但這一課的檢查器還沒學會。`);
+    errs.push(new E(line, `電腦找不到「${root}」這個名字。` + (near(root, [...(inc ? ['MiniR4'] : []), ...(old ? ['Mini'] : []), ...names()]) ? `你是不是要寫 ${near(root, [...(inc ? ['MiniR4'] : []), ...(old ? ['Mini'] : []), ...names()])}？大小寫也要一樣。` : ''), `'${root}' was not declared in this scope`)); return null;
+  }
+  try {
+    T = lex(src);
+    while (p < T.length) {
+      const t = T[p];
+      if (t.k === '#') { p++; last = t.line; const m = t.v.match(/^#include\s*["<]([^">]+)[">]$/); if (!m) throw new E(t.line, '#include 後面要接檔名，例如 #include "MatrixMiniR4.h"。', '#include expects "FILENAME" or <FILENAME>');
+        if (m[1] === 'MatrixMiniR4.h') inc = true; else if (m[1] === 'MatrixMini.h') old = true; else if (m[1] !== 'Arduino.h') throw new E(t.line, `找不到 ${m[1]} 這個函式庫。` + (near(m[1], ['MatrixMiniR4.h', 'MatrixMini.h']) ? `檔名是 ${near(m[1], ['MatrixMiniR4.h', 'MatrixMini.h'])}。` : ''), `${m[1]}: No such file or directory`); continue; }
+      if (['int', 'long', 'float'].includes(t.v)) { decl(); continue; }
+      if (t.v === 'void') {
+        p++; const f = T[p]; if (!f || f.k !== 'w') throw new E(t.line, 'void 後面要接名字。'); if (!['setup', 'loop'].includes(f.v)) newName(f); else if (fns.has(f.v)) throw new E(f.line, `${f.v} 寫了兩次。`, `redefinition of 'void ${f.v}()'`);
+        p++; last = f.line; eat('('); eat(')'); eat('{', `${f.v}() 後面少了左大括號 { 。`); const b = []; fns.set(f.v, b);
+        while (!pk('}')) { if (p >= T.length || pk('void')) throw new E(f.line, `${f.v}() 少了最後的右大括號 } 。`, "expected '}' at end of input"); const s = stmt(); if (s) b.push(s); } last = T[p].line; p++; continue;
+      }
+      throw new E(t.line, '這行要放在 setup 或 loop 的大括號 { } 裡面。', `'${t.v}' does not name a type`);
+    }
+    for (const [, b] of fns) for (const s of b) if (s.op === 'call' && !fns.has(s.f)) undef(s.f, s.line, [...fns.keys(), 'delay']);
+    for (const n of ['setup', 'loop']) if (!fns.has(n) && !errs.length) throw new E(last, `少了 void ${n}() { }。Arduino 程式一定要有 setup 和 loop。`, `undefined reference to '${n}'`);
+  } catch (e) { if (!(e instanceof E)) throw e; errs.push(e); }
+  errs.sort((a, b) => a.line - b.line);
+  return { errs, notes, fns, g };
+}
+
+/* ===== 上色：照「名字是誰定義的」分顏色 ===== */
+function paint(line, own, inc) {
+  let prev = '', lib = false, okRoot = false;
+  return line.replace(/(\/\/.*$)|(#include)(\s*)(["<][^">]*[">])|([A-Za-z_]\w*)|([^A-Za-z_#\/]+|.)/g, (m, c, i, sp, f, w, o) => {
+    if (c) return `<span class="cm">${esc(c)}</span>`; if (i) return `<span class="cpp">${i}</span>${sp}<span class="lib">${esc(f)}</span>`;
+    if (o) { prev = o; return esc(o); }
+    let k; if (prev.endsWith('.') && lib !== false) k = lib; else { k = w === 'MiniR4' || w === 'Mini' ? 'lib' : KW.has(w) ? 'cpp' : ARD.has(w) ? 'ard' : own.has(w) ? 'own' : 'bad'; lib = k === 'lib' || k === 'ard' ? k : false; }
+    if (k === 'lib') { if (w === 'MiniR4' || w === 'Mini') okRoot = inc.has(w); if (!okRoot) k = 'bad'; } prev = w; return `<span class="${k}">${esc(w)}</span>`;
+  });
+}
+function showCode(el, src, o = {}) {
+  const own = new Set([...src.matchAll(/(?:int|void)\s+([A-Za-z_]\w*)/g)].map(m => m[1]).filter(n => !ARD.has(n) && !KW.has(n))), inc = new Set(Object.values(BD).filter(b => src.includes(b.h)).map(b => b.root)), err = new Set(o.err || []);
+  el.innerHTML = src.split('\n').map((l, i) => `<div class="ln${err.has(i + 1) ? ' err' : ''}${o.click && o.click[i + 1] ? ' click' : ''}" data-n="${i + 1}"${o.click && o.click[i + 1] ? ' role="button" tabindex="0"' : ''}><i>${i + 1}</i><span>${paint(l, own, inc) || ' '}</span></div>`).join('');
+  if (o.bad) for (const s of el.querySelectorAll('span.lib')) if (s.textContent === o.bad) s.className = 'bad';
+}
+const mark = (el, cls, n) => { for (const d of el.querySelectorAll('.ln.' + cls)) d.classList.remove(cls); if (n) { const d = el.querySelector(`[data-n="${n}"]`); if (d) { d.classList.add(cls); const a = d.offsetTop - el.offsetTop, h = el.clientHeight; if (el.scrollHeight > h && (a < el.scrollTop || a + 24 > el.scrollTop + h)) el.scrollTop = a - h / 2; } } };
+
+/* ===== 小裝置 ===== */
+const D = { m: 0, rot: 0, sv: 0, svT: 0, l: [null, null], rev: 1 };
+let R = null, lastT = 0; const WH = document.querySelectorAll('.wh'), SV = document.querySelectorAll('.sv');
+/* 兩塊控制板的示意圖（外型簡化，不是實際插孔位置） */
+const pins = (x, y, n, dx, dy, c) => Array.from({ length: n }, (_, i) => `<rect x="${x + i * dx}" y="${y + i * dy}" width="9" height="9" rx="1" fill="${c}"/>`).join('');
+const BSVG = {
+  r4: `<rect x="10" y="14" width="158" height="172" rx="8" fill="#15807b"/>${[30, 60, 90, 120, 150, 172].map(y => `<circle cx="18" cy="${y}" r="4" fill="#33393f"/><circle cx="160" cy="${y}" r="4" fill="#33393f"/>`).join('')}<rect x="27" y="10" width="124" height="180" rx="8" fill="#f4f6f6"/>${pins(50, 18, 4, 23, 0, '#4a515b')}${pins(32, 92, 4, 0, 18, '#4a515b')}${pins(137, 92, 4, 0, 18, '#4a515b')}<text x="89" y="118" text-anchor="middle" fill="#15807b" font-size="20" font-weight="700">R4 板</text><rect x="62" y="140" width="54" height="24" rx="3" fill="#15191d"/><text x="89" y="157" text-anchor="middle" fill="#7cc4f5" font-size="12">R4</text>`,
+  uno: `<path d="M14 28h136l14 14v130h-150z" fill="#234a9c" stroke="#16306a" stroke-width="3"/><rect x="2" y="44" width="30" height="34" rx="2" fill="#c7ccd2"/><rect x="4" y="128" width="26" height="28" rx="2" fill="#15191d"/>${pins(46, 32, 9, 12, 0, '#15191d')}${pins(58, 158, 8, 12, 0, '#15191d')}<text x="92" y="118" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">舊板 UNO</text><rect x="62" y="130" width="60" height="18" rx="2" fill="#15191d"/>` };
+const SKIN = { all: ['skFan', 'tM', 'wM', 'skGate', 'tS', 'wS'], light: ['skLight'], fan: ['skFan', 'tM', 'wM'], gate: ['skGate', 'tS', 'wS'], jar: ['skJar', 'tM', 'wM'], cat: ['skCat', 'tS', 'wS'] };
+function skin(k, bd = S.b) { for (const id of ['skFan', 'skJar', 'tM', 'wM', 'skGate', 'skCat', 'tS', 'wS', 'skLight']) $(id).style.display = SKIN[k].includes(id) ? '' : 'none'; $('tM').textContent = k === 'jar' ? 'M1 果汁機' : 'M1 電風扇'; $('tS').textContent = k === 'cat' ? 'RC1 招財貓的手' : 'RC1 柵欄'; $('tS').setAttribute('x', k === 'cat' ? 270 : 470); $('tS').setAttribute('y', k === 'cat' ? 100 : 186); $('bdG').innerHTML = BSVG[bd]; }
+const rgb = a => a && a.some(v => v > 0) ? `rgb(${a.map(v => clamp(v, 0, 255)).join()})` : '#15191d';
+function drawDev() { for (const g of WH) { const [x, y, k] = (g.dataset.at || '262 82 1').split(' '); g.setAttribute('transform', `translate(${x} ${y}) scale(1 ${k}) rotate(${g.dataset.at ? 0 : D.rot % 360}) ${g.dataset.at ? `scale(${Math.cos(D.rot * Math.PI / 180).toFixed(3)} 1)` : ''}`); } for (const g of SV) g.setAttribute('transform', `translate(${g.dataset.at || '420 126'}) rotate(${-D.sv})`); $('big').setAttribute('fill', rgb(D.l[0])); $('l1').setAttribute('fill', rgb(D.l[0])); $('l2').setAttribute('fill', rgb(D.l[1])); }
+function resetDev() { Object.assign(D, { m: 0, sv: 0, svT: 0, l: [null, null], rev: 1 }); drawDev(); }
+function* exec(c, name, depth = 0) {
+  if (depth > 20) return;
+  for (const s of c.fns.get(name)) {
+    const v = (s.a || []).map(f => f()); let text = '';
+    if (s.op === 'call') { yield { line: s.line, ms: 0 }; yield* exec(c, s.f, depth + 1); continue; }
+    if (s.op === 'set') s.run();
+    if (s.op === 'setSpeed' || s.op === 'setPower') { if (s.port === 'M1') D.m = clamp(v[0], -100, 100); text = `${s.port} 馬達，速度 ${v[0]}`; }
+    if (s.op === 'setBrake') { if (s.port === 'M1') D.m = 0; text = `${s.port} 馬達停住`; }
+    if (s.op === 'setReverse' && s.port === 'M1') D.rev = v[0] ? -1 : 1;
+    if (s.op === 'setAngle') { if (s.port === 'RC1') D.svT = clamp(v[0], 0, 180); text = `${s.port} 轉到 ${v[0]} 度`; }
+    if (s.op === 'setColor') { const q = v.length === 4 ? v.slice(1) : [v[1] >> 16 & 255, v[1] >> 8 & 255, v[1] & 255]; if (v[0] === 1 || v[0] === 2) D.l[v[0] - 1] = q; text = `燈 ${v[0]} 換顏色`; }
+    if (s.op === 'delay') text = `等 ${v[0]} 毫秒（${v[0] / 1000} 秒）`;
+    yield { line: s.line, ms: s.op === 'delay' ? Math.max(0, v[0]) : 0, text, ev: ['nop', 'set', 'setBattCell'].includes(s.op) ? null : [s.op, s.port, ...v] };
+  }
+}
+function* whole(c) { yield* exec(c, 'setup'); if (!c.fns.get('loop').length) return; for (;;) { yield* exec(c, 'loop'); yield { ms: 1, lap: 1 }; } }
+function run(src, onLine) { stop('開始'); const c = check(src); if (c.errs.length) return c; resetDev(); R = { g: whole(c), wait: 0, onLine }; $('go').textContent = '重新執行'; kick(); return c; }
+function stop(msg = '停止了') { if (R && R.onLine) R.onLine(0); R = null; resetDev(); $('dsay').textContent = msg; $('go').textContent = '執行'; }
+let raf = 0; const kick = () => { if (!raf) { lastT = 0; raf = requestAnimationFrame(frame); } };
+function frame(t) {
+  const dt = lastT ? Math.min(t - lastT, 100) : 0; lastT = t; raf = 0;
+  if (R) { R.wait -= dt; let n = 0; while (R && R.wait <= 0 && n++ < 60) { const x = R.g.next(); if (x.done) { R.onLine && R.onLine(0); R = null; $('go').textContent = '重新執行'; $('dsay').textContent = D.m ? '程式做完了，但沒有人叫馬達停，所以它還在轉。' : '程式做完了'; break; } const s = x.value; if (s.text) $('dsay').textContent = s.text; if (s.line && R.onLine) R.onLine(s.line); if (s.ms) { R.wait = Math.max(R.wait, -50) + s.ms; } } if (R && n >= 60) R.wait = 0; }
+  D.rot += D.m * D.rev * 1.105 * 6 * dt / 1000; const d = D.svT - D.sv, st = 0.6 * dt; D.sv += Math.abs(d) < st ? d : Math.sign(d) * st; drawDev();
+  if (R || D.m || Math.abs(D.svT - D.sv) > 0.1) raf = requestAnimationFrame(frame);
+}
+/* 不用動畫，直接算出程式會做哪些事，用來對答案（setup 加 loop 一圈） */
+function trace(c) { const keep = { ...D, l: [...D.l] }, g0 = new Map(c.g), ev = []; for (const s of exec(c, 'setup')) s.ev && ev.push(s.ev.join()); for (const s of exec(c, 'loop')) s.ev && ev.push(s.ev.join()); Object.assign(D, keep); c.g.clear(); for (const [k, v] of g0) c.g.set(k, v); return ev.join(' '); }
+
+/* ===== 單元一：積木 ===== */
+let ws = null, src1 = '', line2blk = {}, blk2line = {}, seen1 = {}, num0 = null;
+const stack = b => { const a = []; while (b) { a.push(b); b = b.getNextBlock(); } return a; };
+const blkCode = (b, B = W()) => { const f = n => b.getFieldValue(n); return b.type === 'mot' ? B.mot(f('P'), f('V')) : b.type === 'srv' ? B.srv(f('P'), f('V')) : b.type === 'led' ? B.led(f('P'), f('R'), f('G'), f('B')) : `delay(${f('V')});`; };
+function cmp1() { const b = (curB && ws.getBlockById(curB)) || ws.getBlocksByType('mot')[0]; $('cmp').innerHTML = b && b.type !== 'prog' ? Object.values(BD).map(B => `<span>${B.n}</span><code>${paint(blkCode(b, B), new Set(), new Set([B.root]))}</code>`).join('') : '<span>點一塊積木看看</span>'; }
+let curB = '';
+function sync() {
+  const pr = ws.getBlocksByType('prog')[0], out = [W().h, '', 'void setup()', '{', ...W().init.map(l => '  ' + l)], pre = out.length; line2blk = {}; blk2line = {};
+  const put = b => { out.push('  ' + blkCode(b)); line2blk[out.length] = b.id; blk2line[b.id] = out.length; };
+  const A = stack(pr.getInputTargetBlock('SETUP')), B = stack(pr.getInputTargetBlock('LOOP')); A.forEach(put); out.push('}', '', 'void loop()', '{'); B.forEach(put); out.push('}'); src1 = out.join('\n');
+  showCode($('code1'), src1, { click: line2blk });
+  const lone = ws.getTopBlocks().filter(b => b.type !== 'prog').length; $('note1').textContent = lone ? `有 ${lone} 組積木沒接上，所以沒有變成程式，也不會執行。` : `第 1 到 ${pre} 行是開機準備，由最外面那塊「初始化」積木產生。`;
+  const n = {}; for (const b of ws.getAllBlocks()) if (b.type !== 'prog') n[b.id] = ['V', 'R', 'G', 'B'].map(k => b.getFieldValue(k)).join(); if (num0 && Object.keys(n).some(k => k in num0 && n[k] !== num0[k])) seen1.num = 1; num0 = n;   /* 改哪一塊的數字都算 */
+  if (A.some(b => b.type === 'led') || B.some(b => b.type === 'led')) seen1.led = 1; const LB = B.filter(b => b.type === 'led'), nw = B.filter(b => b.type === 'wait').length, off = LB.some(b => ['R', 'G', 'B'].every(k => +b.getFieldValue(k) === 0)), on = LB.some(b => ['R', 'G', 'B'].some(k => +b.getFieldValue(k) > 0)); seen1.blinkReady = off && on && nw >= 2; loose = lone; blinkSay = `循環裡現在有：亮的燈 ${on ? '✓' : '還沒有'}，關掉的燈（都填 0）${off ? '✓' : '還沒有'}，等待 ${Math.min(nw, 2)}/2${seen1.blinkReady ? '。都齊了，按「執行」。' : ''}`;
+  $('cmpB').hidden = S.u !== 1 || S.s[1] !== 6; cmp1(); tick1();
+}
+function initBlk() {
+  const pf = (t, v) => ({ type: 'field_dropdown', name: 'P', options: t.map(x => Array.isArray(x) ? x : [x, x]) }), num = (name, value, min, max) => ({ type: 'field_number', name, value, min, max, precision: 1 }), st = { previousStatement: null, nextStatement: null, inputsInline: true };
+  Blockly.defineBlocksWithJsonArray([
+    { type: 'prog', message0: '初始化 %1 設置 %2 循環 %3', args0: [{ type: 'input_dummy' }, { type: 'input_statement', name: 'SETUP' }, { type: 'input_statement', name: 'LOOP' }], colour: '#2f6fe0', tooltip: '設置：開機只做一次。循環：一直重複。' },
+    { type: 'led', message0: 'RGB LED %1 R: %2 G: %3 B: %4', args0: [pf([['LED1', '1'], ['LED2', '2']]), num('R', 255, 0, 255), num('G', 0, 0, 255), num('B', 0, 0, 255)], colour: '#7f56d9', ...st },
+    { type: 'mot', message0: '直流馬達 %1 速度 %2', args0: [pf(['M1', 'M2']), num('V', 50, -100, 100)], colour: '#2f6fe0', ...st },
+    { type: 'srv', message0: '伺服馬達 %1 轉動至角度 %2', args0: [pf(['RC1', 'RC2', 'RC3', 'RC4']), num('V', 90, 0, 180)], colour: '#2f6fe0', ...st },
+    { type: 'wait', message0: '等待 %1 毫秒', args0: [num('V', 1000, 0, 60000)], colour: '#b56a0c', ...st }]);
+  const small = innerWidth < 861, b = type => ({ kind: 'block', type });
+  const theme = Blockly.Theme.defineTheme('cb', { base: Blockly.Themes.Classic, componentStyles: { workspaceBackgroundColour: '#1b1e23', flyoutBackgroundColour: '#343a43', flyoutForegroundColour: '#fff', flyoutOpacity: 1, scrollbarColour: '#5b6370', insertionMarkerColour: '#fff', insertionMarkerOpacity: .35 } });
+  $('blkMsg').remove(); Blockly.Scrollbar.scrollbarThickness = 8;
+  ws = Blockly.inject('blk', { toolbox: { kind: 'flyoutToolbox', contents: ['mot', 'wait', 'led', 'srv'].map(b) }, horizontalLayout: true, theme, renderer: 'zelos', trashcan: false, sounds: false, zoom: { controls: false, wheel: false, pinch: true, startScale: small ? .62 : .7 }, move: { scrollbars: { horizontal: false, vertical: true }, drag: true, wheel: !small } });
+  Object.assign(Blockly.config, { snapRadius: 60, connectingSnapRadius: 80 });   /* 放寬吸附距離，差一點也接得上 */
+  const fly = ws.getFlyout(); fly.dragAngleRange_ = 180;   /* 清單不用捲動，往哪個方向拖都算把積木拖出來 */
+  /* Blockly 的橫式清單只有一排，放不下要捲；這裡改成自動換行，四塊都看得到 */
+  fly.reflowInternal_ = function () {
+    const s = this.workspace_.scale = this.targetWorkspace.scale, W = $('blk').clientWidth / s - 12; let x = 12, y = 10, h = 0;
+    for (const b of this.workspace_.getTopBlocks(false).sort((a, c) => order1.indexOf(a.type) - order1.indexOf(c.type))) { const z = b.getHeightWidth(), p = b.getRelativeToSurfaceXY(); if (x > 12 && x + z.width > W) { x = 12; y += h + 10; h = 0; } b.moveBy(x - p.x, y - p.y); x += z.width + 16; h = Math.max(h, z.height); const q = this.rectMap_ && this.rectMap_.get(b); if (q) this.moveRectToBlock_(q, b); }
+    const H = Math.round((y + h + 14) * s); if (this.height_ !== H) { this.height_ = H; this.position(); this.targetWorkspace.resizeContents(); this.targetWorkspace.recordDragTargets(); Blockly.svgResize(this.targetWorkspace); }
+  };
+  flyout(['mot', 'wait', 'srv', 'led']);
+  fly.getWorkspace().addChangeListener(e => { if (e.type === Blockly.Events.CLICK && e.targetType === 'block') { let b = fly.getWorkspace().getBlockById(e.blockId); if (b) addNew(b.getRootBlock().type); } });
+  /* 點到已經選取的積木時 Blockly 不會再通知，所以自己補一次 */
+  $('blk').addEventListener('pointerup', () => setTimeout(() => { const s = Blockly.common.getSelected(), n = s && s.workspace === ws && blk2line[s.id]; if (n && !ws.isDragging()) { curB = s.id; cmp1(); mark($('code1'), 'sel', n); seen1.blk = 1; tick1(); } }, 60));
+  S.u === 5 ? loadEmpty() : loadStart(); window.__ws = ws;
+  ws.addChangeListener(e => { if (e.type === Blockly.Events.SELECTED) { const n = blk2line[e.newElementId]; if (n) { curB = e.newElementId; cmp1(); } mark($('code1'), 'sel', n); if (n && !pickByCode) { seen1.blk = 1; tick1(); } return; } if (e.isUiEvent || ws.isDragging()) return; if (R && (S.u === 1 || S.u === 5)) stop('程式改過了，再按一次執行'); sync(); });
+}
+/* 換積木清單的順序。清單裡的數字不能改，這樣點到數字也算點積木 */
+let order1 = [];
+function flyout(order) { order1 = order; ws.updateToolbox({ kind: 'flyoutToolbox', contents: order.map(type => ({ kind: 'block', type })) }); for (const b of ws.getFlyout().getWorkspace().getAllBlocks()) for (const i of b.inputList) for (const f of i.fieldRow) f.setEnabled(false); ws.getFlyout().reflowInternal_(); }
+const home = () => { ws.scroll(0, 0); };
+addEventListener('resize', () => { if (ws) { ws.getFlyout().reflowInternal_(); Blockly.svgResize(ws); } });
+function loadEmpty() { const k = M5[S.s[5]].blk; flyout([k, 'wait', ...['mot', 'led', 'srv'].filter(x => x !== k)]); num0 = null; Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks: [{ type: 'prog', x: 20, y: 20, deletable: false }] } }, ws); home(); sync(); }
+function loadStart() { flyout(['mot', 'wait', 'srv', 'led']);
+  const c = (type, V, next) => ({ type, fields: type === 'mot' ? { P: 'M1', V } : { V }, ...(next ? { next: { block: next } } : {}) });
+  num0 = null; Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks: [{ type: 'prog', x: 20, y: 20, deletable: false, inputs: { SETUP: { block: c('mot', 50, c('wait', 2000, c('mot', 0))) } } }] } }, ws); home(); sync();
+}
+let pickByCode = false;
+function pickLine(n) { const id = line2blk[n]; if (!id || !ws) return; pickByCode = true; const b = ws.getBlockById(id); if (Blockly.common.getSelected() && Blockly.common.getSelected() !== b) Blockly.common.getSelected().unselect(); b.select(); ws.centerOnBlock(id); mark($('code1'), 'sel', n); setTimeout(() => pickByCode = false, 80); seen1.code = 1; tick1(); }
+$('code1').addEventListener('click', e => { const d = e.target.closest('.ln.click'); if (d) pickLine(+d.dataset.n); });
+$('code1').addEventListener('keydown', e => { const d = e.target.closest('.ln.click'); if (d && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickLine(+d.dataset.n); } });
+const C1 = [
+  { t: '先按「執行」，看電風扇怎麼動。它接在 M1，是一顆馬達。', k: 'run', w: '積木從上往下，一塊做完才做下一塊。程式也是一行一行往下做，做到哪一行就亮哪一行。' },
+  { t: '點一塊「直流馬達」積木，看程式哪一行亮起來。', k: 'blk', w: '一塊積木就是一行程式。你拼的是積木，電腦看的是那一行字。' },
+  { t: '反過來：點程式裡的 delay(2000); 這一行，看是哪一塊積木。', k: 'code', w: 'delay 就是「等待」，2000 是毫秒，等於 2 秒。' },
+  { t: '點積木裡的白色數字，改成別的，看程式跟著變。例如把馬達速度 50 改成 80。', k: 'num', w: '積木裡的數字，就是程式括號裡的數字。改速度，馬達轉得不一樣快；改等待，轉的時間不一樣長。速度填負數會反方向轉。再按一次執行看看。' },
+  { t: '點一下積木清單裡紫色的「RGB LED」，把它加進「設置」。也可以按住它，拖到「設置」裡再放手。', k: 'led', w: '程式多了一行控制燈的程式。R、G、B 是紅、綠、藍，各填 0 到 255。' },
+  { t: '做一顆閃燈：依序點「RGB LED、等待、RGB LED、等待」，它們會接到「循環」裡。把第二塊燈的三個數字都改成 0，再按「執行」。', k: 'blink', w: '「設置」是 setup，開機只做一次；「循環」是 loop，會一直重複。要一直閃，就要放在循環裡。' },
+  { t: '換一塊控制板，看圖、積木、程式，哪個變了？', k: 'board', w: '圖換了，積木沒變，但程式裡的字變了（閃一下的那些）。因為每塊板子都附一本自己的「指令字典」，兩本用的字不一樣。等一下第 3 單元會打開來看。' }];
+let loose = 0, blinkSay = '';
+const extra1 = () => (loose ? `<div class="say err row"><span>有積木還沒接上，所以不算數。</span><button data-x="join">幫我接上</button></div>` : '') + (S.s[1] === 5 && !okk(1, 5) ? `<div class="say">${blinkSay}</div>` : '') + (S.s[1] === 6 ? `<div class="row boards">${['r4', 'uno'].map(k => `<button data-board="${k}" aria-pressed="${S.b === k}"><svg viewBox="0 4 172 190" aria-hidden="true">${BSVG[k]}</svg>${BD[k].n}</button>`).join('')}</div>` : '');
+function tick1() { if (S.u === 5) { draw5(); return; } if (seen1[C1[S.s[1]].k]) finish(1, C1); else if (S.u === 1) coach(1, C1); }
+/* 接到最後面：第 6 步接到「循環」，其他時候接到「設置」 */
+function addTo(b) { const pr = ws.getBlocksByType('prog')[0], name = (S.u === 5 ? M5[S.s[5]].at : S.s[1] === 5 ? 'LOOP' : 'SETUP'), a = stack(pr.getInputTargetBlock(name)), c = a.length ? a[a.length - 1].nextConnection : pr.getInput(name).connection; c.connect(b.previousConnection); }
+function addNew(type) { Blockly.Events.setGroup(true); const b = ws.newBlock(type); b.initSvg(); b.render(); addTo(b); b.select(); Blockly.Events.setGroup(false); }
+function joinAll() { for (const b of ws.getTopBlocks(true)) if (b.type !== 'prog') addTo(b); }
+
+/* ===== 共用的步驟框 ===== */
+const okk = (u, i) => !!S.done[u + '-' + i];
+function finish(u, L) { const k = u + '-' + S.s[u]; if (!S.done[k]) { S.done[k] = 1; save(); navs(); } if (S.u === u) coach(u, L); }
+function coach(u, L) {
+  const extra = u === 1 ? extra1() : '';
+  const i = S.s[u], s = L[i], ok = okk(u, i), end = i === L.length - 1;
+  const html = `<div class="top"><small>第 ${i + 1} 步，共 ${L.length} 步${ok ? '，完成' : ''}</small><div class="row">${u === 1 ? '<button data-x="reset">積木重來</button>' : ''}${i ? '<button data-x="back">上一步</button>' : ''}${!end ? `<button data-x="next" class="${ok ? 'pri' : ''}">${ok ? '下一步' : '先跳過'}</button>` : `<button data-x="unit" class="${ok ? 'pri' : ''}">下一單元</button>`}</div></div><p class="big">${s.t}</p>${extra}${ok && s.w ? `<div class="why">${s.w}</div>` : ''}`;
+  const el = $('c' + u); if (el.__h !== html) { el.innerHTML = html; el.__h = html; }
+}
+for (const u of [1, 2, 3]) $('c' + u).addEventListener('click', e => {
+  const bb = e.target.closest('[data-board]'); if (bb) { setBoard(bb.dataset.board); return; }
+  if (u === 1 && S.u === 5) { click5(e); return; }
+  const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x;
+  if (x === 'join') { joinAll(); return; }
+  if (x === 'reset') { stop('還沒執行'); seen1 = {}; if (ws) loadStart(); return; }
+  if (x === 'unit') { go(u + 1); scrollTo(0, 0); return; }
+  S.s[u] += x === 'next' ? 1 : -1; save(); if (u === 1) seen1 = { led: 0 }; if (u === 1 && ws) { num0 = null; sync(); } stop('還沒執行'); show();
+});
+
+/* ===== 單元二：玩一行程式（動哪裡，程式哪個字跟著變） ===== */
+const GR = { h: '教室好熱，讓電風扇用速度 80 轉。', g: '車子來了，讓柵欄抬到 90 度。' };
+const C2 = [
+  { t: '拉一拉紅、綠、藍，調出你想要的夜燈顏色。', w: '你拉哪一個，括號裡的哪個數字就跟著變。括號裡放的就是「多少」。' },
+  { t: '改成點亮第 2 顆燈，看這行哪裡變了。', w: '只有「哪顆燈」那裡變了，其他都一樣。想改什麼，就只要改那個地方。' },
+  { t: '換成控制電風扇，再換成柵欄。哪些字變了？哪些沒變？', w: '板子的名字沒變，因為還是同一塊板子。變的是「控制誰」和「做什麼」。' },
+  { t: `換你寫一行：${GR.h}`, w: '電風扇真的轉了。這一行就是你寫的。' },
+  { t: `再寫一行：${GR.g}`, w: '以後看到一行程式，就照這個順序看：哪塊板子、控制誰、做什麼、多少。' }];
+let u2 = { k: 'led', n: 1, r: 255, g: 0, b: 0, v: 80, a: 90, chg: [], seen: {}, fill: [] };
+const parts2 = () => { const u = S.b === 'uno', B = W().root;
+  return u2.k === 'led' ? (u ? [[B, '板子', 'lib'], '.', ['RGB' + u2.n, '第幾顆燈', 'lib'], '.', ['setRGB', '設定顏色', 'lib'], '(', [u2.r, '紅'], ',', [u2.g, '綠'], ',', [u2.b, '藍'], ');'] : [[B, '板子', 'lib'], '.', ['LED', '燈', 'lib'], '.', ['setColor', '設定顏色', 'lib'], '(', [u2.n, '第幾顆'], ',', [u2.r, '紅'], ',', [u2.g, '綠'], ',', [u2.b, '藍'], ');'])
+    : u2.k === 'fan' ? [[B, '板子', 'lib'], '.', ['M1', '電風扇', 'lib'], '.', [u ? 'set' : 'setSpeed', '設定速度', 'lib'], '(', [u2.v, '多快'], ');'] : [[B, '板子', 'lib'], '.', ['RC1', '柵欄', 'lib'], '.', [u ? 'set' : 'setAngle', '設定角度', 'lib'], '(', [u2.a, '幾度'], ');']; };
+function live2() { D.l = [null, null]; if (u2.k === 'led') D.l[u2.n - 1] = [u2.r, u2.g, u2.b]; D.m = u2.k === 'fan' ? u2.v : 0; D.rev = 1; D.svT = u2.k === 'gate' ? u2.a : 0; drawDev(); kick(); $('dsay').textContent = '拉動滑桿，這裡會馬上跟著動。'; }
+const line2 = () => `<div class="line">${parts2().map((x, i) => typeof x === 'string' ? `<span>${x}</span>` : `<span><span class="k ${x[2] || 'own'}${u2.chg.includes(i) ? ' chg' : ''}">${x[0]}</span><small>${x[1]}</small></span>`).join('')}</div>`;
+const sl2 = (k, n, lo, hi, c = '') => `<label class="sl" style="--c:${c}"><span>${n}</span><input type="range" id="r_${k}" data-k="${k}" min="${lo}" max="${hi}" value="${u2[k]}"><output id="o_${k}">${u2[k]}</output></label>`;
+function change2(f) { const a = parts2(); f(); const b = parts2(); u2.chg = b.map((x, i) => typeof x !== 'string' && (!a[i] || a[i][0] !== x[0]) ? i : -1).filter(i => i >= 0); }
+const PIECE = { r4: { root: 'MiniR4', fan: 'setSpeed', gate: 'setAngle' }, uno: { root: 'Mini', fan: 'set', gate: 'set' } };
+const build2 = () => { const P = PIECE[S.b], f = S.s[2] === 3, lamp = S.b === 'r4' ? 'setColor' : 'setRGB';
+  return { a: f ? [P.root, 'M1', P.fan, '80'] : [P.root, 'RC1', P.gate, '90'], o: [...new Set(f ? ['M1', '80', P.fan, 'RC1', P.root, lamp] : [P.gate, 'M1', '90', P.root, lamp, 'RC1'])],
+    d: { RC1: '電風扇插在 M1，RC1 是柵欄。', M1: '柵欄插在 RC1，M1 是電風扇。', [lamp]: `${lamp} 是設定燈的顏色，這次不是要開燈。` } }; };
+function draw2() {
+  const i = S.s[2], el = $('w2'); coach(2, C2); skin('all');
+  if (i < 3) {
+    if (i < 2 && u2.k !== 'led') { u2.k = 'led'; u2.chg = []; }
+    el.innerHTML = (i === 2 ? `<div class="row who">${[['led', '燈'], ['fan', '電風扇'], ['gate', '柵欄']].map(([k, n]) => `<button data-who="${k}" aria-pressed="${u2.k === k}">${n}</button>`).join('')}</div>` : '') + `<div id="ln2">${line2()}</div><div class="box">` + (u2.k === 'led' ? (i ? `<div class="row who">${[1, 2].map(n => `<button data-n="${n}" aria-pressed="${u2.n === n}">第 ${n} 顆燈</button>`).join('')}</div>` : '') + sl2('r', '紅', 0, 255, '#ff5b4d') + sl2('g', '綠', 0, 255, '#4fd06a') + sl2('b', '藍', 0, 255, '#5aa7ff') : u2.k === 'fan' ? sl2('v', '多快', -100, 100) + '<p class="mute" style="margin:4px 0 0">拉到負的試試看。</p>' : sl2('a', '幾度', 0, 180)) + '</div>';
+    live2(); return;
+  }
+  const B = build2(), f = u2.fill, full = [0, 1, 2, 3].every(j => f[j]), bad = full ? [0, 1, 2, 3].filter(j => f[j] !== B.a[j]) : [];
+  const sl = j => `<button class="slot" data-s="${j}">${f[j] || ['板子', '控制誰', '做什麼', '多少'][j]}</button>`;
+  el.innerHTML = `<div class="parts">${sl(0)}<span>.</span>${sl(1)}<span>.</span>${sl(2)}<span>(</span>${sl(3)}<span>);</span></div><div class="row" style="margin-bottom:14px">${B.o.map(o => `<button data-o="${o}" style="font-family:var(--mono)"${f.includes(o) ? ' disabled' : ''}>${o}</button>`).join('')}</div><div class="say ${full ? bad.length ? 'err' : 'ok' : ''}">${!full ? '照順序點下面的字，會自己放進格子。放錯了，點格子就能拿掉。' : bad.length ? bad.map(j => B.a.includes(f[j]) ? `「${f[j]}」放錯格子了。` : B.d[f[j]]).join('<br>') : '成功，看裝置動起來了。'}</div>`;
+  D.l = [null, null]; D.m = full && !bad.length && i === 3 ? 80 : 0; D.svT = full && !bad.length && i === 4 ? 90 : 0; drawDev(); kick(); $('dsay').textContent = full && !bad.length ? '照你寫的動了' : '寫好就會動';
+  if (full && !bad.length && !okk(2, i)) finish(2, C2);
+}
+$('w2').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; change2(() => u2[k] = +e.target.value); $('o_' + k).textContent = u2[k]; $('ln2').innerHTML = line2(); live2(); if (S.s[2] === 0) finish(2, C2); });
+$('w2').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.n) { change2(() => u2.n = +d.n); if (u2.n === 2 && S.s[2] === 1) finish(2, C2); }
+  if (d.who) { change2(() => u2.k = d.who); u2.seen[d.who] = 1; if (u2.seen.fan && u2.seen.gate) finish(2, C2); }
+  if (d.s) u2.fill[+d.s] = null; if (d.o) { const j = [0, 1, 2, 3].find(j => !u2.fill[j]); if (j !== undefined) u2.fill[j] = d.o; }
+  draw2();
+});
+
+/* ===== 單元三：指令字典（函式庫） ===== */
+const C3 = [
+  { t: '這就是控制板的指令字典。點幾個指令，看板子會做什麼。', w: '做板子的人先把每個指令怎麼做寫好，收進這本字典。你只要叫對名字，它就會做。這本字典就叫「函式庫」。' },
+  { t: '想讓電風扇轉，填哪個字有用？每個都試試看。', w: '字典裡沒有的字，再合理也沒用。大小寫不一樣，也算不同的字。' },
+  { t: '把第一行拿掉，看會怎樣，再放回來。', w: '#include 這一行就是「請先打開字典」。沒打開，板子的字全部看不懂。' },
+  { t: '有些名字可以自己取。幫 fanSpeed（電風扇的速度）改個名字。', w: '這個名字是你取的，所以你可以改，但用到它的每個地方都要改成一樣。' },
+  { t: '兩個分號長得很像。換成中文的，看會怎樣，再換回英文的。', w: '寫程式的標點都要用英文的。打程式前，先切換成英文輸入法。' },
+  { t: '分分看：這個字是字典裡的，還是自己取的？', w: '看到不認識的字就問：這是字典裡的，還是自己取的？字典裡的要照抄，自己取的可以改。' }];
+const sort = () => [[W().cmd, 'lib', '叫馬達轉的指令'], ['fanSpeed', 'own', '你剛剛就幫它改過名字'], ['RC1', 'lib', '柵欄插的那個插孔'], ['myLight', 'own', 'my 開頭，一看就是自己取的'], [W().root, 'lib', '板子的名字'], ['happyCat', 'own', '取什麼都行，只要前後一樣']];
+const new3 = () => ({ c: '', inc: true, v: 'fanSpeed', u: 'fanSpeed', zh: false, i: 0, miss: '', good: '', seen: {}, tried: {} });
+let u3 = new3();
+const DIC = () => { const B = W(); return [['燈亮紅色', B.led(1, 255, 0, 0)], ['燈關掉', B.led(1, 0, 0, 0)], ['電風扇轉', B.mot('M1', 80)], ['電風扇停', B.mot('M1', 0)], ['柵欄抬起來', B.srv('RC1', 90)], ['柵欄放下', B.srv('RC1', 0)]]; };
+const src3 = () => { const i = S.s[3], B = W(), on = i === 1 ? `${B.root}.M1.${u3.c || '＿＿＿'}(80);` : B.mot('M1', i === 3 ? u3.u : 80);
+  return `${i === 2 && !u3.inc ? '' : B.h}\n${i === 3 ? `\nint ${u3.v} = 80;\n` : ''}\nvoid setup() {\n${B.init.map(l => '  ' + l).join('\n')}\n  ${on}\n  delay(3000)${i === 4 && u3.zh ? '；' : ';'}\n  ${B.mot('M1', 0)}\n}\n\nvoid loop() {\n}`; };
+const SAY1 = { 轉: '字典裡都是英文，沒有「轉」這個字。', go: '字典裡沒有 go，電風扇不會動。', setspeed: '只差一個大寫 S，字典裡就查不到了。', Set: '只差一個大寫 S，字典裡就查不到了。' };
+function draw3() {
+  const i = S.s[3], el = $('w3'), B = W(); coach(3, C3); skin(i && i < 5 ? 'fan' : 'all');
+  $('code3').hidden = i === 0 || i === 5; $('s3').hidden = $('code3').hidden; $('dev').hidden = i === 5; $('go').hidden = i === 0;
+  if (i === 0) el.innerHTML = `<div class="dic"><h3>${B.n}的指令字典</h3><p>正式名稱：函式庫 ${B.hf}</p>${DIC().map((d, j) => `<button data-d="${j}" class="${u3.seen[j] ? 'seen' : ''}"><b>${d[1].replace(';', '')}</b><span>${d[0]}</span></button>`).join('')}<p style="margin:12px 0 0">這只是其中幾個，整本字典還有很多。</p></div>`;
+  if (i === 1) el.innerHTML = `<div class="box"><h3>${B.root}.M1.<span class="lib">${u3.c ? esc(u3.c) : '？'}</span>(80);</h3><div class="row opts">${(S.b === 'r4' ? ['轉', 'go', 'setspeed', 'setSpeed'] : ['轉', 'go', 'Set', 'set']).map(x => `<button data-c="${x}" aria-pressed="${u3.c === x}">${x}</button>`).join('')}</div></div>`;
+  if (i === 2) el.innerHTML = `<div class="dic ${u3.inc ? '' : 'shut'}"><h3>${B.n}的指令字典</h3><p>${u3.inc ? '打開了，板子的字都查得到。' : '合起來了，什麼都查不到。'}</p></div><button id="incB" class="pri">${u3.inc ? '拿掉第一行' : '把第一行放回來'}</button>`;
+  if (i === 3) el.innerHTML = `<div class="box"><h3><label for="nm">新的名字（用英文）</label></h3><input class="name" id="nm" maxlength="20" value="${esc(u3.v)}" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="row opts" style="margin-top:10px">${['cool', 'mySpeed', '2fast', 'my fan'].map(x => `<button data-v="${x}">${x}</button>`).join('')}</div><div id="same" style="margin-top:12px"></div></div>`;
+  if (i === 4) el.innerHTML = `<div class="box"><h3>delay(3000) 後面的分號</h3><div class="row opts"><button data-z="0" aria-pressed="${!u3.zh}">英文　;</button><button data-z="1" aria-pressed="${u3.zh}">中文　；</button></div></div>`;
+  if (i === 5) { const L = sort(), w = L[u3.i]; el.innerHTML = w ? `<div class="box"><small class="mute">第 ${u3.i + 1} 個，共 ${L.length} 個</small><div class="word">${w[0]}</div><div class="bins"><button data-b="lib"><b class="lib">字典裡的</b><small>要照抄</small></button><button data-b="own"><b class="own">自己取的</b><small>可以改</small></button></div></div><div class="say ${u3.miss ? 'err' : ''}">${u3.miss || u3.good || '想一想再點。'}</div>` : `<div class="say ok">${L.length} 個都分對了。</div><button data-b="again">再玩一次</button>`; }
+  if (i && i < 5) live3(); else { $('dsay').textContent = i ? '' : '點字典裡的指令，這裡就會動。'; }
+}
+function live3(play) {
+  const i = S.s[3], src = src3(), blank = i === 1 && !u3.c, c = check(src), e = c.errs[0], T = u3.tried; stop('還沒執行');
+  showCode($('code3'), src, { err: blank ? [] : c.errs.map(x => x.line), bad: i === 1 && e ? u3.c : '' }); const s = $('s3');
+  s.className = 'say ' + (blank ? '' : e ? 'err' : 'ok');
+  const split = i === 3 && e && u3.v !== u3.u && !/^第?$/.test(u3.v) && /^[A-Za-z_]\w*$/.test(u3.v) && !KW.has(u3.v) && !ARD.has(u3.v);
+  s.innerHTML = blank ? '選一個字填進去。' : e ? `${i === 1 ? SAY1[u3.c] || esc(e.message) : split ? `上面改叫 ${esc(u3.v)} 了，下面還在叫 ${esc(u3.u)}，電腦找不到。` : `第 ${e.line} 行：${esc(e.message)}`}${i === 2 ? `紅色的 ${c.errs.length} 行都不能用。` : ''}<details><summary>真的寫程式時，會看到像這樣的英文</summary><code>${esc(e.en || '')}</code></details>` : '每個字都看得懂，可以執行。';
+  if (i === 3) $('same').innerHTML = split ? '<button id="sameB" class="pri">下面也一起改</button>' : '';
+  if (!e && play) $('go').click();
+  if (i === 1) { if (e && u3.c) T.c = 1; else if (!e && T.c) finish(3, C3); }
+  if (i === 2) { if (e) T.i = 1; else if (T.i) finish(3, C3); }
+  if (i === 3 && !e && u3.v !== 'fanSpeed') finish(3, C3);
+  if (i === 4) { if (e) T.z = 1; else if (T.z) finish(3, C3); }
+}
+$('w3').addEventListener('input', e => { if (e.target.id === 'nm') { u3.v = e.target.value.trim(); live3(); } });
+$('w3').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.d) { stop(); const x = DIC()[d.d], k = +d.d; if (k < 2) D.l = [k ? null : [255, 0, 0], null]; if (k === 2 || k === 3) D.m = k === 2 ? 80 : 0; if (k > 3) { D.sv = k === 4 ? 0 : 90; D.svT = k === 4 ? 90 : 0; } drawDev(); kick(); u3.seen[k] = 1; draw3(); $('dsay').textContent = x[0]; if (Object.keys(u3.seen).length >= 2) finish(3, C3); return; }
+  if (d.v) { u3.v = d.v; $('nm').value = d.v; live3(); return; }
+  if (b.id === 'sameB') { u3.u = u3.v; live3(1); return; }
+  if (d.c) u3.c = d.c; if (b.id === 'incB') u3.inc = !u3.inc; if (d.z) u3.zh = d.z === '1';
+  if (d.b === 'again') { u3.i = 0; u3.miss = u3.good = ''; } else if (d.b) { const L = sort(), w = L[u3.i]; if (d.b === w[1]) { u3.i++; u3.miss = ''; u3.good = `對，${w[0]} 是${w[2]}。`; if (u3.i === L.length) finish(3, C3); } else u3.miss = w[1] === 'lib' ? '再想想，剛剛在字典裡有沒有看過它？' : '再想想，字典裡有這個字嗎？'; }
+  draw3(); if (S.s[3] > 0 && S.s[3] < 5) live3(1);
+});
+
+/* ===== 單元四：抓錯（每一種錯前面都玩過） ===== */
+const prog4 = (bd, b, l = '', top = '', h = BD[bd].h + '\n') => `${h}${top}\nvoid setup() {\n${BD[bd].init.map(x => '  ' + x + '\n').join('')}${b}}\n\nvoid loop() {\n${l}}`;
+const Q = [
+  { n: '教室的電風扇不轉', s: '體育課回來好熱，值日生寫了程式要開電風扇，結果一動也不動。', sk: 'fan', bd: 'r4', c: prog4('r4', '  MiniR4.M1.setspeed(80);\n  delay(3000);\n  MiniR4.M1.setSpeed(0);\n'), a: 'setSpeed,M1,80 delay,,3000 setSpeed,M1,0', go: '電風扇用 80 轉 3 秒，再停',
+    o: [['go', s => s.replace('setspeed', 'go')], ['setSpeed', s => s.replace('setspeed', 'setSpeed')], ['轉', s => s.replace('setspeed', '轉')]], bk: [3, 1], w: '大小寫不一樣，就是不同的字。' },
+  { n: '校門口的柵欄打不開', s: '老師的車停在校門口，柵欄就是不抬起來。每一行都說看不懂。', sk: 'gate', bd: 'r4', c: prog4('r4', '  MiniR4.RC1.setAngle(90);\n', '', '', ''), a: 'setAngle,RC1,90', go: '柵欄抬到 90 度',
+    o: [['把 MiniR4 全部刪掉', s => s.replace(/MiniR4\./g, '')], ['第一行加上 #include "MatrixMiniR4.h"', s => '#include "MatrixMiniR4.h"\n' + s.replace(/^\n/, '')]], bk: [3, 2], w: '每一行都看不懂，通常是字典沒打開。' },
+  { n: '床頭的夜燈不亮', s: '弟弟怕黑，你幫他寫了 3 秒後自動關的夜燈，可是按下去沒反應。', sk: 'light', bd: 'uno', c: prog4('uno', '  Mini.RGB1.setRGB(255, 180, 60);\n  delay(3000)；\n  Mini.RGB1.setRGB(0, 0, 0);\n'), a: 'setColor,LED,1,255,180,60 delay,,3000 setColor,LED,1,0,0,0', go: '燈亮 3 秒再關',
+    o: [['換成英文的 ;', s => s.replace('；', ';')], ['把 ； 刪掉', s => s.replace('；', '')]], bk: [3, 4], w: '中文的分號比較胖。標點都要用英文的。' },
+  { n: '早餐店的果汁機', s: '老闆把速度取名叫 juiceSpeed，這樣以後改一個地方就好，結果不能動。', sk: 'jar', bd: 'uno', c: prog4('uno', '  Mini.M1.set(juicespeed);\n  delay(3000);\n  Mini.M1.set(0);\n', '', '\nint juiceSpeed = 60;\n'), a: 'setSpeed,M1,60 delay,,3000 setSpeed,M1,0', go: '果汁機用 60 轉 3 秒，再停',
+    o: [['juice', s => s.replace('juicespeed', 'juice')], ['juiceSpeed', s => s.replace('juicespeed', 'juiceSpeed')]], bk: [3, 3], w: '自己取的名字，每個地方都要寫得一模一樣。' },
+  { n: '腳踏車的後燈', s: '晚上騎車回家，後燈要一直閃紅色，後面的車才看得到你。', sk: 'light', bd: 'r4', c: prog4('r4', '', '  MiniR4.LED.setColor(1, 255, 0, 0);\n  delay(500);\n  MiniR4.LED.turnOff(1);\n  delay(500);\n'), a: 'setColor,LED,1,255,0,0 delay,,500 setColor,LED,1,0,0,0 delay,,500', go: '紅燈亮 0.5 秒、關 0.5 秒，一直重複',
+    o: [['setColor(1, 255, 0, 0)', s => s.replace('turnOff(1)', 'setColor(1, 255, 0, 0)')], ['off(1)', s => s.replace('turnOff(1)', 'off(1)')], ['setColor(1, 0, 0, 0)', s => s.replace('turnOff(1)', 'setColor(1, 0, 0, 0)')]], bk: [3, 0], w: '字典裡沒有 turnOff，關燈就是把三個顏色都設成 0。' },
+  { n: '停車場的柵欄', s: '同學傳給你他的柵欄程式，可是他用的是舊板 UNO，你的是 R4 板。', sk: 'gate', bd: 'r4', c: prog4('r4', '  Mini.RC1.set(90);\n  delay(3000);\n  Mini.RC1.set(0);\n'), a: 'setAngle,RC1,90 delay,,3000 setAngle,RC1,0', go: '柵欄抬起來 3 秒，再放下',
+    o: [['MiniR4.RC1.set', s => s.replace(/Mini\.RC1\.set/g, 'MiniR4.RC1.set')], ['MiniR4.RC1.setAngle', s => s.replace(/Mini\.RC1\.set/g, 'MiniR4.RC1.setAngle')]], bk: [1, 6], w: '換了板子，就要換成那塊板子字典裡的字。' }];
+function draw4() {
+  const i = S.s[4], q = Q[i], ok = okk(4, i), all = Q.every((_, j) => okk(4, j)); skin(q.sk, q.bd);
+  $('c4').innerHTML = `<small>第 ${i + 1} 題，共 ${Q.length} 題（${BD[q.bd].n}）${ok ? '，修好了' : ''}</small><p class="big">${q.n}</p><p>${q.s}</p><p class="mute">要做到：${q.go}</p>${ok ? `<div class="why">${q.w}</div>` : ''}<div class="row">${i ? '<button data-x="back">上一題</button>' : ''}${i < Q.length - 1 ? `<button data-x="next" class="${ok ? 'pri' : ''}">${ok ? '下一題' : '先跳過'}</button>` : `<button data-x="unit" class="${ok ? 'pri' : ''}">去做生活任務</button>`}${ok ? '' : '<button data-x="replay">想不起來，回去玩一次</button>'}</div>${all ? '<p style="margin:12px 0 0"><b>六樣東西都修好了。</b></p>' : ''}`;
+}
+function setSrc(t) { $('src').value = t; size4(); stop('還沒執行'); mark4(0); $('s4').className = 'say'; $('s4').textContent = '先按「執行看看」，看哪一行出問題。'; }
+function size4() { const n = $('src').value.split('\n').length; $('gut').textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n'); $('src').style.height = n * 24 + 30 + 'px'; }
+function mark4(n, cls) { const m = $('mark'); m.style.display = n ? 'block' : 'none'; if (n) { m.className = cls; m.style.top = 10 + (n - 1) * 24 + 'px'; } }
+$('c4').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x, q = Q[S.s[4]];
+  if (x === 'replay') { if (q.bk[0] === 3) { S.b = q.bd; u3 = new3(); } S.s[q.bk[0]] = q.bk[1]; go(q.bk[0]); scrollTo(0, 0); return; } if (x === 'unit') { go(5); scrollTo(0, 0); return; }
+  S.s[4] += x === 'next' ? 1 : -1; save(); show(); });
+function check4() {
+  const q = Q[S.s[4]], c = check($('src').value), e = c.errs[0], el = $('s4'); stop('還沒執行'); mark4(0);
+  const opts = `<p style="margin:10px 0 6px">換成哪一個？</p><div class="row opts">${q.o.map((o, j) => `<button data-o="${j}">${esc(o[0])}</button>`).join('')}</div>`;
+  if (e) { el.className = 'say err'; el.innerHTML = `第 ${e.line} 行：${esc(e.message)}${opts}`; mark4(e.line, 'err'); return; }
+  const good = trace(c) === q.a; run($('src').value, n => mark4(n, 'run')); el.className = 'say ' + (good ? 'ok' : ''); el.innerHTML = good ? '修好了，看它動起來。' : `看得懂也會動，但跟要的不一樣。要做到：${q.go}。${opts}`;
+  if (good) { S.done['4-' + S.s[4]] = 1; save(); navs(); draw4(); }
+}
+$('s4').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (!b) return; const q = Q[S.s[4]]; $('src').value = q.o[b.dataset.o][1](q.c); size4(); check4(); });
+$('chk').onclick = check4; $('rst').onclick = () => setSrc(Q[S.s[4]].c);
+$('src').addEventListener('input', () => { size4(); mark4(0); if (R) stop('程式改過了'); });
+
+/* ===== 單元五：生活任務（用積木做，沒有固定答案） ===== */
+const ev5 = (c, n) => { const keep = { ...D, l: [...D.l] }, a = []; for (const s of exec(c, n)) if (s.ev) a.push(s.ev); Object.assign(D, keep); return a; };
+const pairs = a => a.map((x, i) => [x, a.slice(i + 1).findIndex(y => y[0] !== 'delay') === -1 ? a.slice(i + 1) : a.slice(i + 1, i + 1 + a.slice(i + 1).findIndex(y => y[0] !== 'delay'))]).filter(x => x[0][0] !== 'delay').map(([x, d]) => ({ x, ms: d.reduce((s, y) => s + y[2], 0) }));
+const M5 = [
+  { n: '小綠人紅綠燈', s: '過馬路時，綠燈亮一下、紅燈亮一下，一直輪流。', blk: 'led', sk: 'light', at: 'LOOP', need: ['有綠燈（G 填 255，其他填 0）', '有紅燈（R 填 255，其他填 0）', '每種燈後面都有等待', '放在「循環」裡，才會一直輪流'],
+    ok: c => { const p = pairs(ev5(c, 'loop')).filter(q => q.x[0] === 'setColor' && q.x[2] === 1), all = pairs([...ev5(c, 'setup'), ...ev5(c, 'loop')]).filter(q => q.x[0] === 'setColor' && q.x[2] === 1), g = q => q.x[4] > 100 && q.x[3] < 80, r = q => q.x[3] > 100 && q.x[4] < 80; return [all.some(g), all.some(r), all.some(q => g(q) && q.ms >= 300) && all.some(q => r(q) && q.ms >= 300), p.some(g) && p.some(r)]; } },
+  { n: '招財貓', s: '店門口的招財貓，手抬起來、放下去，一直跟客人招手。', blk: 'srv', sk: 'cat', at: 'LOOP', need: ['手抬高（伺服馬達轉到 80 度以上）', '手放下（轉到 40 度以下）', '每個動作後面都有等待', '放在「循環」裡，才會一直招手'],
+    ok: c => { const f = a => pairs(a).filter(q => q.x[0] === 'setAngle' && q.x[1] === 'RC1'), p = f(ev5(c, 'loop')), all = f([...ev5(c, 'setup'), ...ev5(c, 'loop')]), h = q => q.x[2] >= 80, l = q => q.x[2] <= 40; return [all.some(h), all.some(l), all.some(q => h(q) && q.ms >= 200) && all.some(q => l(q) && q.ms >= 200), p.some(h) && p.some(l)]; } },
+  { n: '果汁機', s: '打果汁要打一下、停一下、再打一下，最後要停好才能倒。', blk: 'mot', sk: 'jar', at: 'SETUP', need: ['先轉，後面有等待', '停一下（速度 0），後面有等待', '再轉一次，後面有等待', '最後停住'],
+    ok: c => { const p = pairs([...ev5(c, 'setup'), ...ev5(c, 'loop')]).filter(q => q.x[0] === 'setSpeed' && q.x[1] === 'M1'), on = q => q && q.x[2] !== 0 && q.ms >= 200, off = q => q && q.x[2] === 0, i = p.findIndex(on), j = p.findIndex((q, k) => i >= 0 && k > i && off(q) && q.ms >= 200), k = p.findIndex((q, k) => j >= 0 && k > j && on(q)); return [i >= 0, j >= 0, k >= 0, k >= 0 && off(p[p.length - 1])]; } }];
+function draw5() {
+  const i = S.s[5], m = M5[i], ok = okk(5, i); skin(m.sk); const c = src1 ? check(src1) : null, r = c && !c.errs.length ? m.ok(c) : m.need.map(() => false);
+  const html = `<div class="row who">${M5.map((x, j) => `<button data-m="${j}" aria-pressed="${j === i}">${x.n}${okk(5, j) ? ' ✓' : ''}</button>`).join('')}</div><p class="big">${m.s}</p>${loose ? '<div class="say err row"><span>有積木還沒接上，所以不算數。</span><button data-x="join">幫我接上</button></div>' : ''}<ul class="need">${m.need.map((t, j) => `<li class="${r[j] ? 'ok' : ''}">${t}</li>`).join('')}</ul><p class="mute">點積木會自動接到「${m.at === 'LOOP' ? '循環' : '設置'}」，數字自己改。${r.every(Boolean) && !ok ? '<b style="color:#fff">都齊了，按「執行」。</b>' : ''}</p>${ok ? `<div class="why"><b>做好了！</b>想一想，你家還有什麼東西會亮、會轉、會抬起來？也可以再做一個。</div><div class="row" style="margin-top:8px"><a class="pri" id="nextLesson" href="motor-basics.html">下一課：馬達入門</a><button data-x="reset">清空重做</button></div>` : '<div class="row" style="margin-top:8px"><button data-x="reset">清空重做</button></div>'}`;
+  const el = $('c1'); if (el.__h !== html) { el.innerHTML = html; el.__h = html; }
+}
+function run5(c) { if (M5[S.s[5]].ok(c).every(Boolean)) { S.done['5-' + S.s[5]] = 1; save(); navs(); draw5(); } }
+function click5(e) { const m = e.target.closest('[data-m]'), x = e.target.closest('[data-x]'); if (m) { S.s[5] = +m.dataset.m; save(); stop('還沒執行'); if (ws) loadEmpty(); draw5(); } else if (x && x.dataset.x === 'join') joinAll(); else if (x) { stop('還沒執行'); if (ws) loadEmpty(); } }
+
+/* ===== 切換單元 ===== */
+function navs() { const N = { 1: C1.length, 2: C2.length, 3: C3.length, 4: Q.length, 5: M5.length }; for (const b of document.querySelectorAll('nav button')) { const u = +b.dataset.u; b.setAttribute('aria-selected', u === S.u); b.classList.toggle('done', Array.from({ length: N[u] }, (_, i) => okk(u, i))[u === 5 ? 'some' : 'every'](Boolean)); } }
+function show() {
+  const five = S.u === 5; for (const u of [1, 2, 3, 4]) $('u' + u).hidden = u !== (five ? 1 : S.u); $('dev' + (five ? 1 : S.u)).append($('dev')); $('dev').hidden = false; skin('all');
+  $('h1').textContent = five ? '生活任務：自己做一個用得到的東西' : '積木和程式，是同一件事的兩種寫法'; $('h1p').textContent = five ? '選一個來做，會動就對了，沒有固定答案。' : '你拼積木，電腦就幫你寫成程式。';
+  for (const b of $('bd').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.bd === S.b); $('bd').hidden = S.u === 4;
+  navs(); $('go').hidden = S.u === 4 || S.u === 2; $('halt').hidden = S.u === 2;
+  $('cmpB').hidden = S.u !== 1 || S.s[1] !== 6; if (S.u === 1) { coach(1, C1); if (ws) { Blockly.svgResize(ws); ws.getFlyout().reflowInternal_(); } } if (five) { if (ws) { Blockly.svgResize(ws); } draw5(); } if (S.u === 2) { u2.fill = []; draw2(); } if (S.u === 3) draw3(); if (S.u === 4) { draw4(); setSrc(Q[S.s[4]].c); }
+}
+function setBoard(k) { if (k === S.b) return; S.b = k; save(); stop('還沒執行'); u2.fill = []; u3 = new3(); seen1.board = 1; if (ws) sync(); show(); const c = $('code1'); c.classList.add('swap'); setTimeout(() => c.classList.remove('swap'), 2400); }
+$('bd').onclick = e => { const b = e.target.closest('[data-bd]'); if (b) setBoard(b.dataset.bd); };
+function go(u) { const was = S.u; stop('還沒執行'); S.u = u; save(); if (ws && (was === 5) !== (u === 5)) { seen1 = {}; u === 5 ? loadEmpty() : loadStart(); } show(); }
+document.querySelector('nav').onclick = e => { const b = e.target.closest('[data-u]'); if (b) go(+b.dataset.u); };
+$('go').onclick = () => {
+  const one = S.u === 1 || S.u === 5, el = one ? $('code1') : $('code3'), src = one ? src1 : src3(); if (!src) return;
+  const c = run(src, n => mark(el, 'run', n)); if (c.errs.length) { $('dsay').textContent = `第 ${c.errs[0].line} 行看不懂，所以整份程式都不會執行。`; return; }
+  if (S.u === 5) run5(c);
+  if (S.u === 1) { seen1.run = 1; if (seen1.blinkReady) seen1.blink = 1; tick1(); }
+};
+$('halt').onclick = () => stop();
+for (const u of [1, 2, 3, 4, 5]) S.s[u] = clamp(S.s[u] | 0, 0, { 1: C1, 2: C2, 3: C3, 4: Q, 5: M5 }[u].length - 1);
+resetDev(); show();
+const load = s => new Promise((ok, no) => { const e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = no; document.head.append(e); });
+load('https://cdn.jsdelivr.net/npm/blockly@10.4.3/blockly.min.js').then(() => load('https://cdn.jsdelivr.net/npm/blockly@10.4.3/msg/zh-hant.js')).then(initBlk).catch(() => { const m = $('blkMsg'); if (m) m.textContent = '積木沒有載入成功，請檢查網路後重新整理。第 2 到第 4 單元不用積木，可以先做。'; });
+}
+</script>
+</body>
+</html>

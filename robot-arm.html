@@ -124,7 +124,7 @@ nav button{flex:0 1 auto}
 @media(max-width:900px){#side{left:8px;bottom:8px;width:44%;padding:4px 8px}#side canvas{height:84px}#side p{display:none}#views button{font-size:13px}#say b{font-size:18px}#stage{height:46dvh}}
 #toast{top:26%}
 @media(max-width:900px) and (orientation:landscape){#stage{height:66dvh}#side{width:170px}#say{max-width:50%}}
-footer a{color:var(--acc)}dialog ol{padding-left:1.4em;margin:0 0 12px}dialog li{margin-bottom:8px}
+.nextl{color:var(--acc);font-weight:700;align-self:center;padding:10px 4px}footer a{color:var(--acc)}dialog ol{padding-left:1.4em;margin:0 0 12px}dialog li{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -169,7 +169,7 @@ footer a{color:var(--acc)}dialog ol{padding-left:1.4em;margin:0 0 12px}dialog li
       <pre id="ser" hidden></pre>
       <p class="mute">模擬器的角度是理想值。用在實體手臂前，要先校正每一顆 SG90。</p>
     </div>
-    <footer><p><a href="index.html#basics">回 MARC LOM 教學工具站</a>　還沒學過單顆 SG90？先看 <a href="motor-basics.html">馬達入門模擬器</a></p>開發：何政學（新北市立中正國中）<br>手臂尺寸和重量是假設值，換成自己的手臂後，角度要重新量。</footer>
+    <footer><p><a href="index.html#basics">回 MARC LOM 教學工具站</a>　還沒學過單顆 SG90？先看 <a href="motor-basics.html">馬達入門模擬器</a>。學完了，<a href="r4-sim.html"><b>下一課：R4 進階功能</b></a></p>開發：何政學（新北市立中正國中）<br>手臂尺寸和重量是假設值，換成自己的手臂後，角度要重新量。</footer>
   </div>
 </main>
 <dialog id="help" aria-labelledby="hT">
@@ -829,7 +829,7 @@ function drawCoach() {
     bx.innerHTML = `<small>第 ${c.q + 1} 題，共 ${QUIZ[unit].length} 題${passed.has(qid()) ? '，已過關' : ''}</small><p class="big">${z.name}</p><p>${z.story}</p><ul class="task">${z.need.map((t, i) => `<li class="${r[i] ? 'ok' : ''}">${t}</li>`).join('')}</ul>`
       + (W.pass ? `<p class="why"><b>過關！</b>${z.why}</p>` : '<p class="mute">用滑桿試好位置，按「把姿勢加進程式」，最後按「執行程式」才算過關。</p>')
       + z.hints.slice(0, hints).map((h, i) => `<div class="hint"><small>提示 ${i + 1}</small>${i === 2 ? `<pre>${fmt(h).replace(/</g, '&lt;')}</pre><span class="mute">把 ＿ 換成你試出來的數字。</span>` : fmt(h)}</div>`).join('')
-      + `<div class="row">${hints < 3 ? `<button type="button" data-x="hint">${hints ? '還是卡住，再給一個提示' : '給我提示'}（${hints}/3）</button>` : ''}${c.q ? '<button type="button" data-x="back">上一題</button>' : ''}${!end ? `<button type="button" data-x="next"${W.pass ? ' class="pri"' : ''}>下一題</button>` : nx ? `<button type="button" data-x="unit"${W.pass ? ' class="pri"' : ''}>下一個單元：${NAMES[nx]}</button>` : ''}</div>`;
+      + `<div class="row">${hints < 3 ? `<button type="button" data-x="hint">${hints ? '還是卡住，再給一個提示' : '給我提示'}（${hints}/3）</button>` : ''}${c.q ? '<button type="button" data-x="back">上一題</button>' : ''}${!end ? `<button type="button" data-x="next"${W.pass ? ' class="pri"' : ''}>下一題</button>` : nx ? `<button type="button" data-x="unit"${W.pass ? ' class="pri"' : ''}>下一個單元：${NAMES[nx]}</button>` : '<a class="nextl" href="r4-sim.html">下一課：R4 進階功能</a>'}</div>`;
   }
 }
 $('coach').onclick = e => {

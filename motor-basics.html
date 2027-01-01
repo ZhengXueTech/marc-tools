@@ -100,7 +100,7 @@ pre i{font-style:normal;color:#8f97a3}pre mark{background:rgba(232,146,46,.2);co
 dialog{background:var(--bg2);color:#fff;border:1px solid var(--line);border-radius:12px;max-width:620px;width:calc(100% - 24px);padding:22px;max-height:90dvh;overflow:auto}
 dialog::backdrop{background:rgba(20,22,26,.72)}
 dialog ul{padding-left:1.2em;margin:0 0 12px}dialog li{margin-bottom:6px}
-footer a{color:var(--acc)}footer{font-size:13px;color:var(--mute);margin-top:26px;border-top:1px solid var(--line);padding-top:10px}
+.nextl{color:var(--acc);font-weight:700;align-self:center;padding:10px 4px}footer a{color:var(--acc)}footer{font-size:13px;color:var(--mute);margin-top:26px;border-top:1px solid var(--line);padding-top:10px}
 @media(max-width:900px){
  #edBox{--fs:16px;--lh:26px}
  html,body{height:auto}header{padding:6px 10px;gap:4px 8px}h1{flex:1}nav{order:3;flex:1 0 100%}nav button{flex:1;padding:4px 2px;font-size:15px}
@@ -201,7 +201,7 @@ footer a{color:var(--acc)}footer{font-size:13px;color:var(--mute);margin-top:26p
       <pre id="ser" hidden></pre>
       <p class="mute" id="codeNote"></p>
     </div>
-    <footer><p><a href="index.html#basics">回 MARC LOM 教學工具站</a>　學完 SG90 可以接著玩 <a href="robot-arm.html">機械手臂模擬器</a>，或用 <a href="r4-sim.html">R4 程式模擬器</a> 或 <a href="mini-editor.html">舊板實車編輯器</a></p>開發：何政學（新北市立中正國中）<br>轉速、起步門檻和左右差異都是模擬值，實際數字以自己的車子量到的為準。</footer>
+    <footer><p><a href="index.html#basics">回 MARC LOM 教學工具站</a>　學完三個單元，<a href="robot-arm.html"><b>下一課：機械手臂</b></a>，或用 <a href="r4-sim.html">R4 程式模擬器</a> 或 <a href="mini-editor.html">舊板實車編輯器</a></p>開發：何政學（新北市立中正國中）<br>轉速、起步門檻和左右差異都是模擬值，實際數字以自己的車子量到的為準。</footer>
   </div>
 </main>
 
@@ -800,7 +800,7 @@ function drawCoach() {
     box.innerHTML = `<small>第 ${c.q + 1} 題，共 ${QUIZ[unit].length} 題${won ? '，已過關' : ''}</small><p class="big">${q.name}</p><p>${q.story}</p><ul class="task">${q.need.map((t, i) => `<li class="${r[i] ? 'ok' : ''}">${t}</li>`).join('')}</ul>`
       + (W.pass ? `<p class="why"><b>過關！</b>${q.why}</p>` : '')
       + q.hints.slice(0, hints).map((h, i) => `<div class="hint"><small>提示 ${i + 1}</small>${i === 2 ? `<pre>${fmt(h)}</pre><span class="mute">把 ＿ 換成你算的數字。</span>` : fmt(h)}</div>`).join('')
-      + `<div class="row">${hints < 3 ? `<button type="button" data-x="hint">${hints ? '還是卡住，再給一個提示' : '給我提示'}（${hints}/3）</button>` : ''}${c.q ? '<button type="button" data-x="back">上一題</button>' : ''}${!end ? `<button type="button" data-x="next"${W.pass ? ' class="pri"' : ''}>下一題</button>` : n ? `<button type="button" data-x="unit"${W.pass ? ' class="pri"' : ''}>下一個單元：${n[1]}</button>` : ''}</div>`;
+      + `<div class="row">${hints < 3 ? `<button type="button" data-x="hint">${hints ? '還是卡住，再給一個提示' : '給我提示'}（${hints}/3）</button>` : ''}${c.q ? '<button type="button" data-x="back">上一題</button>' : ''}${!end ? `<button type="button" data-x="next"${W.pass ? ' class="pri"' : ''}>下一題</button>` : n ? `<button type="button" data-x="unit"${W.pass ? ' class="pri"' : ''}>下一個單元：${n[1]}</button>` : '<a class="nextl" href="robot-arm.html">下一課：機械手臂</a>'}</div>`;
   }
 }
 $('coach').onclick = e => {
