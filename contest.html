@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>比賽整合</title>
+<meta name="claude:search" content="MARC LOM 課程第 6 課：看懂規則、在模擬器跑比賽、把程式燒進實車、做實車校正。深灰底、步驟清單。">
+<meta name="author" content="何政學（新北市立中正國中）">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<nav class="nav wrap" aria-label="主選單"><a href="index.html">MARC LOM 教學工具站</a><div><a href="index.html">課程</a><a href="build.html">組車</a><a href="contest.html" aria-current=page>比賽</a><a href="teacher.html">給老師</a></div></nav>
+<header class="top wrap"><h1>第 6 課：比賽整合</h1><p class="sub">把前面學的全部用上。先看懂規則，再用模擬器練習，最後開真的車。</p></header>
+<section id="sims"><div class="wrap cols">
+  <div><h2>1. 看懂規則</h2><p class="soft">3D 比賽場地會示範兩台車怎麼跑、怎麼得分，裡面也有官方規則和公告的連結。</p><a class="btn pri" href="rules-sim.html">打開規則導讀</a></div>
+  <div><h2>2. 模擬一場比賽</h2><p class="soft">在程式模擬器打開「比賽模式」，用 2 分 30 秒完成任務。它會自動扣分，也有評分表。</p><a class="btn pri" href="r4-sim.html">打開程式模擬器</a></div>
+</div></section>
+<section id="code"><div class="wrap">
+  <h2>3. 把程式放進真的車</h2><p class="sub">先看車上是哪一種控制板。兩種板子的程式不能互換。</p>
+  <div class="cols">
+    <div><h3>舊板：Matrix Mini（UNO）</h3><p class="soft">用按鈕排好手把按鍵和自動腳本，網頁會產生 Arduino 程式。要先在 Arduino IDE 安裝 MatrixMini 函式庫。</p><a class="btn pri" href="mini-editor.html">打開舊板編輯器</a></div>
+    <div><h3>R4 板：Matrix Mini R4</h3><p class="soft">編輯器還在實車測試。現在先用 <a href="r4-sim.html">R4 程式模擬器</a>，它產生的 C++ 就是給 R4 板用的。</p></div>
+  </div>
+  <div class="note"><b>第一次燒新程式，先把輪子架高。</b>舊板的車先確認按 ○ 會停，再放到地上跑。</div>
+</div></section>
+<section id="calib"><div class="wrap cols">
+  <div><h2>4. 量出車子的真實數字</h2><p class="sub">模擬器的車速和轉彎是假設值，真的車會不一樣。把校正程式燒進 R4 板，量量看差多少。</p>
+  <div class="btns"><button class="btn pri" type="button" id="copyIno">複製校正程式</button><button class="btn" type="button" data-dl="files/R4_calibration.txt" data-inner="R4_calibration/R4_calibration.ino" data-name="R4_calibration.zip">下載校正程式</button></div></div>
+  <div><h3>會量到這些</h3><ul class="soft"><li>車子不動時，陀螺儀的角度會不會自己變（漂移）</li><li>用不同速度直走，走多遠、偏多少</li><li>原地轉彎轉了幾度</li><li>電池電壓對速度的影響</li></ul><p class="soft">量完把序列埠印出來的結果整段複製，交給老師。</p></div>
+</div></section>
+<footer><div class="wrap"><p>開發：何政學（新北市立中正國中）　歡迎教學使用，請註明出處</p><p>ZERO CREW｜中正創客社</p></div></footer>
+<div id="msg" role="status"></div>
+<script>
+{
+const msg=document.getElementById('msg');
+let mt;
+function say(t){msg.textContent=t;msg.style.display='block';clearTimeout(mt);mt=setTimeout(()=>msg.style.display='none',4000);}
+
+const inClaude=!!(window.claude&&window.claude.use);
+let dlP=null;
+if(inClaude){try{dlP=window.claude.use('downloads').catch(()=>null);}catch(e){dlP=Promise.resolve(null);}}
+
+  const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(u){ let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = crcT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  window.zipOne = function(name, text){
+    const enc = new TextEncoder(), nm = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30)), ch = new DataView(new ArrayBuffer(46)), eo = new DataView(new ArrayBuffer(22));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nm.length, true);
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nm.length, true);
+    const cdOff = 30 + nm.length + data.length, cdLen = 46 + nm.length;
+    eo.setUint32(0, 0x06054b50, true); eo.setUint16(8, 1, true); eo.setUint16(10, 1, true); eo.setUint32(12, cdLen, true); eo.setUint32(16, cdOff, true);
+    return new Blob([lh, nm, data, ch, nm, eo], { type: 'application/zip' });
+  };
+document.querySelectorAll('[data-dl]').forEach(b=>b.addEventListener('click',async()=>{
+  const name=b.dataset.name;
+  try{
+    const res=await fetch(b.dataset.dl);
+    if(!res.ok){say('找不到要下載的檔案，請告訴老師。');return;}
+    const text=await res.text();
+    const blob=zipOne(b.dataset.inner,text);
+    if(!inClaude){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();return;}
+    const dl=await Promise.race([dlP,new Promise(r=>setTimeout(()=>r(null),1500))]);
+    if(!dl){say('這裡沒辦法下載檔案，請改用「複製程式」或到 MARC LOM 資料夾拿檔案。');return;}
+    await dl.save({filename:name,data:blob});
+  }catch(e){if(!e||e.code!=='declined')say('下載沒有成功，請再試一次。');}
+}));
+
+let ino='',inoFail=false;
+fetch('files/R4_calibration.txt').then(r=>{if(!r.ok)throw 0;return r.text();}).then(t=>ino=t).catch(()=>{inoFail=true;});
+document.getElementById('copyIno').addEventListener('click',()=>{
+  if(!ino){say(inoFail?'找不到校正程式的檔案，請告訴老師。':'程式還在載入，請再按一次。');return;}
+  navigator.clipboard.writeText(ino).then(()=>say('已複製。打開 Arduino IDE 新檔，全選後貼上即可。'),()=>say('沒辦法複製，請改用下載。'));
+});
+}
+</script>
+</body>
+</html>

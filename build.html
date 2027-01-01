@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>組車</title>
+<meta name="claude:search" content="MARC LOM 課程的組車頁：下載零件包、用網頁結構編輯器拼 3D 車子，以及電腦版 Studio 2.0 的安裝步驟。深灰底、步驟清單。">
+<meta name="author" content="何政學（新北市立中正國中）">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<nav class="nav wrap" aria-label="主選單"><a href="index.html">MARC LOM 教學工具站</a><div><a href="index.html">課程</a><a href="build.html" aria-current=page>組車</a><a href="contest.html">比賽</a><a href="teacher.html">給老師</a></div></nav>
+<header class="top wrap"><h1>我要組車</h1><p class="sub">先在網頁上拼拼看，手臂和夾爪真的會動。確定之後再動手組真的車。</p></header>
+<section id="editor"><div class="wrap cols">
+  <div><h2>用網頁拼車</h2>
+  <p class="sub">不用安裝，用 Chrome 或 Edge 打開就可以。</p>
+  <ol class="steps">
+    <li><b>下載零件包。</b>到 <a href="https://github.com/Matrix-Robotics/MATRIX-Studio2.0-parts">零件包網頁</a>按綠色的 Code，再按 Download ZIP。下載好的 zip 不用解壓縮。</li>
+    <li><b>打開結構編輯器，載入零件。</b>按上方「載入零件庫」，選「zip 檔」，挑剛才下載的 <code>MATRIX-Studio2.0-parts-main.zip</code>。只要做一次，瀏覽器會記住。</li>
+    <li><b>先玩範例車。</b>它會自動出現。左下「動作」面板的拉桿可以轉手臂、開合夾爪、轉輪子。</li>
+    <li><b>加上自己的零件。</b>在「零件庫」點一個零件，再按「點孔組裝」。先點零件的孔，再點車上的孔，它們就會接起來。</li>
+    <li><b>檢查車子。</b>超出藍框（32×32 cm）會變紅。按「碰撞檢查」，卡到的零件也會標紅。</li>
+    <li><b>存檔。</b>按「儲存 .ldr」。沒存檔的話，換電腦或清除瀏覽紀錄，作品就不見了。</li>
+  </ol>
+  <div class="btns"><a class="btn pri" href="editor.html">打開結構編輯器</a><button class="btn" type="button" data-dl="files/example-car-v7.txt" data-inner="marc_lom_example_car.ldr" data-name="範例車_v7.zip">下載範例車</button></div></div>
+  <div><figure><img src="car.webp" width="990" height="754" alt="結構編輯器裡的範例車，四個角度：底盤、馬達、主控板、手臂與夾爪，黃點是孔位"><figcaption>編輯器裡的範例車，黃點是可以鎖螺絲的孔。</figcaption></figure>
+  <h3 style="margin-top:24px">更多操作</h3>
+  <ul class="soft">
+    <li>拖曳零件靠近別的孔，12 mm 內會自動吸上去。</li>
+    <li>右上面板可以移動、旋轉、複製、刪除零件。</li>
+    <li>「俯視、正面、側面」按鈕再按一次，會看到反面。</li>
+    <li>「＋ 點孔設轉軸」可以讓你拼的機構也會轉。</li>
+    <li>「匯出零件清單」會列出用了哪些零件。</li>
+  </ul>
+  <div class="note">編輯器不會算重量、摩擦和馬達力量，拼完要用真的零件確認。</div></div>
+</div></section>
+<section id="studio"><div class="wrap cols">
+  <div><h2>想做組裝說明書？裝 Studio 2.0</h2>
+  <p class="sub">Studio 2.0 是免費的電腦軟體，可以做出一步一步的組裝說明書。不裝也可以，網頁編輯器就能拼車。</p>
+  <ol class="steps">
+      <li><b>下載 Studio 2.0。</b>到 <a href="https://www.bricklink.com/v3/studio/download.page">BrickLink Studio 下載頁</a>選 Windows 或 macOS 版。</li>
+      <li><b>安裝並開啟一次。</b>執行安裝檔，裝好按 Finish，再從桌面捷徑開啟，確認可以正常打開。</li>
+      <li><b>把零件包解壓縮，複製三個資料夾。</b>零件包就是上面「用網頁拼車」第 1 步下載的 zip。Windows 的 Studio 資料夾在 <code>C:\Users\你的帳號\AppData\Local\Stud.io</code>（AppData 是隱藏資料夾，可以直接把路徑貼到檔案總管的網址列）。
+        <ul>
+          <li>零件檔 <code>.dat</code> 放到 <code>Stud.io\CustomParts\parts</code></li>
+          <li>碰撞體 <code>.col</code> 放到 <code>Stud.io\CustomParts\collider</code></li>
+          <li>連接點 <code>.conn</code> 放到 <code>Stud.io\CustomParts\connectivity</code></li>
+        </ul></li>
+      <li><b>重開 Studio。</b>在零件面板的 Custom Parts 裡就會看到 MATRIX 零件。</li>
+    </ol>
+  <p class="cap">步驟整理自 MATRIX 官方的 <a href="https://github.com/Matrix-Robotics/MATRIX-Studio2.0-parts/blob/main/docs/README.md">Studio 2.0 使用說明</a>，裡面也有完整示範影片連結。macOS 的資料夾位置請看官方說明。</p></div>
+  <div><h3>兩個工具差在哪裡</h3><div class="scroll"><table>
+      <tr><th>項目</th><th>Studio 2.0</th><th>網頁編輯器</th></tr>
+      <tr><td>安裝</td><td>要安裝，限電腦</td><td>開網址就能用</td></tr>
+      <tr><td>步驟說明書</td><td>有</td><td>沒有</td></tr>
+      <tr><td>孔位吸附</td><td>有</td><td>有（同一份連接點資料）</td></tr>
+      <tr><td>手臂、夾爪會動</td><td>沒有</td><td>有，拉桿就能轉</td></tr>
+      <tr><td>碰撞檢查</td><td>有</td><td>有，還會掃轉軸角度</td></tr>
+      <tr><td>零件清單</td><td>有</td><td>有，匯出 CSV</td></tr>
+    </table></div><p class="cap">拼好的 .ldr 檔是同一種格式。</p></div>
+</div></section>
+<footer><div class="wrap"><p>開發：何政學（新北市立中正國中）　歡迎教學使用，請註明出處</p><p>ZERO CREW｜中正創客社</p></div></footer>
+<div id="msg" role="status"></div>
+<script>
+{
+const msg=document.getElementById('msg');
+let mt;
+function say(t){msg.textContent=t;msg.style.display='block';clearTimeout(mt);mt=setTimeout(()=>msg.style.display='none',4000);}
+
+const inClaude=!!(window.claude&&window.claude.use);
+let dlP=null;
+if(inClaude){try{dlP=window.claude.use('downloads').catch(()=>null);}catch(e){dlP=Promise.resolve(null);}}
+
+  const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(u){ let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = crcT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  window.zipOne = function(name, text){
+    const enc = new TextEncoder(), nm = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30)), ch = new DataView(new ArrayBuffer(46)), eo = new DataView(new ArrayBuffer(22));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nm.length, true);
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nm.length, true);
+    const cdOff = 30 + nm.length + data.length, cdLen = 46 + nm.length;
+    eo.setUint32(0, 0x06054b50, true); eo.setUint16(8, 1, true); eo.setUint16(10, 1, true); eo.setUint32(12, cdLen, true); eo.setUint32(16, cdOff, true);
+    return new Blob([lh, nm, data, ch, nm, eo], { type: 'application/zip' });
+  };
+document.querySelectorAll('[data-dl]').forEach(b=>b.addEventListener('click',async()=>{
+  const name=b.dataset.name;
+  try{
+    const res=await fetch(b.dataset.dl);
+    if(!res.ok){say('找不到要下載的檔案，請告訴老師。');return;}
+    const text=await res.text();
+    const blob=zipOne(b.dataset.inner,text);
+    if(!inClaude){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();return;}
+    const dl=await Promise.race([dlP,new Promise(r=>setTimeout(()=>r(null),1500))]);
+    if(!dl){say('這裡沒辦法下載檔案，請改用「複製程式」或到 MARC LOM 資料夾拿檔案。');return;}
+    await dl.save({filename:name,data:blob});
+  }catch(e){if(!e||e.code!=='declined')say('下載沒有成功，請再試一次。');}
+}));
+
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>給老師</title>
+<meta name="claude:search" content="MARC LOM 課程給老師的說明：課程安排、各工具版本與功能、待辦與待確認數據、版本紀錄、離線使用。">
+<meta name="author" content="何政學（新北市立中正國中）">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<nav class="nav wrap" aria-label="主選單"><a href="index.html">MARC LOM 教學工具站</a><div><a href="index.html">課程</a><a href="build.html">組車</a><a href="contest.html">比賽</a><a href="teacher.html" aria-current=page>給老師</a></div></nav>
+<header class="top wrap"><h1>給老師</h1><p class="sub">課程怎麼安排、每個工具有什麼功能、目前還缺什麼，都整理在這裡。</p></header>
+<section id="plan"><div class="wrap cols">
+  <div><h2>課程安排</h2><ul class="soft">
+    <li>程式課照順序往下學，第 1 到 4 課結束時都有「下一課」連結。</li>
+    <li>組車可以同時進行，由不同組員負責也可以。</li>
+    <li>規則導讀適合在開學第一堂先打開，看懂比賽要做什麼。</li>
+    <li>第 5 課用 R4 程式模擬器練進階功能，第 6 課再用它的比賽模式計時計分。</li>
+    <li>組車建議 1 到 2 位學生用 Studio 出正式組裝圖和說明書，其他人用網頁編輯器試結構、試動作。</li></ul></div>
+  <div><h3>編輯器不綁特定廠牌</h3><p class="soft">編輯器讀的是通用的 LDraw 格式，任何 LDraw 零件庫都能載入。料號只有在零件檔裡有寫才會顯示。換比賽或換套件時，只要換一份零件庫。零件庫約 200 MB，所以不內建在網頁裡。</p><h3>範例車 v7 規格</h3>
+    <ul class="soft">
+      <li>底盤照 MATRIX 官方基本車：兩支 C 型樑、TT 馬達用官方支架鎖在樑外側。</li>
+      <li>MG996 手臂（21 孔 C 型樑）＋ MG90S 夾爪，開口約 50 mm，能量方塊 48 mm。</li>
+      <li>起始姿勢手臂抬 60°：寬 17.4 cm、長 27 cm，在 32 × 32 cm 內。碰撞檢查 0 處。</li>
+    </ul></div>
+</div></section>
+<section id="tools"><div class="wrap"><h2>各工具的版本與功能</h2><p class="sub">組車用的網頁結構編輯器目前是 v1.1，操作步驟在<a href="build.html">組車頁</a>。</p><div class="cols"><div><h3>第 1 課：認識積木與程式 <span class="soft" style="font-weight:400">v0.5</span></h3><p class="soft">拼積木，看電腦把它變成程式，再用電風扇、紅綠燈、招財貓這些生活例子練習。</p>
+      <ul class="soft">
+        <li>動一塊積木，馬上看到哪一行程式跟著變</li>
+        <li>認識「指令字典」（函式庫）：指令是先定義好的，不能自己亂取</li>
+        <li>抓錯小測驗和生活任務，舊板 UNO 和 R4 板的寫法可以切換</li>
+      </ul></div><div><h3>第 2、3 課：馬達入門模擬器 <span class="soft" style="font-weight:400">v0.4</span></h3><p class="soft">SG90、TT 馬達、雙馬達小車三個單元，每個單元先跟著做，再自己試，最後用日常情境小測驗。</p>
+      <ul class="soft">
+        <li>拉滑桿或直接寫 Arduino 程式，按執行就看到馬達照著動</li>
+        <li>寫錯時用中文說明第幾行，卡住有三段提示</li>
+        <li>舊板 UNO 和 R4 板的寫法可以切換</li>
+      </ul></div><div><h3>第 4 課：機械手臂模擬器 <span class="soft" style="font-weight:400">v0.3</span></h3><p class="soft">學會單顆 SG90 之後，用四顆組成機械手臂：四個關節、力氣與速度、用座標控制，三個單元都有日常情境小測驗。</p>
+      <ul class="soft">
+        <li>拉滑桿移動手臂，一鍵把姿勢加進 Arduino 程式再執行</li>
+        <li>「看機構」近看馬達怎麼固定、連桿和齒輪怎麼帶動</li>
+        <li>角度是理想值，用在實體手臂前要先校正，複製程式時會提醒</li>
+      </ul></div><div><h3>規則導讀與探勘規劃模擬器 <span class="soft" style="font-weight:400">v2.1</span></h3><p class="soft">3D 比賽場地、任務與計分說明、雙車路線自動示範，以及官方規則與公告連結。開學第一堂也可以先打開，看懂比賽要做什麼。</p></div><div><h3>MATRIX Mini R4 程式模擬器 <span class="soft" style="font-weight:400">v0.12</span></h3><p class="soft">寫好的程式在 3D 場地上跑給你看，執行到哪一行就亮哪一行並附中文說明。</p>
+      <ul class="soft">
+        <li>積木模式（產生 MATRIXblock 格式的 C++）或直接貼 C++</li>
+        <li>數字可以拖拉調整、單步執行</li>
+        <li>比賽模式：2 分 30 秒計時、AprilTag 抽籤、自動扣分與評分表</li>
+        <li>M-Vision、手臂與夾爪、方塊夾取與自動計分</li>
+        <li>陀螺儀與 PID 直走練習；左右馬達速度差會讓車跑歪，跟實車一樣要修正</li>
+        <li>改 C++ 後積木會跟著更新，兩種寫法可以對照</li>
+      </ul></div><div><h3>實車程式編輯器 舊板：Matrix Mini（UNO） <span class="soft" style="font-weight:400">V6.2</span></h3><p class="soft">需要先在 Arduino IDE 安裝 MatrixMini 函式庫。</p>
+      <ul class="soft">
+        <li>□ 開始自動腳本；○ 緊急停止，腳本執行中也有效</li>
+        <li>十字鍵、肩鍵、△、╳ 可以自己設定要控制哪顆舵機</li>
+        <li>自動腳本可以拖曳排序、播放預覽，步驟可以儲存、匯出、匯入</li>
+      </ul></div><div><h3>實車程式編輯器 R4 板：Matrix Mini R4 <span class="soft" style="font-weight:400">測試中</span></h3><p class="soft">正在實車測試，完成後會放在這裡。現在可以先用 <a href="r4-sim.html">R4 程式模擬器</a>練習，它產生的 C++ 也是給 R4 板用的。</p></div></div></div></section>
+<section id="pending"><div class="wrap"><h2>還在等的實車數據</h2><p class="soft">還在等實車數據的項目：輪距（暫定 150 mm）、三叉戟橫臂高度（暫定約 26 cm）、M-Vision 的 AprilTag 資料格式、陀螺儀漂移與左右馬達差異（目前是假設值）。</p><p class="soft">校正結果可以回填進 R4 程式模擬器的車體參數與陀螺儀設定。數據確認後，再把規則導讀和 R4 模擬器合併成同一個網頁的兩種模式。</p></div></section>
+<section id="history"><div class="wrap cols">
+  <div>
+    <h2>結構編輯器：v0.1 到 v1.1</h2>
+    <p class="sub">v0.1 到 v0.9 在 2026 年 12 月 18 日一天內做完，v1.1 加入比賽地墊與點孔組裝。</p>
+    <div class="tl" id="tlEditor"></div>
+  </div>
+  <div>
+    <h2>R4 程式模擬器：v0.1 到 v0.12</h2>
+    <p class="sub">規則導讀模擬器另有 v1.9 → v2.0（加寫程式練習按鈕）→ v2.1（修正機器人吊掛位置）。</p>
+    <div class="tl" id="tlR4"></div>
+  </div>
+</div></section>
+<section id="share"><div class="wrap cols">
+  <div>
+    <h2>離線使用</h2>
+    <p class="sub">整個網站是一般的 HTML 檔，沒有後端，不需要登入。</p>
+    <ol class="steps">
+      <li><b>沒有網路時。</b>把網站檔案存到電腦或 USB 隨身碟，直接雙擊 <code>editor.html</code>、<code>r4-sim.html</code>、<code>rules-sim.html</code>、<code>mini-editor.html</code> 就能用。第一次開啟仍需要網路下載 3D 繪圖和積木程式庫。</li>
+      <li><b>作品存在自己的瀏覽器。</b>結構編輯器會自動暫存，但換電腦或清除瀏覽紀錄就不見，重要的作品請按「儲存 .ldr」。</li>
+    </ol>
+  </div>
+  <div>
+    <h3>還沒完成的部分</h3>
+    <ul class="soft">
+      <li><b>Studio 互通：</b>網頁編輯器存出的 .ldr 還沒在 Studio 實際開過，請試開一次。</li>
+      <li><b>套件對照：</b>範例車用了 Mission Go 套件外的零件（C 型樑 21 孔、3x9 與 5x5 平板），要確認學校有沒有。</li>
+      <li><b>編輯器：</b>點孔組裝一次只移動一個零件；MG90S、R4 頂端沒有孔位資料，不能點孔。</li>
+      <li><b>模擬器：</b>海洋核心與吊掛計分要手動填；兩個模擬器尚未合併。</li>
+    </ul>
+  </div>
+</div></section>
+<footer><div class="wrap"><p>開發：何政學（新北市立中正國中）　歡迎教學使用，請註明出處</p><p>ZERO CREW｜中正創客社</p></div></footer>
+<script>
+{
+const ed=[
+ ['v0.1','3D 檢視、讀寫 .ldr、載入零件庫 zip、移動旋轉複製刪除、零件清單 CSV'],
+ ['v0.2','範例車依零件實際尺寸重排，零件不再浮在空中'],
+ ['v0.3','孔位吸附：讀 Studio 的連接點資料，拖曳 12 mm 內自動吸上'],
+ ['v0.4','範例車照孔位裝回手臂（MG996）與夾爪（MG90S）'],
+ ['v0.5','依比賽道具調整：手臂換 21 孔、夾爪開口約 50 mm、起始姿勢符合 32 cm'],
+ ['v0.6','會動了：轉軸、動作面板拉桿、▶ 示範'],
+ ['v0.7','點孔設轉軸：學生可以替自己拼的機構加轉軸'],
+ ['v0.8','碰撞檢查，並掃描每個轉軸會撞到的角度'],
+ ['v0.9','範例車 v7 照官方基本車重做，碰撞 0 處'],
+ ['v1.1','比賽地墊與 32 × 32 cm 尺寸框、點孔組裝、俯視／正面／側面；新零件放在車子旁邊']
+];
+const r4=[
+ ['v0.1','原型：貼上 MATRIXblock 產生的 C++，在 3D 場地執行'],
+ ['v0.2','執行到哪行亮哪行、中文說明、數字拉桿、單步'],
+ ['v0.3','加入 MARC LOM 2027 比賽場地'],
+ ['v0.4','改成官方基本車規格（TT 馬達 1:55）'],
+ ['v0.5','比賽模式：計時、AprilTag 抽籤、自動扣分、評分表'],
+ ['v0.6','積木模式（Blockly）'],
+ ['v0.7','M-Vision、手臂與夾爪、方塊夾取與自動計分'],
+ ['v0.8','連到規則導讀、32 × 32 cm 比賽車尺寸'],
+ ['v0.10','左右馬達不一樣快會跑歪（假設值）、陀螺儀、撞牆提醒、陀螺儀 PID 直走範例'],
+ ['v0.11','提醒「模擬值不是實車數據」'],
+ ['v0.12','載入範例或改 C++ 後，積木區會跟著換成同一份程式']
+];
+const esc=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const row=([v,t])=>`<div><b>${esc(v)}</b><span>${esc(t)}</span></div>`;
+document.getElementById('tlEditor').innerHTML=ed.map(row).join('');
+document.getElementById('tlR4').innerHTML=r4.map(row).join('');
+
+}
+</script>
+</body>
+</html>
