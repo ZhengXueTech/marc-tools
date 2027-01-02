@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>感測器與判斷</title>
+<meta name="claude:search" content="給國中生的程式課，教感測器和「如果、就、否則」。分五個單元：用雷射量距離、讓停車場柵欄自己開關、抓錯小測驗、讓雙馬達小車遇到牆會停、生活任務。可以拖動畫面裡的車子和牆，積木和程式會一起亮。可切換 R4 板與舊板 UNO。深灰底、金橘點綴的互動教學網頁。">
+<meta name="author" content="何政學（新北市立中正國中）">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#24282E;--bg2:#2d3239;--deep:#1b1e23;--ink:#fff;--mute:#b4b9c1;--line:#434a54;--acc:#E8922E;
+ --lib:#ffb562;--own:#7cc4f5;--ard:#8fd694;--cpp:#d3a6f2;--mono:ui-monospace,Consolas,"Noto Sans TC",monospace}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);cursor:pointer;touch-action:manipulation}
+button:hover{border-color:#fff}
+.pri{background:var(--acc);border-color:var(--acc);color:#1b1e23;font-weight:700}
+a{color:var(--acc)}a.pri{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border-radius:8px;text-decoration:none;color:#1b1e23}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{border-bottom:1px solid var(--line)}
+.wrap{max-width:1480px;margin:0 auto;padding:0 16px}
+header .wrap{display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+h1{font-size:19px;font-weight:900;margin:0;line-height:1.2}h1 small{font:500 13px "Space Grotesk",sans-serif;color:var(--mute);margin-left:4px}
+nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+nav button{background:none;border-color:transparent;color:var(--mute)}
+nav button[aria-selected=true]{background:var(--deep);color:#fff;font-weight:700;border-color:var(--acc)}
+nav button.done::after{content:" ✓";color:var(--ard)}
+#bd{gap:4px}#bd button[aria-pressed=true],.who button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:700}
+main.wrap{padding-top:12px;padding-bottom:24px}
+h2{font-size:clamp(21px,2vw,26px);font-weight:900;line-height:1.25;margin:0}
+p{margin:0 0 8px}.mute{color:var(--mute);font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ttl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 16px;margin-bottom:10px}.ttl p{margin:0}
+/* 步驟＋積木｜畫面｜程式 */
+#g{display:grid;gap:12px;align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.05fr);grid-template-areas:"c s p" "b s p";grid-template-rows:auto 1fr}
+#coach{grid-area:c}#blk{grid-area:b}#scn{grid-area:s}#code{grid-area:p}
+.noblk #g{grid-template-rows:auto}
+.box{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 14px 12px}
+#coach small{color:var(--mute);font-size:14px}#coach .big{font-size:18px;font-weight:700;line-height:1.45;margin:6px 0 0}
+#coach .top{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:space-between}#coach .top .row{gap:6px}#coach .top button{padding:4px 12px}
+.why{background:#3c3226;border-radius:8px;padding:9px 12px;margin-top:8px}
+.say{border-radius:8px;padding:9px 12px;background:var(--bg2);border:1px solid var(--line);margin-top:8px}
+.say.err{background:#5a2622;border-color:#8a3a33}.say.ok{background:#25402b;border-color:#3e6a47}
+.opts{display:grid;gap:6px;margin-top:8px}.opts button{text-align:left}
+.need{list-style:none;padding:0;margin:8px 0 0;font-size:15px}.need li::before{content:"○";margin-right:8px;color:var(--mute)}.need li.ok::before{content:"✓"}.need li.ok,.need li.ok::before{color:var(--ard)}
+.who{margin-bottom:6px;gap:6px}.who button{padding:4px 10px}
+/* 畫面 */
+#scn{background:#33393f;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#scn svg{display:block;width:100%;height:auto;max-height:56vh;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#scn .drag{cursor:grab;touch-action:none}
+.sl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:0 14px;font-size:15px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--acc)}
+#think{margin:0;padding:10px 14px;border-top:1px solid var(--line);font-size:17px;line-height:1.5;min-height:72px;background:var(--deep)}
+#think b{color:var(--acc)}#think b.y{color:var(--ard)}#think b.n{color:#ff9d90}
+#scn .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid var(--line)}
+#scn .bar small{color:var(--mute);font-size:13px;flex:1 1 180px;line-height:1.4}
+/* 積木 */
+#blk{display:grid;gap:6px}
+.k{border-radius:8px;padding:7px 10px;background:#2f6fe0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-weight:700;line-height:1.35}
+.k.sen{background:#0f7a6c}.k.if{background:#a35c06}.k.wt{background:#8a5208}.k.in{margin-left:22px;position:relative}.k.in::before{content:"";position:absolute;left:-22px;top:-6px;bottom:-6px;width:12px;background:#a35c06}
+.k.led{background:#7f56d9}.k.led small{font-weight:400;font-size:13px;opacity:.9}
+.k .x{margin-left:auto;min-width:36px;padding:2px 8px}
+.slot{margin-left:22px;position:relative;min-height:40px;padding:4px 10px;border:2px dashed #a98be8;background:none;color:#d3c2ff;text-align:left;font-size:15px}.slot::before{content:"";position:absolute;left:-24px;top:-8px;bottom:-8px;width:12px;background:#a35c06}
+.tray{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;border:1px solid var(--line);background:#343a43;border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.4}.tray span{flex:1 1 130px}
+#led{touch-action:none;cursor:grab;border:0;margin:0;font-size:16px}#ghost{position:fixed;z-index:9;pointer-events:none;box-shadow:0 8px 20px #000a;transform:translate(-30%,-60%)}
+.drop{outline:3px solid #c9b3ff;outline-offset:1px}
+.k.hit{box-shadow:0 0 0 3px #fff}
+.k.foc{outline:3px dashed var(--acc);outline-offset:2px}
+.k select{min-height:44px;border-radius:8px;border:0;background:#fff;color:#1b1e23;padding:0 8px;font-size:16px;font-weight:700;max-width:100%}
+.k label.num{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:8px;align-items:center;flex:1 1 130px}.k label.num input{accent-color:#fff}.k output{background:#fff;color:#1b1e23;border-radius:8px;text-align:center;font:700 17px/34px "Space Grotesk",sans-serif}
+.k button{background:rgba(0,0,0,.28);border-color:rgba(255,255,255,.5);padding:4px 10px;font-size:15px;margin-left:auto}
+.own{color:var(--own)}.k .own{color:#fff;font-family:var(--mono)}
+/* 程式 */
+#code{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:8px 0;overflow:auto;font:14.5px/23px var(--mono);max-height:calc(100dvh - 130px)}
+.ln{display:flex;min-width:max-content;padding-right:14px;white-space:pre}.ln>i{flex:none;width:34px;padding-right:10px;text-align:right;font-style:normal;color:#8f97a3;user-select:none}
+.ln.hit{background:#6b4a1c}.ln.chg{animation:fl 1.2s}@keyframes fl{0%,60%{background:#2f5f86}}
+.lib{color:var(--lib)}.ard{color:var(--ard)}.cpp{color:var(--cpp)}.cm{color:#9aa2ad}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding:14px 0 30px}
+@media(min-width:801px){#scn,#code{position:sticky;top:8px}}
+/* 有積木的單元照第 1 課的排法：步驟＋畫面｜積木｜程式 */
+@media(min-width:1180px){body:not(.noblk) #g{grid-template-columns:minmax(0,1.15fr) minmax(0,1.25fr) minmax(0,1.05fr);grid-template-areas:"c b p" "s b p"}body:not(.noblk) #simN:not(.keep){display:none}body:not(.noblk) #think{min-height:60px;font-size:16px;padding:8px 14px}body:not(.noblk) .sl{height:40px}body:not(.noblk) #coach .big{font-size:17px}}
+@media(min-width:1180px){#blk{gap:5px}.k{padding:5px 10px}.k select{min-height:36px}.k label.num input{height:32px}.k button{min-height:36px}.k output{line-height:30px}}
+@media(max-width:1179px){#g{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-areas:"c s" "b s" "b p";grid-template-rows:auto auto 1fr}.noblk #g{grid-template-areas:"c s" "p p"}#code{max-height:none}}
+@media(max-width:800px){#g,.noblk #g{grid-template-columns:minmax(0,1fr);grid-template-areas:"c" "s" "b" "p";grid-template-rows:none}nav{flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr}nav button{padding:4px;font-size:15px}nav button:last-child{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.ln.chg{animation:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>感測器與判斷<small>v0.4</small></h1>
+  <nav role="tablist" aria-label="單元">
+    <button role="tab" data-u="1">1 板子的眼睛</button><button role="tab" data-u="2">2 如果，就</button><button role="tab" data-u="3">3 抓錯小測驗</button><button role="tab" data-u="4">4 小車會自己停</button><button role="tab" data-u="5">5 生活任務</button>
+  </nav>
+  <div class="row" id="bd" role="group" aria-label="選擇控制板"><span class="mute">控制板</span><button data-bd="r4">R4 板</button><button data-bd="uno">舊板 UNO</button></div>
+</div></header>
+<main class="wrap">
+  <div class="ttl"><h2 id="h"></h2><p class="mute" id="hp"></p></div>
+  <div id="g">
+    <div class="box" id="coach" aria-live="polite"></div>
+    <div id="scn">
+      <svg id="sv" viewBox="0 0 560 250" role="img" aria-label="示意畫面：左邊是裝置和雷射感測器，右邊是可以拖動的東西"></svg>
+      <label class="sl"><span id="slN"></span><input type="range" id="pos" min="30" max="600" step="5"></label>
+      <p id="think"></p>
+      <div class="bar"><button class="pri" id="go"></button><button id="aux"></button><button id="rb">重新開機</button><small id="simN"></small></div>
+    </div>
+    <div id="blk"></div>
+    <div id="code" aria-label="積木產生的程式"></div>
+  </div>
+</main>
+<footer class="wrap"><a href="index.html">回 MARC LOM 教學工具站</a>　指令名稱對照官方函式庫：MatrixMiniR4 1.2.6 版、MatrixMini 2.4.7 版。接新款（標示 V2）的雷射時，R4 板的 MXLaser、舊板的 MXlaser 都要改成 MXLaserV2。<br>畫面上的車速、煞車距離都是模擬值，實車請重新測試。<br>開發：何政學（新北市立中正國中）　歡迎教學使用，請註明出處</footer>
+
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const KEY = 'sensorbasics.v1', NONE = 8191;   /* 8191：官方函式庫在沒量到時回傳的數字 */
+let S = { u: 1, b: 'r4', s: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, done: {} };
+try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.s && o.done) S = { u: clamp(o.u | 0, 1, 5), b: o.b === 'uno' ? 'uno' : 'r4', s: { ...S.s, ...o.s }, done: o.done, v: o.v }; } catch {}
+/* v0.3 在第 2 單元第 6 步插入「燈」，舊進度往後移一格 */
+if (S.v !== 3) { if (S.done['2-5']) { S.done['2-6'] = 1; delete S.done['2-5']; } if (S.s[2] === 5) S.s[2] = 6; S.v = 3; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+/* ===== 兩塊板子的寫法（名稱取自官方函式庫） ===== */
+const BD = {
+  r4: { h: '#include "MatrixMiniR4.h"', init: ['MiniR4.begin();', 'MiniR4.PWR.setBattCell(2);', 'MiniR4.I2C1.MXLaser.begin();'], rev: ['MiniR4.M1.setReverse(false);', 'MiniR4.M2.setReverse(true);'], read: 'int distance = MiniR4.I2C1.MXLaser.getDistance();', m: (n, v) => `MiniR4.M${n}.setSpeed(${v});`, rc: v => `MiniR4.RC1.setAngle(${v});`, led: c => `MiniR4.LED.setColor(1, ${c});` },
+  /* 舊板的 int 只裝得下 32767，換成 V2 雷射時逾時會回 65535，所以用 long */
+  uno: { h: '#include <MatrixMini.h>', init: ['Mini.begin();'], rev: [], read: 'long distance = Mini.I2C1.MXlaser.getDistance();', m: (n, v) => `Mini.M${n}.set(${v});`, rc: v => `Mini.RC1.set(${v});`, led: c => `Mini.RGB1.setRGB(${c});` } };
+const LED = { red: [255, 0, 0], yellow: [255, 180, 0], green: [0, 200, 0], off: [0, 0, 0] };
+/* 每個場景：裝置能做的動作、會靠近的東西 */
+const SC = {
+  gate: { who: '車子', acts: { up: '柵欄抬起來', down: '柵欄放下' } },
+  door: { who: '客人', acts: { up: '門打開', down: '門關起來' } },
+  bin: { who: '手', acts: { up: '蓋子打開', down: '蓋子關起來' } },
+  radar: { who: '牆', acts: { green: '亮綠燈', yellow: '亮黃燈', red: '亮紅燈', off: '關燈' } },
+  porch: { who: '家人', acts: { yellow: '玄關燈亮', off: '玄關燈關掉' } },
+  car: { who: '牆', acts: { go: '兩輪前進', stop: '兩輪停下', right: '原地右轉', left: '原地左轉' } } };
+const OP = { '<': '小於', '>': '大於', '==': '剛好等於' };
+const cmp = (d, o, n) => o === '<' ? d < n : o === '>' ? d > n : d === n;
+/* 程式 P：where 放哪裡、br 每個「如果」、els 否則、wait 隔多久再看、spd 車速 */
+const mk = (br, els, o = {}) => ({ where: 'loop', br: br.map(([o, n, a]) => ({ o, n, a })), els, wait: 50, spd: 50, ...o });
+const pick = (P, d) => { const i = P.br.findIndex(b => cmp(d, b.o, b.n)); return i >= 0 ? [i, P.br[i].a, P.br[i].l] : P.els !== null ? ['e', P.els, P.elsL] : ['n', '']; };
+const LT = { green: '亮綠燈', yellow: '亮黃燈', red: '亮紅燈', off: '關燈' };   /* 同一個「就」裡的第二件事：控制燈 */
+const act = (P, d) => pick(P, d)[1];
+
+/* ===== 產生程式 ===== */
+function actCode(a, P) { const B = BD[S.b], t = Math.min(P.spd, 50); return !a ? ['// 還沒選要做什麼'] : a === 'up' ? [B.rc(90)] : a === 'down' ? [B.rc(0)] : LED[a] ? [B.led(LED[a].join(', '))] : a === 'go' ? [B.m(1, P.spd), B.m(2, P.spd)] : a === 'stop' ? [B.m(1, 0), B.m(2, 0)] : a === 'right' ? [B.m(1, t), B.m(2, -t)] : [B.m(1, -t), B.m(2, t)]; }
+function gen(P) {
+  const B = BD[S.b], out = [], put = (t, k = '') => out.push({ t, k });
+  const body = () => {
+    if (P.only) { put('  ' + B.read, 'r'); put(`  delay(${P.wait});`); return; }
+    if (P.timed) { actCode('go', P).forEach(x => put('  ' + x, 'go')); put('  delay(2000);', 'go'); actCode('stop', P).forEach(x => put('  ' + x, 'end')); return; }
+    put('  ' + B.read, 'r');
+    P.br.forEach((b, i) => { put(`  ${i ? 'else ' : ''}if (distance ${b.o} ${b.n})`, i); put('  {', i); [...actCode(b.a, P), ...(b.l ? actCode(b.l, P) : [])].forEach(x => put('    ' + x, i)); put('  }', i); });
+    if (P.els !== null) { put('  else', 'e'); put('  {', 'e'); [...actCode(P.els, P), ...(P.elsL ? actCode(P.elsL, P) : [])].forEach(x => put('    ' + x, 'e')); put('  }', 'e'); }
+    if (P.where === 'loop') put(`  delay(${P.wait});`);
+  };
+  put(B.h); put(''); put('void setup()'); put('{'); B.init.forEach(x => (P.timed && x.includes('MXLaser')) || put('  ' + x)); if (G.sc === 'car') B.rev.forEach(x => put('  ' + x));
+  const inSetup = P.timed || P.where === 'setup'; if (inSetup) body(); put('}'); put(''); put('void loop()'); put('{'); if (!inSetup) body(); put('}'); return out;
+}
+const KW = /^(void|int|long|if|else|true|false)$/, AR = /^(setup|loop|delay)$/;
+const paint = l => l.replace(/(\/\/.*$)|(#include)(\s*)(["<][^">]*[">])|([A-Za-z_]\w*)|([^A-Za-z_#\/]+|.)/g, (m, c, i, sp, f, w) => c ? `<span class="cm">${esc(c)}</span>` : i ? `<span class="cpp">${i}</span>${sp}<span class="lib">${esc(f)}</span>` : w ? `<span class="${KW.test(w) ? 'cpp' : AR.test(w) ? 'ard' : w === 'distance' ? 'own' : 'lib'}">${w}</span>` : esc(m));
+let oldT = [];
+function drawCode(flash) { const L = gen(P), had = new Set(oldT); $('code').innerHTML = L.map((l, i) => `<div class="ln${flash && l.t.trim().length > 1 && !had.has(l.t) ? ' chg' : ''}" data-k="${l.k}"><i>${i + 1}</i><span>${paint(l.t) || ' '}</span></div>`).join(''); oldT = L.map(l => l.t); lastHit = null; }
+
+/* ===== 場景與模擬 ===== */
+const X0 = 150, PX = .5, px = d => X0 + d * PX;               /* 一般場景：1 毫米 = 0.5 */
+const CAR = { s: .42, W: 1310, H: 570, ox: 5, oy: 5, r: 90 };   /* 小車場地（毫米），俯視 */
+const V100 = 442, BASE = 150, TAU = .15;                        /* 模擬值：速度 100 時每秒 442 毫米、輪距 150 毫米、煞車慢慢停 */
+const G = { sc: 'gate', d: 400, ang: 0, angT: 0, lamp: 'off', hit: null, run: true, looked: false, next: 0, t: 0, demo: null, lastD: 0, act: '', x: 120, y: 285, h: 0, vl: 0, vr: 0, tl: 0, tr: 0, ob: { x: 820, y: 0, w: 60, h: 570 }, crash: false, turns: 0, still: 0 };
+let P = mk([['<', 150, 'up']], 'down'), seen = {}, lastHit = null;
+const rects = () => [{ x: -50, y: -50, w: 50, h: CAR.H + 100 }, { x: CAR.W, y: -50, w: 50, h: CAR.H + 100 }, { x: -50, y: -50, w: CAR.W + 100, h: 50 }, { x: -50, y: CAR.H, w: CAR.W + 100, h: 50 }, G.ob];
+function ray() {   /* 從車頭中央往正前方看，碰到的第一個東西有多遠 */
+  const c = Math.cos(G.h), s = Math.sin(G.h); let m = NONE;
+  for (const r of rects()) { let a = 0, b = 1e9; for (const [p, q, lo, hi] of [[G.x, c, r.x, r.x + r.w], [G.y, s, r.y, r.y + r.h]]) { if (Math.abs(q) < 1e-9) { if (p < lo || p > hi) b = -1; } else { const u = (lo - p) / q, v = (hi - p) / q; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); } } if (b >= a && a > 0) m = Math.min(m, a); }
+  return Math.max(0, Math.round(m - CAR.r));
+}
+const dist = () => G.sc === 'car' ? ray() : G.d === null ? NONE : Math.round(G.d);
+function apply(a) {
+  G.act = a; if (a === 'up') G.angT = 90; else if (a === 'down') G.angT = 0; else if (LED[a]) G.lamp = a;
+  else if (a) { const v = P.spd, t = Math.min(v, 50); [G.tl, G.tr] = a === 'go' ? [v, v] : a === 'stop' ? [0, 0] : a === 'right' ? [t, -t] : [-t, t]; }
+}
+function look() {
+  const d = dist(), [h, a, l] = pick(P, d); if ((a === 'left' || a === 'right') && G.act !== a) G.turns++;
+  G.lastD = d; G.hit = h; G.looked = true; if (a) apply(a); if (l) G.lamp = l; onLook(d, h, a);
+}
+function step(ms) {   /* 固定 10 毫秒一小步，畫面快慢不影響結果 */
+  G.t += ms; const dt = ms / 1000;
+  if (G.demo !== null) { G.demo += ms; const K = S.u === 3 && cur().path || PATH, j = K.findIndex(k => k[0] > G.demo); if (j > 0) { const [a, b] = [K[j - 1], K[j]]; G.d = a[1] + (b[1] - a[1]) * (G.demo - a[0]) / (b[0] - a[0]); } else { G.demo = null; G.d = 600; onDemo(); } }
+  if (G.run && !P.only) {
+    if (P.timed) { const go = G.t <= 2000; apply(go ? 'go' : 'stop'); G.hit = go ? 'go' : 'end'; }
+    else if (P.where === 'loop' ? G.t >= G.next : !G.looked) { look(); G.next = G.t + P.wait; }
+  }
+  const da = .3 * ms; G.ang += clamp(G.angT - G.ang, -da, da);
+  if (G.sc === 'car' && G.run && !G.crash) {
+    const k = 1 - Math.exp(-dt / TAU); G.vl += (G.tl - G.vl) * k; G.vr += (G.tr - G.vr) * k;
+    const v = (G.vl + G.vr) / 200 * V100, w = (G.vl - G.vr) / 100 * V100 / BASE; G.h += w * dt; G.x += v * Math.cos(G.h) * dt; G.y += v * Math.sin(G.h) * dt;
+    for (const r of rects()) { const nx = clamp(G.x, r.x, r.x + r.w), ny = clamp(G.y, r.y, r.y + r.h), q = Math.hypot(G.x - nx, G.y - ny); if (q < CAR.r - .5) { G.crash = true; G.tl = G.tr = G.vl = G.vr = 0; G.run = false; onCrash(); break; } }
+    if (!G.crash) { G.still = Math.abs(G.vl) + Math.abs(G.vr) < 1 && (P.timed ? G.t > 2000 : G.act === 'stop') ? G.still + ms : 0; if (G.still === 300) onStop(); onDrive(); }
+  }
+}
+/* 自動來回一次的路線：[毫秒, 距離]，會靠到最近的 30 */
+const PATH = [[0, 600], [2300, 30], [3900, 30], [6200, 600], [6800, 600]];
+/* 重新開機：裝置回到一開始，程式從頭跑 */
+function boot(run = true) { Object.assign(G, { run, looked: false, next: 0, t: 0, hit: null, act: '', angT: 0, lamp: 'off' }); if (G.sc === 'car') Object.assign(G, { x: 120, y: 285, h: 0, vl: 0, vr: 0, tl: 0, tr: 0, crash: false, turns: 0, still: 0, demo: null }); msg = ''; }
+
+/* ===== 畫圖 ===== */
+const car = (c, flip) => `<g${flip ? ' transform="scale(-1 1)"' : ''}><path d="M0 -14Q0 -30 14 -32L28 -52Q32 -56 38 -56H70Q76 -56 80 -50L90 -34Q102 -32 102 -18V-8H0Z" fill="${c}"/><path d="M33 -34L41 -49H53V-34ZM58 -34V-49H69L78 -34Z" fill="#cfe6f5"/><circle cx="22" cy="-8" r="10" fill="#15191d"/><circle cx="82" cy="-8" r="10" fill="#15191d"/><circle cx="22" cy="-8" r="4" fill="#aab0b8"/><circle cx="82" cy="-8" r="4" fill="#aab0b8"/><rect x="0" y="-24" width="6" height="7" rx="2" fill="#ffe08a"/></g>`;
+const person = (c) => `<g><circle cx="16" cy="-92" r="13" fill="#f2c9a0"/><path d="M3 -95Q4 -108 18 -107Q31 -105 29 -92Q24 -100 3 -95Z" fill="#2b2620"/><path d="M5 -76H27V-36H5Z" fill="${c}"/><path d="M8 -38L2 -2M24 -38L30 -2" stroke="#3a4a63" stroke-width="9" stroke-linecap="round"/><path d="M8 -70L0 -46" stroke="#f2c9a0" stroke-width="7" stroke-linecap="round"/></g>`;
+const TG = { gate: car('#5aa7e0'), door: person('#d9654b'), porch: person('#6fb07a'), bin: '<g><rect x="34" y="-72" width="90" height="26" rx="12" fill="#5aa7e0"/><path d="M40 -72Q14 -76 4 -62Q0 -54 8 -50Q22 -42 40 -46Z" fill="#f2c9a0"/><path d="M-0 -66l10 -10 12 4 6 10 -8 12 -14 0z" fill="#fff" stroke="#b4b9c1"/></g>', radar: '<g><rect x="0" y="-130" width="34" height="130" fill="#b5553c"/><path d="M0 -104H34M0 -78H34M0 -52H34M0 -26H34M17 -130V-104M8 -104V-78M25 -78V-52M10 -52V-26M22 -26V0" stroke="#e5b7a6" stroke-width="2"/></g>' };
+const DV = {
+  gate: '<path d="M0 205H560V250H0Z" fill="#4b525b"/><path d="M0 228H560" stroke="#e8e8e0" stroke-width="3" stroke-dasharray="22 16"/><g id="lg"><path d="M44 96V206" stroke="#9aa2ad" stroke-width="9"/><rect x="6" y="22" width="76" height="76" rx="12" fill="#15191d" stroke="#d8dbe0" stroke-width="3"/><circle id="lp" cx="44" cy="60" r="28"/></g><rect x="118" y="122" width="26" height="84" rx="4" fill="#E8922E"/><g id="arm"><rect x="-112" y="-7" width="122" height="14" rx="4" fill="#fff"/><path d="M-100 -7h18v14h-18zM-64 -7h18v14h-18zM-28 -7h18v14h-18z" fill="#d9483b"/><circle r="8" fill="#24282E" stroke="#fff" stroke-width="2"/></g>',
+  door: '<path d="M0 205H560V250H0Z" fill="#59616b"/><rect x="2" y="38" width="142" height="168" fill="#e9e4d8"/><rect x="2" y="38" width="142" height="26" fill="#2f8f5b"/><text x="73" y="57" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">便利商店</text><rect x="22" y="78" width="102" height="128" fill="#ffe9b0"/><path d="M34 110H112M34 140H112M34 170H112" stroke="#c9a869" stroke-width="5"/><g id="dl"><rect x="22" y="78" width="51" height="128" fill="#9fd0ea" stroke="#5d6a78" stroke-width="3"/></g><g id="dr"><rect x="73" y="78" width="51" height="128" fill="#9fd0ea" stroke="#5d6a78" stroke-width="3"/></g>',
+  bin: '<path d="M0 205H560V250H0Z" fill="#59616b"/><g id="lg"><rect x="160" y="20" width="62" height="62" rx="10" fill="#15191d" stroke="#d8dbe0" stroke-width="3"/><circle id="lp" cx="191" cy="51" r="22"/></g><path d="M28 112H138L128 206H38Z" fill="#6c9a78"/><path d="M58 130L64 190M84 130V190M110 130L104 190" stroke="#517a5d" stroke-width="5"/><g id="lid"><rect x="0" y="-12" width="124" height="14" rx="6" fill="#8fc49c"/><rect x="52" y="-20" width="24" height="9" rx="4" fill="#517a5d"/></g>',
+  radar: '<path d="M0 205H560V250H0Z" fill="#4b525b"/><g transform="translate(28 206) scale(1.12)">' + car('#d8dbe0') + '</g><rect x="42" y="14" width="96" height="96" rx="14" fill="#15191d" stroke="#d8dbe0" stroke-width="3"/><circle id="lp" cx="90" cy="62" r="36"/>',
+  porch: '<path d="M0 205H560V250H0Z" fill="#59616b"/><path d="M0 84L70 34L144 84Z" fill="#a3523c"/><rect x="8" y="84" width="130" height="122" fill="#d9cdb6"/><rect x="24" y="116" width="48" height="90" fill="#7a5234"/><circle cx="64" cy="162" r="4" fill="#ffd27a"/><rect x="98" y="88" width="6" height="14" fill="#4a515b"/><circle id="lp" cx="101" cy="118" r="17"/>' };
+function buildScene() {
+  const c = G.sc === 'car', sv = $('sv'); sv.setAttribute('viewBox', c ? '0 0 560 250' : '0 0 560 250');
+  if (c) {
+    const f = S.u === 5; sv.innerHTML = `<g transform="translate(${CAR.ox} ${CAR.oy}) scale(${CAR.s})"><rect width="${CAR.W}" height="${CAR.H}" fill="#e9e4d8" stroke="#8b929c" stroke-width="10"/><path id="zn" fill="#E8922E" opacity=".35"/><path id="bm" stroke="#e0322b" stroke-width="5" stroke-dasharray="14 9"/><g id="ob" class="drag">${f ? '<rect id="obr" rx="12" fill="#a8743f" stroke="#6e4822" stroke-width="6"/><path id="obl" stroke="#6e4822" stroke-width="5"/>' : '<rect id="obr" fill="#b5553c" stroke="#7d3626" stroke-width="6"/>'}</g><g id="cr"><rect x="-78" y="-82" width="62" height="28" rx="8" fill="#15191d"/><rect x="-78" y="54" width="62" height="28" rx="8" fill="#15191d"/><rect x="-86" y="-56" width="160" height="112" rx="14" fill="#3a6ea5"/><rect x="-58" y="-36" width="74" height="72" rx="6" fill="#f4f6f6"/><text x="-21" y="9" text-anchor="middle" font-size="25" font-weight="700" fill="#15807b">${S.b === 'r4' ? 'R4' : 'UNO'}</text><circle id="lp" cx="42" cy="0" r="18" stroke="#d8dbe0" stroke-width="4"/><rect x="66" y="-22" width="24" height="44" rx="5" fill="#15191d"/><circle cx="82" r="7" fill="#e0322b"/></g><g id="bang"><path d="M0 -62L16 -24L56 -34L30 0L56 34L16 26L0 62L-16 26L-56 34L-30 0L-56 -34L-16 -24Z" fill="#ffd23f" stroke="#d9483b" stroke-width="6"/><text y="13" text-anchor="middle" font-size="34" font-weight="900" fill="#7d1f16">撞！</text></g></g>`;
+  } else {
+    sv.innerHTML = DV[G.sc] + `<rect id="zn" y="206" height="15" fill="#E8922E" opacity=".75"/><g id="fl"></g>${[0, 1, 2, 3, 4, 5, 6].map(i => `<path d="M${px(i * 100)} 206v9" stroke="#fff" stroke-width="2"/><text x="${px(i * 100)}" y="243" text-anchor="middle" font-size="13" fill="#fff" stroke="#3a4048" stroke-width="4" paint-order="stroke">${i * 100}</text>`).join('')}<rect x="140" y="150" width="14" height="24" rx="3" fill="#15191d" stroke="#d8dbe0" stroke-width="1.5"/><circle cx="151" cy="162" r="3.5" fill="#e0322b"/><path id="bm" stroke="#ff5b4d" stroke-width="2.5" stroke-dasharray="7 5"/><g id="tg" class="drag"><rect x="-14" y="-135" width="135" height="140" fill="transparent"/>${TG[G.sc]}</g><text id="dd" y="140" text-anchor="middle" font-size="21" font-weight="700" fill="#fff" stroke="#33393f" stroke-width="6" paint-order="stroke"></text>`;
+  }
+  if ($('lg')) $('lg').style.display = cur().lt ? '' : 'none';
+  $('slN').textContent = c ? (S.u === 5 ? '紙箱左右' : '牆的位置') : SC[G.sc].who + '的距離';
+  const r = $('pos'); r.min = c ? 330 : 30; r.max = c ? 1240 : 600; r.step = c ? 10 : 5;
+}
+const lampC = () => G.lamp === 'off' ? '#3a4048' : `rgb(${LED[G.lamp].join()})`;
+function draw() {
+  const d = dist(), c = G.sc === 'car', b0 = P.br && P.br[0], show = b0 && !P.only && !P.timed;
+  if (c) {
+    $('cr').setAttribute('transform', `translate(${G.x} ${G.y}) rotate(${G.h * 180 / Math.PI})`); const o = G.ob, e = $('obr'); for (const [k, v] of [['x', o.x], ['y', o.y], ['width', o.w], ['height', o.h]]) e.setAttribute(k, v); const l = $('obl'); if (l) l.setAttribute('d', `M${o.x} ${o.y + o.h / 2}H${o.x + o.w}`);
+    const k = Math.cos(G.h), s = Math.sin(G.h), at = (f, n) => `${G.x + k * f - s * n} ${G.y + s * f + k * n}`; $('bm').setAttribute('d', P.timed ? '' : `M${at(90, 0)}L${at(90 + d, 0)}`);
+    $('zn').setAttribute('d', show && b0.o === '<' ? `M${at(90, -50)}L${at(90 + b0.n, -50)}L${at(90 + b0.n, 50)}L${at(90, 50)}Z` : ''); $('bang').style.display = G.crash ? '' : 'none'; if (G.crash) $('bang').setAttribute('transform', `translate(${clamp(G.x + k * 90, 70, 1240)} ${clamp(G.y + s * 90, 70, 500)})`);
+    $('lp').setAttribute('fill', lampC()); if (document.activeElement !== $('pos')) $('pos').value = o.x; return;
+  }
+  const gone = G.d === null, x = gone ? 560 : px(G.d); $('tg').style.display = gone ? 'none' : ''; $('tg').setAttribute('transform', `translate(${x} 206)`); $('bm').setAttribute('d', `M155 162H${x}`);
+  const dd = $('dd'); dd.textContent = gone ? `沒量到（${NONE}）` : d; dd.setAttribute('x', gone ? 330 : clamp((155 + x) / 2, 176, 500)); dd.setAttribute('y', G.sc === 'bin' ? 192 : 148);
+  const z = $('zn'), fl = $('fl'); if (show && b0.o !== '==') { const lo = b0.o === '<' ? 0 : b0.n, hi = b0.o === '<' ? b0.n : 820; z.setAttribute('x', px(lo)); z.setAttribute('width', Math.max(0, px(hi) - px(lo))); } else z.setAttribute('width', 0);
+  const h = show ? P.br.map(b => `<path d="M${px(b.n)} 221V188" stroke="#E8922E" stroke-width="3"/><path d="M${px(b.n)} 188l14 5-14 5z" fill="#E8922E"/>`).join('') : ''; if (fl.__h !== h) { fl.innerHTML = h; fl.__h = h; }
+  const A = G.ang; if ($('arm')) $('arm').setAttribute('transform', `translate(131 134) rotate(${A * .9})`); if ($('lid')) $('lid').setAttribute('transform', `translate(24 110) rotate(${-A * .85})`); if ($('dl')) { const q = A / 90 * 44; $('dl').setAttribute('transform', `translate(${-q * .45} 0) scale(1)`); $('dl').firstChild.setAttribute('width', 51 - q * .55); $('dr').firstChild.setAttribute('x', 73 + q); $('dr').firstChild.setAttribute('width', 51 - q); $('dl').setAttribute('transform', ''); $('dl').firstChild.setAttribute('width', 51 - q); } if ($('lp')) $('lp').setAttribute('fill', lampC());
+  if (document.activeElement !== $('pos')) $('pos').value = gone ? 600 : G.d;
+}
+/* 把電腦正在想的事，用一句話講出來 */
+let msg = '', lastTh = '';
+function think() {
+  let h; const d = G.lastD, N = SC[G.sc].acts;
+  if (msg) h = msg;
+  else if (P.only) h = G.d === null ? `前面沒有東西，光回不來，感測器給的是很大的數字 <b>${NONE}</b>。` : `感測器說：前面 <b>${dist()}</b> 毫米有東西。大約 ${(dist() / 10).toFixed(0)} 公分。`;
+  else if (P.timed) h = G.run ? (G.hit === 'go' ? '程式說：往前走 2 秒。它不知道前面有什麼。' : '2 秒到了，停下。') : '按「執行」，看車子怎麼走。';
+  else if (!G.looked) h = '按「執行」，看車子怎麼走。';
+  else {
+    const q = []; for (let i = 0; i < P.br.length; i++) { const b = P.br[i], y = cmp(d, b.o, b.n); q.push(`${d} ${OP[b.o]} ${b.n} 嗎？<b class="${y ? 'y' : 'n'}">${y ? '是' : '不是'}</b>`); if (y) break; }
+    const [, a, l] = pick(P, d), both = [a && N[a], l && LT[l]].filter(Boolean).join('，'); h = (P.where === 'setup' ? '開機時看了一次：' : '') + q.join('，') + (both ? `，所以${both}。` : G.hit === 'n' ? '，沒有寫「否則」，所以什麼都不改。' : '，但還沒選要做什麼。') + (P.where === 'setup' ? '之後就不再看了。' : '');
+  }
+  if (h !== lastTh) { $('think').innerHTML = h; lastTh = h; }
+  const k = P.only ? 'r' : G.run || G.looked ? String(G.hit) : 'x'; if (k !== lastHit) { lastHit = k; for (const e of document.querySelectorAll('#code .ln')) e.classList.toggle('hit', e.dataset.k === k && !!k); for (const e of document.querySelectorAll('#blk [data-k]')) e.classList.toggle('hit', e.dataset.k === k); }
+}
+let T0 = 0, acc = 0;
+function frame(t) { acc += Math.min(t - (T0 || t), 100); T0 = t; while (acc >= 10) { step(10); acc -= 10; } draw(); think(); requestAnimationFrame(frame); }
+
+/* ===== 積木 ===== */
+const opt = (o, v) => Object.entries(o).map(([k, n]) => `<option value="${k}"${k === String(v) ? ' selected' : ''}>${n}</option>`).join('');
+function drawBlk(foc = []) {
+  const e = $('blk'), f = k => foc.includes(k) ? ' foc' : '', A = SC[G.sc].acts, sel = (v, id) => `<select id="${id}" aria-label="要做什麼">${v ? '' : '<option value="">選一個動作</option>'}${opt(A, v)}</select>`, mx = 600;
+  const sp = a => a === 'go' ? `<label class="num"><input type="range" id="spd" min="20" max="100" step="5" value="${P.spd}" aria-label="車速"><output>${P.spd}</output></label>` : '';
+  /* 燈有自己的紫色積木；還沒放的地方留一個虛線格子 */
+  const lt = (v, k) => !cur().lt ? '' : v ? `<div class="k in led" data-k="${k}">RGB LED <select id="l${k}" aria-label="燈的顏色">${opt(LT, v)}</select><small>R ${LED[v][0]}　G ${LED[v][1]}　B ${LED[v][2]}</small><button class="x" data-lx="${k}" aria-label="拿掉燈積木">✕</button></div>` : `<button class="slot" data-la="${k}">＋ 燈積木放這裡</button>`;
+  const isL = Object.keys(A).every(k => LED[k]), ac = isL ? ' led' : '', th = isL ? 'RGB LED' : '就';
+  e.hidden = S.u === 1 || S.u === 3; document.body.classList.toggle('noblk', e.hidden); if (e.hidden) return;
+  if (P.timed) { e.innerHTML = `<div class="k wt">設置（開機只做一次）</div><div class="k" data-k="go">兩輪前進 ${sp('go')}</div><div class="k wt" data-k="go">等待 2000 毫秒</div><div class="k" data-k="end">兩輪停下</div>`; return; }
+  e.innerHTML = (cur().lt ? `<div class="tray${f('led')}"><button id="led" class="k led">RGB LED</button><span>燈積木：按住拖到下面，或點一下就放進去。</span></div>` : '') + `<div class="k wt${f('where')}">放在 <select id="where" aria-label="放在哪裡">${opt({ loop: '循環：一直重複', setup: '設置：只做一次' }, P.where)}</select></div><div class="k sen"><span class="own">distance</span> ＝ 雷射量到的距離</div>`
+    + P.br.map((b, i) => `<div class="k if${f('if' + i)}" data-k="${i}">${i ? '否則如果' : '如果'} <span class="own">distance</span><select id="o${i}" aria-label="比較">${opt({ '<': '＜ 小於', '>': '＞ 大於', '==': '＝ 剛好等於' }, b.o)}</select><label class="num"><input type="range" id="n${i}" min="10" max="${mx}" step="10" value="${b.n}" aria-label="比較的數字"><output>${b.n}</output></label></div><div class="k in${ac}${f('act')}" data-k="${i}">${th} ${sel(b.a, 'a' + i)}${sp(b.a)}</div>${lt(b.l, i)}`).join('')
+    + (P.els !== null ? `<div class="k if${f('else')}" data-k="e">否則${canElse() ? '<button data-e="0">拿掉「否則」</button>' : ''}</div><div class="k in${ac}${f('act')}" data-k="e">${th} ${sel(P.els, 'ae')}${sp(P.els)}</div>${lt(P.elsL, 'e')}` : `<div class="k if${f('else')}"><button data-e="1" style="margin:0">放回「否則」</button></div>`)
+    + (can3() ? `<div class="k if foc"><button data-b="${P.br.length > 1 ? 0 : 1}" style="margin:0">${P.br.length > 1 ? '拿掉「否則如果」' : '再加一個「否則如果」'}</button></div>` : '')
+    + (P.where === 'loop' ? `<div class="k wt${f('wait')}">等待 <select id="wait" aria-label="等待多久">${opt({ 50: '50 毫秒', 200: '200 毫秒', 1000: '1000 毫秒' }, P.wait)}</select> 再看一次</div>` : '');
+  lastHit = null;
+}
+const canElse = () => S.u === 2 && S.s[2] === 3, can3 = () => S.u === 2 && S.s[2] === 6;
+function changed(redraw) { if (redraw) drawBlk(cur().foc); drawCode(true); boot(G.sc !== 'car'); hits = {}; if (S.u === 5) coach(); }
+$('blk').addEventListener('input', e => { const t = e.target, v = t.value, i = +t.id.slice(1); if (t.type !== 'range') return; if (t.id === 'spd') P.spd = +v; else P.br[i].n = +v; t.nextElementSibling.textContent = v; changed(); seen.num = 1; });
+$('blk').addEventListener('change', e => { const t = e.target, v = t.value; if (t.tagName !== 'SELECT') return; if (t.id === 'where') P.where = v; else if (t.id === 'wait') P.wait = +v; else if (t.id === 'ae') P.els = v; else if (t.id === 'le') P.elsL = v; else if (t.id[0] === 'l') P.br[+t.id[1]].l = v; else if (t.id[0] === 'o') P.br[+t.id[1]].o = v; else P.br[+t.id[1]].a = v; changed(1); const n = $(t.id); if (n) n.focus({ preventScroll: true }); });
+$('blk').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id === 'led') return; if (b.dataset.la) { addLed(b.dataset.la); return; } if (b.dataset.lx) setL(b.dataset.lx, undefined); if (b.dataset.e) P.els = b.dataset.e === '1' ? 'down' : null; if (b.dataset.b) P.br = b.dataset.b === '1' ? [P.br[0], { o: '<', n: 400, a: 'down' }] : [P.br[0]]; changed(1); });
+
+/* ----- 燈積木：拖進去，或點一下放到第一個空位 ----- */
+const getL = k => k === 'e' ? P.elsL : P.br[k].l, setL = (k, v) => { if (k === 'e') P.elsL = v; else P.br[k].l = v; };
+const spots = () => [...P.br.keys(), ...(P.els !== null ? ['e'] : [])];
+function addLed(k) { if (k === undefined) k = spots().find(x => !getL(x)); if (k === undefined) return; if (!getL(k)) setL(k, 'red'); changed(1); const n = $('l' + k); if (n) n.focus({ preventScroll: true }); }
+let ld = null, noClick = false;
+const near = (x, y) => { let b = null, m = 70; for (const e of document.querySelectorAll('#blk [data-k],#blk [data-la]')) { const q = e.getBoundingClientRect(), dx = Math.max(q.left - x, 0, x - q.right), dy = Math.max(q.top - y, 0, y - q.bottom), d = Math.hypot(dx, dy); if (d < m) { m = d; b = e; } } return b; };
+const endLed = () => { if (ld && ld.g) ld.g.remove(); ld = null; for (const e of document.querySelectorAll('.drop')) e.classList.remove('drop'); };
+$('blk').addEventListener('pointerdown', e => { const b = e.target.closest('#led'); noClick = false; if (b) { ld = { x: e.clientX, y: e.clientY, id: e.pointerId }; b.setPointerCapture(e.pointerId); } });
+$('blk').addEventListener('pointermove', e => { if (!ld || e.pointerId !== ld.id) return; if (!ld.g) { if (Math.hypot(e.clientX - ld.x, e.clientY - ld.y) < 8) return; ld.g = document.createElement('div'); ld.g.id = 'ghost'; ld.g.className = 'k led'; ld.g.textContent = 'RGB LED'; document.body.append(ld.g); } ld.g.style.left = e.clientX + 'px'; ld.g.style.top = e.clientY + 'px'; const t = near(e.clientX, e.clientY); for (const q of document.querySelectorAll('.drop')) q.classList.remove('drop'); if (t) t.classList.add('drop'); });
+$('blk').addEventListener('pointerup', e => { if (!ld) return; const t = ld.g && near(e.clientX, e.clientY); noClick = !!ld.g; endLed(); if (t) addLed(t.dataset.la ?? t.dataset.k); });
+$('blk').addEventListener('pointercancel', endLed);
+$('blk').addEventListener('click', e => { if (e.target.closest('#led') && !noClick) addLed(); noClick = false; });
+
+/* ===== 課程內容 ===== */
+const pat = f => p => { const q = JSON.parse(JSON.stringify(p)); f(q); return q; };
+const gate = o => mk([['<', 150, 'up']], 'down', o), go4 = o => mk([['<', 150, 'stop']], 'go', o);
+const U = {
+  1: { h: '雷射感測器，就是板子的眼睛', p: '前三課的程式都是照順序做，不管外面發生什麼事。這一課，讓板子先看一眼再決定。', L: [
+    { sc: 'gate', P: { only: 1, wait: 50 }, d: 500, t: '停車場的柵欄旁邊裝了一個雷射感測器。拖動車子，看數字怎麼變。', w: '感測器射出一道光，碰到車子再回來，就知道有多遠。越近，數字越小。單位是毫米，10 毫米就是 1 公分。' },
+    { sc: 'gate', P: { only: 1, wait: 50 }, d: 500, t: '把車子停在數字 150 左右的地方。', w: '150 毫米是 15 公分，大約一枝原子筆長。等一下就用這個距離，決定柵欄要不要打開。' },
+    { sc: 'gate', P: { only: 1, wait: 50 }, d: 150, t: '按「車子開走」，猜猜看，沒有車的時候數字會是多少？', w: '不是 0，而是很大的數字。光沒有碰到東西，就當作「非常遠」。程式裡用 distance 這個名字記住量到的數字。這名字是自己取的，跟第 1 課的 fanSpeed 一樣。' }] },
+  2: { h: '如果車子靠近，就打開柵欄', p: '「如果、就、否則」讓程式有兩條路可以走。走哪一條，看感測器的數字。', L: [
+    { sc: 'gate', P: gate(), d: 500, foc: ['if0'], t: '把車子開近，再開遠。看柵欄和亮起來的積木。', w: '「如果」後面是一個問題，答案只有「是」和「不是」。是，就做第一件事；不是，就做「否則」那件事。程式裡寫成 if 和 else。' },
+    { sc: 'gate', P: gate(), d: 500, foc: ['if0'], t: '柵欄太晚開，車子等很久。拉「如果」的數字，讓車子還在遠一點的地方就打開。', w: '橘色旗子就是這個數字的位置。數字越大，越早打開。程式裡也只有那個數字變了。' },
+    { sc: 'gate', P: gate(), d: 500, foc: ['if0'], t: '把「小於」換成「大於」，再換成「剛好等於」，各開一次車試試看。', w: '換成大於，就整個反過來：有車不開，沒車才開。換成剛好等於，車子開過去時幾乎不會剛好停在那個數字，所以常常沒反應。' },
+    { sc: 'gate', P: gate(), d: 500, foc: ['else'], t: '按「拿掉否則」，讓車子靠近再離開。柵欄會放下嗎？', w: '沒有人叫它放下，它就一直開著。跟第 2 課的馬達一樣，沒有叫它停，它就一直轉。' },
+    { sc: 'gate', P: gate(), d: 500, foc: ['where'], t: '把「循環」換成「設置」，再開車過去看看。', w: '放在設置裡，只有開機那一刻看一次，之後車子來了也不知道。要一直看，就要放在循環裡。' },
+    { sc: 'gate', lt: 1, P: gate(), d: 500, foc: ['led'], t: '柵欄旁邊加了一顆燈。把紫色的燈積木放到「柵欄抬起來」下面，選綠燈；再放一塊到「柵欄放下」下面，選紅燈。然後開車過去看看。', w: '一個「如果」裡面可以放好幾塊積木，電腦會照順序做完。這塊燈積木，就是第 1 課讓燈亮的那一塊。' },
+    { sc: 'gate', lt: 1, P: pat(p => { p.br[0].l = 'green'; p.elsL = 'red'; })(gate()), d: 550, foc: [], t: '再多一種情況：車子還在半路，先亮黃燈。按「再加一個否則如果」，放進燈積木，選黃燈，再開車過去，把三種顏色都看一次。', w: '電腦從上往下問，第一個「是」就照做，後面的不再問。所以近的要先問，遠的後問。' }] },
+  4: { h: '把同一個判斷搬到小車上', p: '感測器裝在車頭，柵欄換成第 3 課的兩顆馬達。車子從上面看。', L: [
+    { sc: 'car', P: { timed: 1, spd: 50, br: null }, ob: 820, foc: [], t: '這是第 3 課的寫法：走 2 秒就停。先執行一次，再把牆往車子拉近，再執行一次。', w: '撞上了。車子只會數時間，不知道前面有牆。牆換個位置，程式就要重寫。' },
+    { sc: 'car', P: go4(), ob: 820, foc: ['if0'], t: '換成「如果前面小於 150，就停下」。執行看看，再把牆換個位置，又執行一次。', w: '同一個程式，牆在哪裡都會停。這跟柵欄是一樣的判斷，只是「抬起來」換成「停下」。牆拿遠一點，它還會繼續走。' },
+    { sc: 'car', P: mk([['<', 50, 'stop']], 'go', { spd: 90 }), ob: 900, foc: ['if0', 'act'], t: '這台車開很快，快撞到才煞車。先執行看看，再改數字，讓它不要撞到。', w: '車子收到停的指令，還會往前滑一小段。速度越快，滑得越遠，所以要早一點煞車，或是開慢一點。騎腳踏車也是這樣。' },
+    { sc: 'car', P: go4({ wait: 1000, spd: 60 }), ob: 910, foc: ['wait'], t: '這次數字是 150，還是撞到。看最下面的「等待」，把它改短再試一次。', w: '等待的時候，車子就像閉著眼睛在開。等 1 秒，就閉著眼睛開 1 秒。要反應快，就要常常看。' },
+    { sc: 'car', lt: 1, P: go4(), ob: 820, foc: ['led'], t: '讓車上的燈也跟著變。放進燈積木，停下時亮紅燈，前進時亮綠燈，再執行看看。', w: '跟汽車的煞車燈一樣，別人一看燈就知道車子要停了。除錯時也很好用：看燈的顏色，就知道程式走到哪一條路。' }] } };
+/* 抓錯：每一種錯，前面都親手試過 */
+const Q = [
+  { n: '便利商店的自動門', s: '客人走過來，門就關起來；沒有人的時候，門反而一直開著。', sc: 'door', P: mk([['>', 150, 'up']], 'down'), ok: p => act(p, 60) === 'up' && act(p, 500) === 'down' && p.where === 'loop', w: '大於和小於寫反了。念一次看看：「如果距離小於 150，就開門」。', bk: 2,
+    o: [['把 150 改成 300', pat(p => p.br[0].n = 300), '門還是反的。改數字只會改變「多近」，不會改變開和關。'], ['把 > 改成 <', pat(p => p.br[0].o = '<')], ['拿掉 else', pat(p => p.els = null), '現在門一打開，就再也不關了。']] },
+  { n: '校門口的柵欄', s: '老師的車進去以後，柵欄就一直開著，外面的車也跟著進來了。', sc: 'gate', P: mk([['<', 150, 'up']], null), ok: p => act(p, 60) === 'up' && act(p, 500) === 'down' && p.where === 'loop', w: '要把兩種情況都寫出來：有車要做什麼，沒車要做什麼。', bk: 3,
+    o: [['加上 else，讓柵欄放下', pat(p => p.els = 'down')], ['把 150 改成 50', pat(p => p.br[0].n = 50), '車子更靠近才開，但開了以後還是不會放下。'], ['搬到 setup', pat(p => p.where = 'setup'), '只有開機時看一次，現在車子來了也不開。']] },
+  { n: '教室的感應垃圾桶', s: '手伸過去，蓋子都不開。同學發現，手先放在前面再按「重新開機」，蓋子才會打開。', sc: 'bin', P: gate({ where: 'setup' }), ok: p => p.where === 'loop' && act(p, 60) === 'up' && act(p, 500) === 'down', w: '想一直看，就要放在 loop 裡。', bk: 4,
+    o: [['把 150 改成 500', pat(p => p.br[0].n = 500), '數字變大了，可是它還是只有開機時看一次。'], ['把 < 改成 >', pat(p => p.br[0].o = '>'), '現在一開機蓋子就打開，而且不會關。'], ['搬到 loop', pat(p => p.where = 'loop')]] },
+  { n: '爸爸的倒車雷達', s: '車子倒車時，離牆很近了還是亮綠燈。等到紅燈亮，已經快撞上了。', sc: 'radar', P: mk([['<', 40, 'red']], 'green'), ok: p => act(p, 60) === 'red' && act(p, 190) === 'red' && act(p, 500) === 'green', w: '40 毫米只有 4 公分，太晚提醒了。危險的東西，要早一點說。（真的車要留更遠，這裡是縮小的模型。）', bk: 1,
+    o: [['把 40 改成 200', pat(p => p.br[0].n = 200)], ['把 40 改成 10', pat(p => p.br[0].n = 10), '更糟了，都快撞上了還是綠燈。'], ['把 < 改成 >', pat(p => p.br[0].o = '>'), '現在離很遠也亮紅燈，靠近反而變綠燈。']] },
+  { n: '玄關的感應燈', s: '晚上回家，走到門口燈都不亮，只有剛好經過某個地方才閃一下。', sc: 'porch', path: [[0, 600], [1600, 200], [2200, 200], [2900, 30], [4300, 30], [6600, 600], [7200, 600]], P: mk([['==', 200, 'yellow']], 'off'), ok: p => act(p, 60) === 'yellow' && act(p, 500) === 'off', w: '人不會剛好站在 200 的位置。要用「小於」，才是「靠近就亮」。', bk: 2,
+    o: [['把 200 改成 100', pat(p => p.br[0].n = 100), '換成要剛好 100 才亮，這次走過去連閃都沒閃。'], ['把 == 改成 <', pat(p => p.br[0].o = '<')], ['拿掉 else', pat(p => p.els = null), '走到剛好 200 才亮，人走了也不關。']] },
+  { n: '會變三種顏色的倒車雷達', s: '想要遠的綠燈、中間黃燈、很近紅燈。可是靠到最近，還是黃燈。', sc: 'radar', P: mk([['<', 400, 'yellow'], ['<', 150, 'red']], 'green'), ok: p => act(p, 60) === 'red' && act(p, 300) === 'yellow' && act(p, 550) === 'green', w: '60 也小於 400，第一個問題就答「是」，後面就不問了。所以近的要先問。', bk: 6,
+    o: [['把 150 改成 300', pat(p => p.br[1].n = 300), '第一個問題還是先答「是」，輪不到紅燈。'], ['拿掉 else', pat(p => p.els = null), '現在連綠燈都沒有了，紅燈還是不會亮。'], ['兩個問題對調，先問 150', pat(p => p.br.reverse())]] }];
+/* 生活任務：積木從空的開始 */
+const M = [
+  { n: '感應垃圾桶', s: '手拿著垃圾靠近，蓋子自己打開；手離開，蓋子關起來。', sc: 'bin', lt: 1, P: () => mk([['<', 10, '']], '', { where: 'setup' }), need: ['手靠近（例如 60）時，蓋子打開', '手在遠處（例如 500）時，蓋子關著', '放在「循環」裡，才會一直看'], ok: p => [act(p, 60) === 'up', act(p, 500) === 'down', p.where === 'loop'] },
+  { n: '倒車雷達', s: '離牆很遠亮綠燈，有點近亮黃燈，很近亮紅燈。', sc: 'radar', P: () => mk([['<', 10, ''], ['<', 10, '']], '', {}), need: ['很近（例如 60）亮紅燈', '有點近（例如 300）亮黃燈', '很遠（例如 550）亮綠燈'], ok: p => [act(p, 60) === 'red', act(p, 300) === 'yellow', act(p, 550) === 'green'] },
+  { n: '會閃開的小車', s: '像掃地機器人一樣，遇到牆就轉彎，繼續走。', sc: 'car', lt: 1, P: () => mk([['<', 10, '']], '', { where: 'setup' }), need: ['前面很近（例如 100）時，會轉彎', '前面很空（例如 600）時，往前走', '放在「循環」裡，才會一直看', '執行後，連續閃開 3 次都沒撞到'], ok: p => [/left|right/.test(act(p, 100)), act(p, 600) === 'go', p.where === 'loop'] }];
+const LEN = { 1: 3, 2: 7, 3: Q.length, 4: 5, 5: M.length }, okk = (u, i) => !!S.done[u + '-' + i];
+const cur = () => S.u === 3 ? Q[S.s[3]] : S.u === 5 ? M[S.s[5]] : U[S.u].L[S.s[S.u]];
+function finish() { const k = S.u + '-' + S.s[S.u]; if (S.done[k]) return; S.done[k] = 1; save(); navs(); coach(); }
+
+/* ===== 什麼時候算完成（寬鬆：合理的做法都算） ===== */
+let hits = {}, q3 = {}, moved = false;
+function onLook(d, h, a) {
+  hits[h] = 1; const i = S.s[S.u];
+  if (S.u === 2) {
+    if (i === 0 && hits[0] && hits.e && moved) finish();
+    if (i === 1 && P.br[0].n > 150 && P.br[0].o === '<' && hits[0] && moved) finish();
+    if (i === 2) { if (moved && P.br[0].o !== '<') seen[P.br[0].o] = 1; if (seen['>'] && seen['==']) finish(); }
+    if (i === 3 && P.els === null && hits[0] && hits.n) finish();
+    if (i === 5 && P.br[0].l && P.elsL && P.br[0].l !== P.elsL && hits[0] && hits.e && moved) finish();
+    if (i === 6 && P.br.length > 1 && P.br[1].l && P.br[1].l !== P.br[0].l && P.br[1].l !== P.elsL && hits[0] && hits[1] && hits.e) finish();
+  }
+  if (S.u === 5 && G.sc !== 'car' && M[i].ok(P).every(Boolean) && P.br.every((_, j) => hits[j]) && hits.e) finish();
+}
+function onMove() {   /* 學生拖動了東西 */
+  moved = true; const i = S.s[S.u]; if (G.sc === 'car') return;
+  if (S.u === 1) { seen.lo = Math.min(seen.lo ?? 999, G.d); seen.hi = Math.max(seen.hi ?? 0, G.d); if (i === 0 && seen.hi - seen.lo >= 80) finish(); }
+  if (S.u === 2 && i === 4 && P.where === 'setup' && G.looked && act(P, dist()) !== G.act) finish();
+}
+function settle() { if (S.u === 1 && S.s[1] === 1 && Math.abs(G.d - 150) <= 25) finish(); }   /* 放手時才看有沒有停在 150 附近 */
+function onDemo() { moved = true; onMove(); if (S.u === 3 && !okk(3, S.s[3])) msg = ''; }
+function onCrash() {
+  seen.crash = 1; msg = '<b class="n">撞到了。</b>' + (S.u === 5 ? '雷射只看得到正前方一條線，車子兩邊看不到。把數字加大一點，或把車速調慢再試。' : P.timed ? '它不知道前面有牆。' : P.where === 'setup' ? '只在開機時看一次，後來就沒看了。' : P.wait >= 1000 ? `它每 ${P.wait / 1000} 秒才看一次，中間這段路都沒在看。` : '太晚才煞車。');
+  if (S.u === 4 && S.s[4] === 0) finish();
+}
+function onStop() {
+  const i = S.s[4], gap = ray(); msg = `<b class="y">停下來了。</b>離牆還有 ${gap} 毫米。`; if (S.u !== 4) return;
+  if (i === 1) { (seen.at ??= []).push(G.ob.x); if (Math.max(...seen.at) - Math.min(...seen.at) >= 60) finish(); else msg += '把牆換個位置，再執行一次。'; }
+  if (i === 2 || i === 3 && P.wait < 1000) finish();
+  if (i === 4) { if (P.br[0].l && P.elsL && P.br[0].l !== P.elsL) finish(); else msg += '燈還沒分出兩種顏色。停下和前進都要放一塊燈積木，再選不同的顏色。'; }
+}
+function onDrive() { if (S.u === 5 && G.turns >= 3 && !okk(5, 2) && M[2].ok(P).every(Boolean) && /go/.test(G.act)) finish(); }
+
+/* ===== 步驟框 ===== */
+const REP = '<button data-x="replay">想不起來，回去玩一次</button>';
+function coach() {
+  const u = S.u, i = S.s[u], c = cur(), ok = okk(u, i) && !q3.redo, end = i === LEN[u] - 1; let h;
+  if (u === 5) {
+    const r = c.ok(P); if (c.need.length > r.length) r.push(ok);
+    const next = Object.keys(S.done).some(k => k[0] === '5');
+    h = `<div class="row who">${M.map((m, j) => `<button data-m="${j}" aria-pressed="${j === i}">${m.n}${okk(5, j) ? ' ✓' : ''}</button>`).join('')}</div><p class="big">${c.s}</p><ul class="need">${c.need.map((t, j) => `<li class="${r[j] ? 'ok' : ''}">${t}</li>`).join('')}</ul>${ok ? '<div class="why"><b>做好了！</b>想一想，你家還有什麼東西是「看到什麼，就做什麼」？</div>' : `<p class="mute" style="margin:8px 0 0">${c.sc === 'car' ? '改好積木，按「執行」。' : `改好積木，拖動${SC[c.sc].who}試試看。`}${c.lt ? '想讓燈也跟著變，就放進紫色的燈積木。' : ''}</p>`}<div class="row" style="margin-top:8px"><button data-x="reset">清空重做</button>${next ? '<a class="pri" href="robot-arm.html">下一課：機械手臂</a><a href="r4-sim.html">到 3D 模擬器試避障小車</a>' : ''}</div>`;
+  } else if (u === 3) {
+    h = `<div class="top"><small>第 ${i + 1} 題，共 ${LEN[3]} 題${ok ? '，修好了' : ''}</small><div class="row">${nav3(i, ok, end)}</div></div><p class="big">${c.n}</p><p style="margin:4px 0 0">${c.s}</p>`
+      + (ok ? `<div class="why"><b>修好了。</b>${c.w}</div><button data-x="redo" style="margin-top:8px">再做一次</button>` : q3.say ? `<div class="say err"><b>還沒修好。</b>${q3.say}</div><div class="row" style="margin-top:8px"><button class="pri" data-x="undo">還原，再選一次</button>${REP}</div>` : q3.ran ? `<p class="mute" style="margin:10px 0 0">要怎麼改？</p><div class="opts">${c.o.map((o, j) => `<button data-o="${j}">${esc(o[0])}${q3.tried && q3.tried[j] ? '（試過了）' : ''}</button>`).join('')}</div><div style="margin-top:8px">${REP}</div>` : `<p class="mute" style="margin:10px 0 0">先按「執行看看」，找出哪裡怪怪的。也可以自己拖動${SC[c.sc].who}。</p>`);
+  } else h = `<div class="top"><small>第 ${i + 1} 步，共 ${LEN[u]} 步${ok ? '，完成' : ''}</small><div class="row">${nav3(i, ok, end)}</div></div><p class="big">${c.t}</p>${ok ? `<div class="why">${c.w}</div>` : ''}`;
+  const e = $('coach'); if (e.__h !== h) { e.innerHTML = h; e.__h = h; }
+}
+const nav3 = (i, ok, end) => `${i ? `<button data-x="back">上一${S.u === 3 ? '題' : '步'}</button>` : ''}<button data-x="${end ? 'unit' : 'next'}" class="${ok ? 'pri' : ''}">${end ? '下一單元' : ok ? `下一${S.u === 3 ? '題' : '步'}` : '先跳過'}</button>`;
+$('coach').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const x = b.dataset.x, u = S.u;
+  if (b.dataset.m) { S.s[5] = +b.dataset.m; save(); show(); return; }
+  if (b.dataset.o) { const q = Q[S.s[3]], o = q.o[b.dataset.o]; P = o[1](q.P); (q3.tried ??= {})[b.dataset.o] = 1; q3.say = o[2] || ''; if (q.ok(P)) { q3.redo = 0; finish(); } drawCode(true); playDemo(); coach(); return; }
+  if (x === 'undo' || x === 'redo') { P = JSON.parse(JSON.stringify(Q[S.s[3]].P)); q3 = x === 'redo' ? { redo: 1 } : { ...q3, say: '' }; drawCode(true); G.demo = null; G.d = 500; boot(); coach(); return; }
+  if (x === 'replay') { S.s[2] = Q[S.s[3]].bk; go(2); return; }
+  if (x === 'reset') { show(); return; }
+  if (x === 'unit') { go(u + 1); return; }
+  if (x) { S.s[u] += x === 'next' ? 1 : -1; save(); show(); }
+});
+
+/* ===== 切換 ===== */
+function navs() { for (const b of document.querySelectorAll('nav button')) { const u = +b.dataset.u; b.setAttribute('aria-selected', u === S.u); b.classList.toggle('done', Array.from({ length: LEN[u] }, (_, i) => okk(u, i))[u === 5 ? 'some' : 'every'](Boolean)); } }
+const TT = { 3: ['抓錯小測驗：幫大家把東西修好', '程式都看得懂，也會動，只是做的事情不對。'], 5: ['生活任務：自己做一個會看的東西', '選一個來做，會動就對了。'] };
+function show() {
+  const c = cur(), u = S.u; seen = {}; hits = {}; moved = false; q3 = {};
+  const p = typeof c.P === 'function' ? c.P() : c.P; P = JSON.parse(JSON.stringify(p));
+  if (u === 3 && okk(3, S.s[3])) P = c.o.map(o => o[1](c.P)).find(c.ok);
+  G.sc = c.sc; G.d = c.d || 500; G.demo = null; G.ang = 0; G.ob = u === 5 ? { x: 640, y: 210, w: 150, h: 150 } : { x: c.ob || 820, y: 0, w: 60, h: CAR.H };
+  [$('h').textContent, $('hp').textContent] = TT[u] || [U[u].h, U[u].p];
+  for (const b of $('bd').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.bd === S.b);
+  buildScene(); drawBlk(c.foc); drawCode(); boot(G.sc !== 'car'); navs(); coach();
+  const k = G.sc === 'car'; $('rb').hidden = !['2-4', '3-2', '5-0'].includes(u + '-' + S.s[u]); $('go').textContent = k ? '執行' : u === 3 ? '執行看看' : SC[G.sc].who + '自動來回一次'; $('aux').textContent = k ? '回到起點' : SC[G.sc].who + (G.sc === 'radar' ? '移開' : G.sc.match(/gate/) ? '開走' : '離開'); $('simN').classList.toggle('keep', k); $('simN').textContent = k ? '車速和煞車距離是模擬值，實車要重新測試。' : '直接拖動畫面裡的東西，或拉上面的滑桿。';
+}
+function go(u) { S.u = u; save(); show(); scrollTo(0, 0); }
+document.querySelector('nav').onclick = e => { const b = e.target.closest('[data-u]'); if (b) go(+b.dataset.u); };
+$('bd').onclick = e => { const b = e.target.closest('[data-bd]'); if (!b || b.dataset.bd === S.b) return; S.b = b.dataset.bd; save(); for (const x of $('bd').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); drawCode(true); if (G.sc === 'car') buildScene(); };
+$('go').onclick = () => { if (G.sc === 'car') { boot(true); hits = {}; return; } if (S.u === 3) { q3.ran = 1; coach(); } playDemo(); };
+$('rb').onclick = () => { G.demo = null; boot(); if (S.u === 3 && !q3.ran) { q3.ran = 1; coach(); } };
+$('aux').onclick = () => { if (G.sc === 'car') { boot(false); return; } G.demo = null; G.d = null; moved = true; if (S.u === 1 && S.s[1] === 2) finish(); else if (S.u !== 1) onMove(); if (S.u === 3 && !q3.ran) { q3.ran = 1; coach(); } };
+/* 從遠處重新開機，再自動靠近、離開。手機上順便把畫面捲到看得見的地方 */
+function playDemo() { boot(); G.ang = 0; G.d = 600; G.demo = 0; if (innerWidth <= 800) $('scn').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+function put(v, y) { G.demo = null; if (G.sc === 'car') { const o = G.ob, ox = o.x, oy = o.y; o.x = clamp(v, S.u === 5 ? 0 : 330, CAR.W - o.w - (S.u === 5 ? 0 : 10)); if (y !== undefined && S.u === 5) o.y = clamp(y, 0, CAR.H - o.h);
+    /* 牆拉到車子身上時，車子先回起點；紙箱則不能放到車子身上 */ const nx = clamp(G.x, o.x, o.x + o.w), ny = clamp(G.y, o.y, o.y + o.h); if (Math.hypot(G.x - nx, G.y - ny) < CAR.r + 8) { if (S.u === 4) boot(false); else { o.x = ox; o.y = oy; } } else if (!G.run) msg = ''; } else G.d = clamp(v, 30, 600); onMove(); if (S.u === 3 && !q3.ran) { q3.ran = 1; coach(); } }
+$('pos').addEventListener('input', e => put(+e.target.value)); $('pos').addEventListener('change', e => { settle(); e.target.blur(); });
+let dg = null; const sv = $('sv');
+const pt = e => { const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(sv.getScreenCTM().inverse()); return G.sc === 'car' ? [(q.x - CAR.ox) / CAR.s, (q.y - CAR.oy) / CAR.s] : [(q.x - X0) / PX, 0]; };
+sv.addEventListener('pointerdown', e => { if (!e.target.closest('.drag')) return; const [x, y] = pt(e); dg = G.sc === 'car' ? [x - G.ob.x, y - G.ob.y] : [x - G.d, 0]; sv.setPointerCapture(e.pointerId); e.preventDefault(); });
+sv.addEventListener('pointermove', e => { if (!dg) return; const [x, y] = pt(e); put(Math.round(x - dg[0]), Math.round(y - dg[1])); });
+for (const k of ['pointerup', 'pointercancel']) sv.addEventListener(k, () => { if (dg) { dg = null; settle(); } });
+for (const u of [1, 2, 3, 4, 5]) S.s[u] = clamp(S.s[u] | 0, 0, LEN[u] - 1);
+show(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
